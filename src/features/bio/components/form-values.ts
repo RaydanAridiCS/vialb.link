@@ -47,11 +47,12 @@ export function valuesFrom(profile: BioProfileDto): BioFormValues {
   };
 }
 
-export const BIO_TABS = ["content", "design", "settings"] as const;
+export const BIO_TABS = ["content", "design", "insights", "settings"] as const;
 export type BioTab = (typeof BIO_TABS)[number];
 export const BIO_TAB_LABELS: Record<BioTab, string> = {
   content: "Content",
   design: "Design",
+  insights: "Insights",
   settings: "Settings",
 };
 

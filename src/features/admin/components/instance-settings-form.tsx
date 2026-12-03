@@ -239,7 +239,7 @@ export function InstanceSettingsForm({
             />
             <p className="text-xs text-muted-foreground" data-testid="retention-note">
               {retentionNote ??
-                `Currently: ${effective.clickRetentionDays === 0 ? "kept forever" : `${effective.clickRetentionDays} days`}. 0 keeps everything. Older clicks are deleted for good (totals on links stay).`}
+                `Currently: ${effective.clickRetentionDays === 0 ? "kept forever" : `${effective.clickRetentionDays} days`}. 0 keeps everything. Older clicks and bio page views are deleted for good (totals on links stay).`}
             </p>
           </div>
           <div className="space-y-1.5">

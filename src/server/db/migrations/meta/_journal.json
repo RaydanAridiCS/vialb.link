@@ -141,6 +141,13 @@
       "when": 1796300668444,
       "tag": "0019_bio_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796301754921,
+      "tag": "0020_bio_views",
+      "breakpoints": true
     }
   ]
 }

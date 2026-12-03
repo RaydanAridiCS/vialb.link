@@ -21,6 +21,7 @@ import {
 } from "@/server/repositories/in-memory/reports.repositories.memory";
 import { InMemoryLinkHealthRepository } from "@/server/repositories/in-memory/link-health.repository.memory";
 import { InMemoryLinkRepository } from "@/server/repositories/in-memory/link.repository.memory";
+import { InMemoryBioViewRepository } from "@/server/repositories/in-memory/bio-view.repository.memory";
 import { InMemoryMediaRepository } from "@/server/repositories/in-memory/media.repository.memory";
 import { InMemoryWorkspaceRepository } from "@/server/repositories/in-memory/workspace.repository.memory";
 import {
@@ -43,6 +44,7 @@ import { MediaService } from "@/server/services/media.service";
 import { QrService } from "@/server/services/qr.service";
 import { ConversionService } from "@/server/services/conversion.service";
 import { ReportService } from "@/server/services/report.service";
+import { BioInsightsService } from "@/server/services/bio-insights.service";
 import { RetentionService } from "@/server/services/retention.service";
 import { RedirectService } from "@/server/services/redirect.service";
 import { SettingsService } from "@/server/services/settings.service";
@@ -179,6 +181,7 @@ export function buildFixture(options: FixtureOptions = {}) {
   const healthRepo = new InMemoryLinkHealthRepository(linkRepo);
   const folderRepo = new InMemoryFolderRepository(linkRepo, () => clock.now());
   const bioRepo = new InMemoryBioRepository(() => clock.now());
+  const bioViewRepo = new InMemoryBioViewRepository();
   const mediaRepo = new InMemoryMediaRepository(linkRepo, bioRepo, () => clock.now());
   const images = new FakeImageProcessor();
   const jobRepo = new InMemoryJobRepository();
@@ -198,6 +201,7 @@ export function buildFixture(options: FixtureOptions = {}) {
   const codes = new SequenceCodeGenerator();
   const hasher = new FakeHasher();
   const salts = new DailySaltProvider(settingsRepo);
+  const geo = options.geo ?? { resolve: async () => ({ country: "FR", region: null, city: "Paris" }) };
   const settings = new SettingsService(
     settingsRepo,
     {
@@ -254,7 +258,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     clicks: clickRepo,
     links,
     settingsRepo,
-    geo: options.geo ?? { resolve: async () => ({ country: "FR", region: null, city: "Paris" }) },
+    geo,
     clock,
     logger,
     limiter,
@@ -313,6 +317,7 @@ export function buildFixture(options: FixtureOptions = {}) {
   });
   const retention = new RetentionService({
     clicks: clickRepo,
+    views: bioViewRepo,
     settingsRepo,
     settings,
     clock,
@@ -358,6 +363,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     probe,
     clickRepo,
     bioRepo,
+    bioViewRepo,
     settingsRepo,
     userRepo,
     apiKeyRepo,
@@ -379,6 +385,15 @@ export function buildFixture(options: FixtureOptions = {}) {
       clock,
       siteUrl: SITE_URL,
       personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
+    }),
+    bioInsights: new BioInsightsService({
+      bio: bioRepo,
+      views: bioViewRepo,
+      clicks: clickRepo,
+      geo,
+      salts,
+      clock,
+      logger,
     }),
     card: new CardService({ linkRepo, siteUrl: SITE_URL, clock }),
     qr: new QrService({ links, linkRepo, siteUrl: SITE_URL }),

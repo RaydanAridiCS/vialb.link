@@ -41,9 +41,12 @@ export function ClicksChart({
   bucket,
   className,
   compact = false,
+  label = "Clicks",
 }: {
   data: { bucket: string; clicks: number; previous?: number }[];
   bucket: "hour" | "day";
+  /** What is counted, when it is something else. */
+  label?: string;
   className?: string;
   compact?: boolean;
 }) {
@@ -58,10 +61,10 @@ export function ClicksChart({
       role="img"
       aria-label={
         peak
-          ? `Clicks over time: ${formatNumber(total)} in total, most on ${formatBucket(peak.bucket, bucket)} with ${formatNumber(peak.clicks)}.`
-          : "Clicks over time: no clicks in this period."
+          ? `${label} over time: ${formatNumber(total)} in total, most on ${formatBucket(peak.bucket, bucket)} with ${formatNumber(peak.clicks)}.`
+          : `${label} over time: none in this period.`
       }
-      config={clicksConfig}
+      config={{ ...clicksConfig, clicks: { ...clicksConfig.clicks, label } }}
       className={cn("aspect-auto h-72 w-full", compact && "h-24", className)}
     >
       <AreaChart

@@ -3,6 +3,7 @@ import type { Actor } from "@/server/domain/types";
 import { ValidationError } from "@/server/errors";
 import { utcDay } from "@/server/lib/hashing";
 import type { Clock } from "@/server/ports/clock";
+import type { IBioViewRepository } from "@/server/repositories/bio-view.repository";
 import type { IClickRepository } from "@/server/repositories/click.repository";
 import type { ISettingsRepository } from "@/server/repositories/settings.repository";
 import { requireAdmin } from "./authorization";
@@ -18,6 +19,7 @@ const SALT_KEEP_DAYS = 2;
 
 export interface RetentionServiceDeps {
   clicks: IClickRepository;
+  views: IBioViewRepository;
   settingsRepo: ISettingsRepository;
   settings: SettingsService;
   clock: Clock;
@@ -25,7 +27,7 @@ export interface RetentionServiceDeps {
   sleep?: (ms: number) => Promise<void>;
 }
 
-/** Deletes old clicks (when a retention period is set) and old daily salts (always). */
+/** Deletes old clicks and bio page views (when a retention period is set) and old daily salts (always). */
 export class RetentionService {
   constructor(private readonly deps: RetentionServiceDeps) {}
 
@@ -34,26 +36,32 @@ export class RetentionService {
   }
 
   async run(): Promise<string> {
-    const { clicks, settingsRepo, settings, clock, logger } = this.deps;
-    const sleep = this.deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    const { clicks, views, settingsRepo, settings, clock, logger } = this.deps;
     const days = (await settings.get()).clickRetentionDays;
-
-    let deleted = 0;
-    if (days > 0) {
-      const cutoff = this.cutoffFor(days);
-      for (let batch = 0; batch < MAX_BATCHES; batch++) {
-        const removed = await clicks.deleteOlderThan(cutoff, BATCH);
-        deleted += removed;
-        if (removed < BATCH) break;
-        await sleep(50);
-      }
-    }
+    const cutoff = this.cutoffFor(days);
+    const deleted = days > 0 ? await this.deleteInBatches(clicks, cutoff) : 0;
+    const deletedViews = days > 0 ? await this.deleteInBatches(views, cutoff) : 0;
     const saltDay = utcDay(new Date(clock.now().getTime() - SALT_KEEP_DAYS * DAY_MS));
     const salts = await settingsRepo.deleteSaltsBefore(saltDay);
-    logger.info({ deleted, salts, days }, "Retention pass finished");
+    logger.info({ deleted, deletedViews, salts, days }, "Retention pass finished");
     return days > 0
-      ? `deleted ${deleted} clicks older than ${days} days and ${salts} old salts`
+      ? `deleted ${deleted} clicks older than ${days} days, ${deletedViews} bio page views and ${salts} old salts`
       : `kept all clicks; deleted ${salts} old salts`;
+  }
+
+  private async deleteInBatches(
+    rows: Pick<IClickRepository, "deleteOlderThan">,
+    cutoff: Date,
+  ): Promise<number> {
+    const sleep = this.deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    let deleted = 0;
+    for (let batch = 0; batch < MAX_BATCHES; batch++) {
+      const removed = await rows.deleteOlderThan(cutoff, BATCH);
+      deleted += removed;
+      if (removed < BATCH) break;
+      await sleep(50);
+    }
+    return deleted;
   }
 
   /** For the admin form: how many clicks a retention period would remove right now, and of how many. */

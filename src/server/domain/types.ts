@@ -449,6 +449,17 @@ export interface BioProfile {
 
 export type NewBioProfile = Omit<BioProfile, "createdAt" | "updatedAt">;
 
+export interface NewBioView {
+  userId: string;
+  occurredAt: Date;
+  visitorHash: string;
+  country: string | null;
+  referrerHost: string | null;
+  deviceType: string;
+}
+
+export type BioViewDimension = "country" | "referrer_host" | "device_type";
+
 /** One block of a bio page, in the `bio_buttons` table. */
 export interface BioBlock {
   id: string;

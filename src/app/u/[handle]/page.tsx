@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { after } from "next/server";
 import { cache } from "react";
 import { APP_NAME } from "@/lib/constants";
 import { BioPageView } from "@/features/bio/components/bio-page-view";
 import { getContainer } from "@/server/container";
+import { clientIpFrom } from "@/server/http/request-context";
 import { isAnyBot } from "@/server/lib/user-agent";
 
 // Served at /@handle: next.config.ts rewrites that path here, and the proxy sends /u/handle back to it.
@@ -35,6 +37,15 @@ export default async function PublicBioPage({ params }: PageProps<"/u/[handle]">
   // /@Alice and /@alice are one page.
   if (handle !== page.handle) permanentRedirect(`/@${page.handle}`);
   // Search engines and link previews keep seeing the page itself.
-  if (page.redirectTo && !isAnyBot((await headers()).get("user-agent"))) redirect(page.redirectTo);
+  const requestHeaders = await headers();
+  if (page.redirectTo && !isAnyBot(requestHeaders.get("user-agent"))) redirect(page.redirectTo);
+
+  // Copied now: the request is gone once the response has been sent.
+  const visit = {
+    handle: page.handle,
+    ip: clientIpFrom(requestHeaders),
+    headers: new Headers(requestHeaders),
+  };
+  after(() => getContainer().bioInsights.recordView(visit));
   return <BioPageView page={page} />;
 }

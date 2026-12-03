@@ -21,6 +21,7 @@ import type { GeoResolver } from "@/server/ports/geo-resolver";
 import type { Mailer } from "@/server/ports/mailer";
 import type { RateLimiter } from "@/server/ports/rate-limiter";
 import { DrizzleBioRepository } from "@/server/repositories/drizzle/bio.repository.drizzle";
+import { DrizzleBioViewRepository } from "@/server/repositories/drizzle/bio-view.repository.drizzle";
 import { DrizzleApiKeyRepository } from "@/server/repositories/drizzle/api-key.repository.drizzle";
 import { DrizzleClickRepository } from "@/server/repositories/drizzle/click.repository.drizzle";
 import { DrizzleConversionRepository } from "@/server/repositories/drizzle/conversion.repository.drizzle";
@@ -40,6 +41,7 @@ import { AdminService } from "@/server/services/admin.service";
 import { AdminGateService } from "@/server/services/admin-gate.service";
 import { AnalyticsService } from "@/server/services/analytics.service";
 import { BioService } from "@/server/services/bio.service";
+import { BioInsightsService } from "@/server/services/bio-insights.service";
 import { FolderService } from "@/server/services/folder.service";
 import { HealthMonitorService } from "@/server/services/health-monitor.service";
 import { JobRunner, type Job } from "@/server/jobs/job-runner";
@@ -80,6 +82,7 @@ function buildContainer() {
     users: new DrizzleUserRepository(db),
     health: new DrizzleHealthRepository(db),
     bio: new DrizzleBioRepository(db),
+    bioViews: new DrizzleBioViewRepository(db),
     workspaces: new DrizzleWorkspaceRepository(db),
     jobs: new DrizzleJobRepository(db),
     linkHealth: new DrizzleLinkHealthRepository(db),
@@ -222,6 +225,7 @@ function buildContainer() {
 
   const retention = new RetentionService({
     clicks: repos.clicks,
+    views: repos.bioViews,
     settingsRepo: repos.settings,
     settings,
     clock,
@@ -315,6 +319,15 @@ function buildContainer() {
       clock,
       siteUrl,
       personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
+    }),
+    bioInsights: new BioInsightsService({
+      bio: repos.bio,
+      views: repos.bioViews,
+      clicks: repos.clicks,
+      geo,
+      salts,
+      clock,
+      logger,
     }),
     card: new CardService({ linkRepo: repos.links, siteUrl, clock }),
     qr: new QrService({ links, linkRepo: repos.links, siteUrl }),

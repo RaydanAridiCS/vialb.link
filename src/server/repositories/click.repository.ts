@@ -7,6 +7,7 @@ import type {
   DimensionCount,
   HeatmapCell,
   NewClick,
+  TimeRange,
   TimeseriesPoint,
   WorkspaceReport,
 } from "@/server/domain/types";
@@ -28,6 +29,10 @@ export interface IClickRepository {
     dimension: AnalyticsDimension,
     values: readonly string[],
   ): Promise<DimensionCount[]>;
+  /** Counted clicks (no bots) per link; links without any are left out. */
+  countByLink(linkIds: readonly string[], range: TimeRange): Promise<Map<string, number>>;
+  /** Zero-filled series of counted clicks on any of these links. */
+  timeseriesOf(linkIds: readonly string[], range: TimeRange, bucket: Bucket): Promise<TimeseriesPoint[]>;
   heatmap(filter: ClickFilter): Promise<HeatmapCell[]>;
   topDimension(filter: ClickFilter, dimension: AnalyticsDimension, limit: number): Promise<DimensionCount[]>;
   recent(filter: ClickFilter, limit: number): Promise<Click[]>;

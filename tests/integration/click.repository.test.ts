@@ -37,6 +37,37 @@ function click(linkId: string, occurredAt: string, overrides: Partial<NewClick> 
   };
 }
 
+describe("DrizzleClickRepository over several links", () => {
+  const range = { from: new Date("2026-03-01T00:00:00Z"), to: new Date("2026-03-04T00:00:00Z") };
+
+  it("counts per link and as one series, without bots and without other links", async () => {
+    const [a, b, quiet, other] = await Promise.all(
+      ["la", "lb", "lc", "ld"].map((code) => links.create({ code, destinationUrl: "https://x.example" })),
+    );
+    if (!a || !b || !quiet || !other) throw new Error("four links");
+    await repo.record(click(a.id, "2026-03-01T10:00:00Z"));
+    await repo.record(click(a.id, "2026-03-03T10:00:00Z"));
+    await repo.record(click(b.id, "2026-03-03T11:00:00Z"));
+    await repo.record(click(b.id, "2026-03-03T11:00:00Z", { isBot: true }));
+    await repo.record(click(b.id, "2026-03-04T00:00:00Z"));
+    await repo.record(click(other.id, "2026-03-02T10:00:00Z"));
+
+    const ids = [a.id, b.id, quiet.id];
+    expect(await repo.countByLink(ids, range)).toEqual(
+      new Map([
+        [a.id, 2],
+        [b.id, 1],
+      ]),
+    );
+    expect((await repo.timeseriesOf(ids, range, "day")).map((p) => p.clicks)).toEqual([1, 0, 2]);
+  });
+
+  it("has nothing to count on a page without links", async () => {
+    expect(await repo.countByLink([], range)).toEqual(new Map());
+    expect((await repo.timeseriesOf([], range, "day")).map((p) => p.clicks)).toEqual([0, 0, 0]);
+  });
+});
+
 describe("DrizzleClickRepository analytics", () => {
   it("aggregates summary, zero-filled series, heatmap and dimensions in SQL", async () => {
     const link = await links.create({ code: "an", destinationUrl: "https://x.example" });

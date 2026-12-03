@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
   index,
@@ -96,5 +97,27 @@ export const bioButtons = pgTable(
       .on(t.thumbnailMediaId)
       .where(sql`${t.thumbnailMediaId} is not null`),
     check("bio_buttons_link_check", sql`(${t.kind} = 'link') = (${t.linkId} is not null)`),
+  ],
+);
+
+/** One visit to a bio page. Bots are never recorded. Goes with the page. */
+export const bioViews = pgTable(
+  "bio_views",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => bioProfiles.userId, { onDelete: "cascade" }),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+    /** sha256(ip + userAgent + dailySalt), like clicks. Raw IPs are never stored. */
+    visitorHash: text("visitor_hash").notNull(),
+    country: text("country"),
+    referrerHost: text("referrer_host"),
+    deviceType: text("device_type").notNull().default("other"),
+  },
+  (t) => [
+    index("bio_views_user_occurred_idx").on(t.userId, t.occurredAt),
+    // Views arrive in time order, so this stays tiny and makes the retention delete cheap.
+    index("bio_views_occurred_brin").using("brin", t.occurredAt),
   ],
 );

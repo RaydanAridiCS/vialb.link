@@ -45,6 +45,28 @@ describe("RetentionService.run", () => {
     ).toEqual([1, 29]);
   });
 
+  it("treats bio page views the same way", async () => {
+    for (const [days, left] of [
+      [30, 1],
+      [0, 2],
+    ] as const) {
+      const { f } = await seed(days);
+      for (const daysAgo of [1, 31]) {
+        await f.bioViewRepo.record({
+          userId: "alice",
+          occurredAt: new Date(f.clock.now().getTime() - daysAgo * DAY),
+          visitorHash: "v",
+          country: null,
+          referrerHost: null,
+          deviceType: "mobile",
+        });
+      }
+      const summary = await f.retention.run();
+      if (days > 0) expect(summary).toContain("1 bio page views");
+      expect(f.bioViewRepo.rows).toHaveLength(left);
+    }
+  });
+
   it("keeps every click when no retention period is set", async () => {
     const { f, click } = await seed(0);
     await click(1);

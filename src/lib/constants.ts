@@ -262,6 +262,8 @@ export const RATE_LIMITS = {
 export const API_KEY_PREFIX = "tw_";
 export const ANALYTICS_RANGES = ["24h", "7d", "30d", "90d", "all", "custom"] as const;
 export type AnalyticsRange = (typeof ANALYTICS_RANGES)[number];
+export const BIO_INSIGHTS_RANGES = ["24h", "7d", "30d", "90d"] as const satisfies AnalyticsRange[];
+export type BioInsightsRange = (typeof BIO_INSIGHTS_RANGES)[number];
 
 export const CLAIM_TOKENS_STORAGE_KEY = "vialb:claim-tokens";
 /** A team invitation opened before signing in; offered again on the dashboard. */

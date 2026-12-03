@@ -266,6 +266,39 @@ test.describe("link-in-bio", () => {
     expect((await request.get(src ?? "/missing")).headers()["content-type"]).toBe("image/webp");
   });
 
+  test("insights count people, not bots or the dashboard preview", async ({ page, browser, request }) => {
+    const handle = uniqueHandle();
+    await createPage(page, handle);
+    await addButton(page, "Shop", "https://example.com/shop");
+
+    await page.getByRole("tab", { name: "Insights" }).click();
+    await expect(page.getByTestId("bio-insights")).toContainText("No views yet");
+
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const v = await visitor.newPage();
+    await v.goto(`/@${handle}`);
+    await expect(v.getByRole("link", { name: "Shop" })).toBeVisible();
+    await visitor.close();
+    await request.get(`/@${handle}`, { headers: { "user-agent": "facebookexternalhit/1.1" } });
+    await request.get("/@nobody_lives_here");
+
+    // Counting happens after the answer was sent.
+    await expect.poll(() => withDb(async (sql) => (await sql`select id from bio_views`).length)).toBe(1);
+    await page.getByRole("button", { name: "Last 7 days" }).click();
+    await expect(page).toHaveURL(/tab=insights&range=7d/);
+    const insights = page.getByTestId("bio-insights");
+    await expect(insights.getByRole("img", { name: /^Views over time: 1 in total/ })).toBeVisible();
+    await expect(insights).not.toContainText("No views yet");
+
+    // Other tabs still have what was typed, and the address follows.
+    await page.getByRole("tab", { name: "Content" }).click();
+    await page.getByLabel("Bio", { exact: true }).fill("Not saved yet");
+    await page.getByRole("tab", { name: "Insights" }).click();
+    await expect(insights).toBeVisible();
+    await page.getByRole("tab", { name: "Content" }).click();
+    await expect(page.getByLabel("Bio", { exact: true })).toHaveValue("Not saved yet");
+  });
+
   test("settings: search, sharing, a QR code and sending everyone to one link", async ({ page, request }) => {
     const handle = uniqueHandle();
     await createPage(page, handle);

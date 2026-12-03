@@ -10,6 +10,7 @@ import type {
   HeatmapCell,
   InstanceSettingsOverride,
   NewClick,
+  TimeRange,
   TimeseriesPoint,
   UserSummary,
   WorkspaceReport,
@@ -63,6 +64,31 @@ export class InMemoryClickRepository implements IClickRepository {
       uniqueVisitors: new Set(counted.map((c) => c.visitorHash)).size,
       botClicks: this.inRange(filter, true).filter((c) => c.isBot).length,
     };
+  }
+
+  async countByLink(linkIds: readonly string[], range: TimeRange): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    for (const linkId of linkIds) {
+      const clicks = this.inRange({ linkId, ...range, includeBots: false }).length;
+      if (clicks > 0) counts.set(linkId, clicks);
+    }
+    return counts;
+  }
+
+  async timeseriesOf(
+    linkIds: readonly string[],
+    range: TimeRange,
+    bucket: Bucket,
+  ): Promise<TimeseriesPoint[]> {
+    const { from, to } = range;
+    const perLink = await Promise.all(
+      linkIds.map((linkId) => this.timeseries({ linkId, from, to, includeBots: false }, bucket)),
+    );
+    const empty = await this.timeseries({ linkId: "", from, to, includeBots: false }, bucket);
+    return empty.map((point, i) => ({
+      bucket: point.bucket,
+      clicks: perLink.reduce((sum, series) => sum + (series[i]?.clicks ?? 0), 0),
+    }));
   }
 
   async timeseries(filter: ClickFilter, bucket: Bucket): Promise<TimeseriesPoint[]> {

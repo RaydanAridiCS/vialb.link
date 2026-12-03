@@ -26,10 +26,12 @@ import type {
   DimensionCount,
   HeatmapCell,
   NewClick,
+  TimeRange,
   TimeseriesPoint,
   WorkspaceReport,
 } from "@/server/domain/types";
 import type { IClickRepository } from "@/server/repositories/click.repository";
+import { zeroFilledSeries } from "./timeseries";
 
 /** Whitelisted dimension → column mapping; user input never reaches SQL identifiers. */
 const DIMENSION_COLUMNS = {
@@ -52,6 +54,16 @@ function rangeWhere(filter: ClickFilter, withBotFilter = true): SQL | undefined 
     gte(clicks.occurredAt, filter.from),
     lt(clicks.occurredAt, filter.to),
     withBotFilter && !filter.includeBots ? eq(clicks.isBot, false) : undefined,
+  );
+}
+
+function countedOn(linkIds: readonly string[], range: TimeRange): SQL | undefined {
+  return and(
+    // `inArray` with an empty list is always false, which is what an empty page needs.
+    inArray(clicks.linkId, [...linkIds]),
+    gte(clicks.occurredAt, range.from),
+    lt(clicks.occurredAt, range.to),
+    eq(clicks.isBot, false),
   );
 }
 
@@ -79,29 +91,32 @@ export class DrizzleClickRepository implements IClickRepository {
     };
   }
 
-  async timeseries(filter: ClickFilter, bucket: Bucket): Promise<TimeseriesPoint[]> {
-    // Buckets are computed on UTC wall-clock time so results do not depend on
-    // the database session's TimeZone setting; generate_series zero-fills gaps.
-    const unit = bucket === "hour" ? sql.raw("'hour'") : sql.raw("'day'");
-    const step = bucket === "hour" ? sql.raw("interval '1 hour'") : sql.raw("interval '1 day'");
-    const rows = await this.db.execute<{ bucket: Date | string; clicks: number }>(sql`
-      with series as (
-        select generate_series(
-          date_trunc(${unit}, ${filter.from.toISOString()}::timestamptz at time zone 'UTC'),
-          date_trunc(${unit}, (${filter.to.toISOString()}::timestamptz - interval '1 microsecond') at time zone 'UTC'),
-          ${step}
-        ) as bucket
-      ), counts as (
-        select date_trunc(${unit}, ${clicks.occurredAt} at time zone 'UTC') as bucket, count(*)::int as clicks
-        from ${clicks}
-        where ${rangeWhere(filter)}
-        group by 1
-      )
-      select (s.bucket at time zone 'UTC') as bucket, coalesce(c.clicks, 0)::int as clicks
-      from series s left join counts c on c.bucket = s.bucket
-      order by s.bucket
-    `);
-    return [...rows].map((row) => ({ bucket: new Date(row.bucket), clicks: Number(row.clicks) }));
+  timeseries(filter: ClickFilter, bucket: Bucket): Promise<TimeseriesPoint[]> {
+    return zeroFilledSeries(
+      this.db,
+      { table: clicks, occurredAt: clicks.occurredAt, where: rangeWhere(filter) },
+      filter,
+      bucket,
+    );
+  }
+
+  async countByLink(linkIds: readonly string[], range: TimeRange): Promise<Map<string, number>> {
+    if (linkIds.length === 0) return new Map();
+    const rows = await this.db
+      .select({ linkId: clicks.linkId, clicks: sql<number>`count(*)::int` })
+      .from(clicks)
+      .where(countedOn(linkIds, range))
+      .groupBy(clicks.linkId);
+    return new Map(rows.map((row) => [row.linkId, Number(row.clicks)]));
+  }
+
+  timeseriesOf(linkIds: readonly string[], range: TimeRange, bucket: Bucket): Promise<TimeseriesPoint[]> {
+    return zeroFilledSeries(
+      this.db,
+      { table: clicks, occurredAt: clicks.occurredAt, where: countedOn(linkIds, range) },
+      range,
+      bucket,
+    );
   }
 
   async uniqueTimeseries(filter: ClickFilter, bucket: Bucket): Promise<TimeseriesPoint[]> {

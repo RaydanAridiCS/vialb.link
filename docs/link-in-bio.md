@@ -118,6 +118,19 @@ Visitors only see link blocks whose link is **working**: a button whose link was
 used up its visit limit disappears from the public page (the editor marks it). A password-protected
 link stays; the visitor meets the password page.
 
+## Insights
+
+The **Insights** tab shows views, visitors, clicks and the click rate next to the period before, views and clicks over
+time, clicks per link, and where visitors come from (site, country, device).
+
+- A view is one person opening the published page. Bots, link previews, browser prefetches, drafts, unknown names and the
+  preview in the editor are not counted. Your own visits are.
+- While everyone is sent to one link, nobody sees the page, so only the click is counted.
+- Visitors are counted once per UTC day, with the same daily-salted hash as clicks. The IP address is not stored.
+- Click rate is clicks per 100 views. It can pass 100% when people open several links.
+- Clicks cover the links that are on the page now, the way they are counted everywhere else (without bots).
+- Views are kept as long as clicks are ([retention](retention.md)) and are deleted with the page.
+
 ## Privacy and security
 
 - A contact card is public: anyone who opens the page can read what is on it.
@@ -141,8 +154,6 @@ with a `308`, so each page has one address. `u` and `verify-email` are in the re
 ## Not included (yet)
 
 - A REST API for bio pages (the dashboard is the only editor for now).
-- Page-view counts. A button click arrives from the instance's own address, so referrers cannot tell
-  you which page it came from; use the per-button click counts.
 - A sitemap, custom domains, and admin moderation tools beyond disabling links or banning.
 
 ## Implementation map
@@ -150,7 +161,7 @@ with a `308`, so each page has one address. `u` and `verify-email` are in the re
 | Part                       | Where                                                                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Handle, social-link rules  | `src/lib/bio.ts`, blocks in `src/lib/bio-blocks.ts`, players in `src/lib/embeds.ts`, palettes in `src/lib/palettes.ts`         |
-| Tables and migration       | `src/server/db/schema/bio.ts`, `links.kind`, `0003`, `0017` to `0019`                                                          |
+| Tables and migration       | `src/server/db/schema/bio.ts`, `links.kind`, `0003`, `0017` to `0020`                                                          |
 | Repository (+ in-memory)   | `src/server/repositories/{bio.repository.ts,drizzle/…,in-memory/…}`                                                            |
 | Service                    | `src/server/services/bio.service.ts`, `LinkService.createManaged`                                                              |
 | Server actions and schemas | `src/features/bio/{actions,schemas}.ts`                                                                                        |

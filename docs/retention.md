@@ -14,7 +14,8 @@ Set **Keep click data for (days)** in the admin page, or `CLICK_RETENTION_DAYS` 
 upgrading never deletes anything). While you type, the page shows how many stored clicks are older than that
 and would go. The `retention` job (daily; "Run now" in the admin page) then deletes clicks older than the
 period in batches of 10,000, oldest first, up to 1,000,000 per run. Conversions and click ids go with their
-clicks. A link's own visit counter and its access limit are unaffected.
+clicks. A link's own visit counter and its access limit are unaffected. Views of [bio pages](link-in-bio.md#insights)
+follow the same period; the count shown while you type is of clicks only.
 
 ## Do we need rollups?
 

@@ -9,6 +9,7 @@ import { useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-f
 import { toast } from "sonner";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog";
 import { CopyButton } from "@/components/copy-button";
+import { AnalyticsSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -36,11 +37,14 @@ export function BioEditor({
   siteUrl,
   suggestion,
   initialTab = "content",
+  insights,
 }: {
   initial: BioEditorDto;
   siteUrl: string;
   suggestion: { handle: string; displayName: string };
   initialTab?: BioTab;
+  /** Rendered on the server, and only while its tab is in the address. */
+  insights?: ReactNode;
 }) {
   const [profile, setProfile] = useState(initial.profile);
   const [blocks, setBlocks] = useState(initial.blocks);
@@ -54,6 +58,7 @@ export function BioEditor({
       initialTab={initialTab}
       onProfile={setProfile}
       onBlocks={setBlocks}
+      insights={insights}
     />
   );
 }
@@ -77,6 +82,7 @@ function PageEditor({
   initialTab,
   onProfile,
   onBlocks,
+  insights,
 }: {
   profile: BioProfileDto;
   blocks: BioBlockDto[];
@@ -84,6 +90,7 @@ function PageEditor({
   initialTab: BioTab;
   onProfile: (profile: BioProfileDto | null) => void;
   onBlocks: Dispatch<SetStateAction<BioBlockDto[]>>;
+  insights: ReactNode;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState(initialTab);
@@ -97,6 +104,7 @@ function PageEditor({
 
   function showTab(next: BioTab) {
     setTab(next);
+    if (next === "insights") return router.replace("?tab=insights", { scroll: false });
     // So a reload or a shared address opens the same tab. Nothing has to be fetched for it.
     window.history.replaceState(null, "", next === "content" ? location.pathname : `?tab=${next}`);
   }
@@ -294,6 +302,7 @@ function PageEditor({
             <TabsContent value="design" forceMount className="data-[state=inactive]:hidden">
               {section(<DesignFields form={form} />)}
             </TabsContent>
+            <TabsContent value="insights">{insights ?? <AnalyticsSkeleton />}</TabsContent>
             <TabsContent value="settings" forceMount className="space-y-6 data-[state=inactive]:hidden">
               {section(
                 <SettingsFields form={form} siteUrl={siteUrl} handle={profile.handle} blocks={blocks} />,
