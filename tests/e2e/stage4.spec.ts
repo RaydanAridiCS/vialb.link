@@ -137,6 +137,8 @@ test.describe("preview before redirect", () => {
     // The visits were counted when the preview was shown.
     await expect(async () => {
       await page.goto(`/dashboard/links/${id}`);
+      // The report is streamed: until React reveals it, innerText runs the label and the number together.
+      await expect(page.getByTestId("analytics-kpis")).toBeVisible();
       const text = await page.getByTestId("analytics-kpis").innerText();
       expect(Number(/Total clicks\s+(\d+)/.exec(text)?.[1] ?? 0)).toBeGreaterThanOrEqual(2);
     }).toPass({ timeout: 20_000 });

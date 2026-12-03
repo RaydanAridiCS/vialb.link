@@ -292,6 +292,8 @@ test.describe("A/B split", () => {
       await page.goto(`/dashboard/links/${id}`);
       const table = page.getByTestId("variants-table");
       await expect(table).toBeVisible();
+      // The report is streamed: until React reveals it, innerText runs the label and the number together.
+      await expect(page.getByTestId("analytics-kpis")).toBeVisible();
       const text = await page.getByTestId("analytics-kpis").innerText();
       expect(Number(/Total clicks\s+(\d+)/.exec(text)?.[1] ?? 0)).toBeGreaterThanOrEqual(45);
     }).toPass({ timeout: 20_000 });

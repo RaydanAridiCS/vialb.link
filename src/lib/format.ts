@@ -26,15 +26,16 @@ export function countryName(code: string): string {
   }
 }
 
+/** Absolute dates are always UTC: the server and the visitor's browser must print the same text. */
 export function formatDateTime(iso: string | Date | null | undefined): string {
   if (!iso) return "Not set";
   const date = typeof iso === "string" ? new Date(iso) : iso;
-  return date.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+  return date.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 }
 
 export function formatDate(iso: string | Date): string {
   const date = typeof iso === "string" ? new Date(iso) : iso;
-  return date.toLocaleDateString("en-US", { dateStyle: "medium" });
+  return date.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" });
 }
 
 export function formatRelative(iso: string | Date, now = new Date()): string {

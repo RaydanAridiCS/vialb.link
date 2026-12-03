@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatRelative } from "@/lib/format";
+import { RelativeTime } from "@/components/relative-time";
 import { describeHealthReason } from "@/lib/link-health";
 import type { LinkDto } from "@/server/services/dto";
 import { dismissLinkHealthAction, recheckLinkHealthAction } from "../actions";
@@ -65,7 +65,7 @@ export function LinkHealthCard({ link }: { link: LinkDto }) {
           {health?.dismissed ? <Badge variant="outline">Warning dismissed</Badge> : null}
           {health?.lastCheckedAt ? (
             <span className="text-sm text-muted-foreground">
-              Last checked {formatRelative(health.lastCheckedAt)}
+              Last checked <RelativeTime value={health.lastCheckedAt} />
             </span>
           ) : null}
         </div>

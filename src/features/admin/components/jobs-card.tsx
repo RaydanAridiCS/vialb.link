@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatRelative } from "@/lib/format";
+import { RelativeTime } from "@/components/relative-time";
 import { runJobNowAction } from "../actions";
 
 export interface JobRow {
@@ -53,9 +53,14 @@ export function JobsCard({ jobs }: { jobs: JobRow[] }) {
                 <div className="min-w-0 space-y-0.5" data-testid={`job-${name}`}>
                   <p className="font-medium">{LABELS[name]}</p>
                   <p className="text-muted-foreground">
-                    {job?.lastFinishedAt
-                      ? `${formatRelative(job.lastFinishedAt)}: ${job.lastError ?? job.lastSummary ?? "done"}`
-                      : "Has not run yet"}
+                    {job?.lastFinishedAt ? (
+                      <>
+                        <RelativeTime value={job.lastFinishedAt} />:{" "}
+                        {job.lastError ?? job.lastSummary ?? "done"}
+                      </>
+                    ) : (
+                      "Has not run yet"
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
