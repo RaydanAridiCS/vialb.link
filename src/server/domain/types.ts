@@ -5,6 +5,7 @@
 
 import type { SocialLink } from "@/lib/bio";
 import type { InstanceBranding } from "@/lib/branding";
+import type { MediaPurpose } from "@/lib/media";
 import type { PaletteKey } from "@/lib/palettes";
 import type { WorkspaceRole } from "@/lib/permissions";
 import type { LinkPixels } from "@/lib/pixels";
@@ -182,6 +183,22 @@ export interface Folder {
   name: string;
   createdAt: Date;
 }
+
+/** An uploaded picture, without its bytes. */
+export interface Media {
+  id: string;
+  workspaceId: string;
+  createdBy: string | null;
+  purpose: MediaPurpose;
+  contentType: string;
+  width: number;
+  height: number;
+  byteSize: number;
+  contentHash: string;
+  createdAt: Date;
+}
+
+export type NewMedia = Omit<Media, "id" | "createdAt"> & { data: Uint8Array };
 
 export interface FolderWithCount extends Folder {
   linkCount: number;

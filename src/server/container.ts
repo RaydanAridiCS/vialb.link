@@ -13,6 +13,7 @@ import {
 } from "@/server/adapters/external-checks";
 import { ChainGeoResolver, HeaderGeoResolver, MaxMindGeoResolver } from "@/server/adapters/geo";
 import { ConsoleMailer, SmtpMailer } from "@/server/adapters/mailers";
+import { SharpImageProcessor } from "@/server/adapters/sharp-image-processor";
 import { HttpUrlProbe } from "@/server/adapters/url-probe";
 import { MemoryRateLimiter, RedisRateLimiter } from "@/server/adapters/rate-limiters";
 import { db } from "@/server/db/client";
@@ -30,6 +31,7 @@ import { DrizzleEmailDeliveryRepository } from "@/server/repositories/drizzle/em
 import { DrizzleLinkHealthRepository } from "@/server/repositories/drizzle/link-health.repository.drizzle";
 import { DrizzleUserPreferencesRepository } from "@/server/repositories/drizzle/user-preferences.repository.drizzle";
 import { DrizzleLinkRepository } from "@/server/repositories/drizzle/link.repository.drizzle";
+import { DrizzleMediaRepository } from "@/server/repositories/drizzle/media.repository.drizzle";
 import { DrizzleSettingsRepository } from "@/server/repositories/drizzle/settings.repository.drizzle";
 import { DrizzleUserRepository } from "@/server/repositories/drizzle/user.repository.drizzle";
 import { DrizzleWorkspaceRepository } from "@/server/repositories/drizzle/workspace.repository.drizzle";
@@ -44,6 +46,7 @@ import { JobRunner, type Job } from "@/server/jobs/job-runner";
 import { CardService } from "@/server/services/card.service";
 import { ApiKeyService } from "@/server/services/api-key.service";
 import { LinkService } from "@/server/services/link.service";
+import { MediaService } from "@/server/services/media.service";
 import { QrService } from "@/server/services/qr.service";
 import { ConversionService } from "@/server/services/conversion.service";
 import { ReportService } from "@/server/services/report.service";
@@ -84,6 +87,7 @@ function buildContainer() {
     deliveries: new DrizzleEmailDeliveryRepository(db),
     conversions: new DrizzleConversionRepository(db),
     folders: new DrizzleFolderRepository(db),
+    media: new DrizzleMediaRepository(db),
   };
 
   let limiter: RateLimiter = new MemoryRateLimiter();
@@ -168,6 +172,14 @@ function buildContainer() {
     clock,
     siteUrl,
     siteName: APP_NAME,
+  });
+
+  const media = new MediaService({
+    media: repos.media,
+    users: repos.users,
+    images: new SharpImageProcessor(),
+    abuse,
+    personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
   });
 
   const healthIntervalMs = env.HEALTH_CHECK_INTERVAL_HOURS * 3_600_000;
@@ -255,6 +267,7 @@ function buildContainer() {
       emergencyOff: env.ADMIN_2FA_EMERGENCY_OFF,
     }),
     folders: new FolderService({ folders: repos.folders }),
+    media,
     workspaces,
     settings,
     abuse,

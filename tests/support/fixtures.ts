@@ -6,6 +6,7 @@ import type { CaptchaVerifier } from "@/server/ports/captcha-verifier";
 import type { Clock } from "@/server/ports/clock";
 import type { CodeGenerator } from "@/server/ports/code-generator";
 import type { GeoResolver } from "@/server/ports/geo-resolver";
+import type { ImageProcessor } from "@/server/ports/image-processor";
 import type { Mailer, MailMessage } from "@/server/ports/mailer";
 import type { PasswordHasher } from "@/server/ports/password-hasher";
 import type { ProbeResult, UrlProbe } from "@/server/ports/url-probe";
@@ -20,6 +21,7 @@ import {
 } from "@/server/repositories/in-memory/reports.repositories.memory";
 import { InMemoryLinkHealthRepository } from "@/server/repositories/in-memory/link-health.repository.memory";
 import { InMemoryLinkRepository } from "@/server/repositories/in-memory/link.repository.memory";
+import { InMemoryMediaRepository } from "@/server/repositories/in-memory/media.repository.memory";
 import { InMemoryWorkspaceRepository } from "@/server/repositories/in-memory/workspace.repository.memory";
 import {
   InMemoryApiKeyRepository,
@@ -37,6 +39,7 @@ import { HealthMonitorService, type HealthMonitorDeps } from "@/server/services/
 import { CardService } from "@/server/services/card.service";
 import { ApiKeyService } from "@/server/services/api-key.service";
 import { LinkService } from "@/server/services/link.service";
+import { MediaService } from "@/server/services/media.service";
 import { QrService } from "@/server/services/qr.service";
 import { ConversionService } from "@/server/services/conversion.service";
 import { ReportService } from "@/server/services/report.service";
@@ -122,6 +125,15 @@ export class FakeMailer implements Mailer {
   }
 }
 
+/** Keeps the bytes as they are and reports a fixed size, so service tests need no native code. */
+export class FakeImageProcessor implements ImageProcessor {
+  readonly calls: string[] = [];
+  async process(input: Uint8Array, purpose: string) {
+    this.calls.push(purpose);
+    return { data: input, contentType: "image/webp" as const, width: 40, height: 30 };
+  }
+}
+
 /** A signed-in actor acting in their own workspace (`ws-<name>`), where they are the owner. */
 export function userActor(
   userId: string,
@@ -166,6 +178,8 @@ export function buildFixture(options: FixtureOptions = {}) {
   const linkRepo = new InMemoryLinkRepository(() => clock.now());
   const healthRepo = new InMemoryLinkHealthRepository(linkRepo);
   const folderRepo = new InMemoryFolderRepository(linkRepo, () => clock.now());
+  const mediaRepo = new InMemoryMediaRepository(() => clock.now());
+  const images = new FakeImageProcessor();
   const jobRepo = new InMemoryJobRepository();
   const preferencesRepo = new InMemoryUserPreferencesRepository();
   const deliveryRepo = new InMemoryEmailDeliveryRepository();
@@ -325,6 +339,15 @@ export function buildFixture(options: FixtureOptions = {}) {
     }),
     folders: new FolderService({ folders: folderRepo }),
     folderRepo,
+    mediaRepo,
+    images,
+    media: new MediaService({
+      media: mediaRepo,
+      users: userRepo,
+      images,
+      abuse,
+      personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
+    }),
     conversions,
     conversionRepo,
     preferencesRepo,

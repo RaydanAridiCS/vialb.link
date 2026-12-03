@@ -140,6 +140,10 @@ export const LIMITS = {
   apiImportMaxBytes: 256 * 1024,
   /** How long an invitation link works. */
   inviteTtlDays: 7,
+  /** Uploaded pictures: the file people send, and what is kept (small WebP files) per workspace and in total. */
+  mediaUploadMaxBytes: 5 * 1024 * 1024,
+  mediaWorkspaceMaxBytes: 20 * 1024 * 1024,
+  mediaInstanceMaxBytes: 2 * 1024 * 1024 * 1024,
 } as const;
 
 /** Cookie holding the workspace the dashboard is showing. Re-checked against membership on every request. */
@@ -227,6 +231,8 @@ export const RATE_LIMITS = {
   bioHandle: { limit: 5, windowMs: 24 * 60 * 60 * 1000 },
   /** Bio buttons are links underneath (each one is checked against the blocklist and Safe Browsing). */
   bioButtons: { limit: 60, windowMs: 60 * 60 * 1000 },
+  /** Uploading pictures. */
+  mediaUpload: { limit: 60, windowMs: 60 * 60 * 1000 },
   /** Creating workspaces, inviting people, and trying invitation links. */
   workspaceCreate: { limit: 10, windowMs: 24 * 60 * 60 * 1000 },
   invite: { limit: 30, windowMs: 60 * 60 * 1000 },

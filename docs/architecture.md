@@ -107,6 +107,7 @@ erDiagram
   workspaces ||--o{ workspace_members : has
   workspaces ||--o{ workspace_invites : "pending"
   workspaces ||--o{ links : owns
+  workspaces ||--o{ media : "pictures"
   workspaces ||--o{ api_keys : "acts in"
   user ||--o{ links : "created"
   user ||--o{ api_keys : owns
@@ -259,6 +260,10 @@ passes it to `next-themes`; Next.js applies it to its own scripts automatically.
   deploy behind a reverse proxy in production.
 - **Headers**: nonce-based CSP (`strict-dynamic`), `frame-ancestors 'none'`,
   `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy`, HSTS on https.
+- **Uploads** (`POST /api/app/media`): signed in, same origin only, 5 MB, rate limited. The file type is decided by
+  its first bytes (no SVG), then sharp re-encodes it to WebP, which drops metadata such as GPS. Pictures are stored in
+  `media` and served from `/api/media/<id>` with `default-src 'none'; sandbox` and `nosniff`; those of banned
+  people answer 404.
 - **Auth**: Better Auth sessions (httpOnly cookies), built-in auth rate limiting,
   TOTP 2FA, admin bans that also disable the user's API keys.
 - **CSRF**: server actions check the request origin; the REST API accepts only

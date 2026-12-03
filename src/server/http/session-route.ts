@@ -1,8 +1,9 @@
 import "server-only";
 import type { NextRequest } from "next/server";
+import { env } from "@/lib/env";
 import { actorFromSession, getSession } from "@/server/auth/session";
 import type { Actor } from "@/server/domain/types";
-import { UnauthorizedError } from "@/server/errors";
+import { ForbiddenError, UnauthorizedError } from "@/server/errors";
 import { errorResponse } from "./error-mapper";
 
 type Handler<P> = (
@@ -24,5 +25,21 @@ export function withSession<P>(handler: Handler<P>) {
     } catch (error) {
       return errorResponse(error, { "Cache-Control": "no-store" });
     }
+  };
+}
+
+/**
+ * Like `withSession`, for routes that change something. Browsers send `Origin` with every POST, so a request
+ * from another site (which would carry the visitor's cookies) is refused before anything is read.
+ */
+export function withSessionMutation<P>(handler: Handler<P>) {
+  const run = withSession(handler);
+  return async (request: NextRequest, context: { params: Promise<P> }): Promise<Response> => {
+    if (request.headers.get("origin") !== new URL(env.SITE_URL).origin) {
+      return errorResponse(new ForbiddenError("This request did not come from this site"), {
+        "Cache-Control": "no-store",
+      });
+    }
+    return run(request, context);
   };
 }

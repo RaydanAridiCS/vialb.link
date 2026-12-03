@@ -35,6 +35,13 @@ describe("proxy content-security-policy", () => {
     expect(get("/dashboard").headers.get("x-robots-tag")).toBeNull();
   });
 
+  it("leaves uploaded pictures to their route, which sets a stricter CSP", () => {
+    const response = get("/api/media/0199a0de-0000-7000-8000-000000000000");
+    expect(response.headers.get("content-security-policy")).toBeNull();
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(get("/api/app/media").headers.get("content-security-policy")).toMatch(/nonce-/);
+  });
+
   it("still protects bio pages, which also have a single path segment", () => {
     expect(get("/@alice").headers.get("content-security-policy")).toMatch(/nonce-/);
   });

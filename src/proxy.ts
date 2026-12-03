@@ -25,6 +25,11 @@ export function proxy(request: NextRequest) {
     return withSecurityHeaders(NextResponse.next(), { isDev, siteUrl });
   }
 
+  // Uploaded pictures set their own, much stricter CSP, for the same reason.
+  if (request.nextUrl.pathname.startsWith("/api/media/")) {
+    return withSecurityHeaders(NextResponse.next(), { isDev, siteUrl });
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const turnstile = process.env.TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "";
 

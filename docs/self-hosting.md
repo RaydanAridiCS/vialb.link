@@ -63,6 +63,9 @@ server {
     ssl_certificate     /etc/letsencrypt/live/go.example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/go.example.com/privkey.pem;
 
+    # Picture uploads are up to 5 MB; nginx refuses anything over 1 MB unless told otherwise.
+    client_max_body_size 6m;
+
     location / {
         proxy_pass http://127.0.0.1:3000;
         proxy_set_header Host $host;
@@ -124,7 +127,8 @@ license requires keeping the database up to date.
 
 ## Backups
 
-All data lives in PostgreSQL. The optional `backup` compose profile runs a sidecar
+All data lives in PostgreSQL, uploaded pictures included: each workspace can keep up to 20 MB of them (small
+WebP files) and the whole instance up to 2 GB, so expect backups to grow by about that much. The optional `backup` compose profile runs a sidecar
 (`scripts/backup`) that makes an encrypted `pg_dump` every `BACKUP_INTERVAL_HOURS`
 (default 24), uploads it to S3 or Cloudflare R2 (or keeps it in `./backups`) and
 deletes copies older than `BACKUP_RETENTION_DAYS` (default 30).
