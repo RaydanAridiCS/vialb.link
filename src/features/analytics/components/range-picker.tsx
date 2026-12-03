@@ -60,13 +60,9 @@ export function RangePicker({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3" aria-busy={pending}>
+    <div className="flex flex-wrap items-center justify-between gap-3" aria-busy={pending} data-range-picker>
       <div className="flex flex-wrap items-center gap-3">
-        <div
-          role="group"
-          aria-label="Date range"
-          className="inline-flex rounded-xl border bg-card p-1 shadow-xs"
-        >
+        <div role="group" aria-label="Date range" className="inline-flex rounded-lg border bg-card p-1">
           {ranges.map((key) => {
             const active = key === range;
             return (
@@ -79,9 +75,9 @@ export function RangePicker({
                   update(key === "custom" ? { range: key } : { range: key, from: null, to: null })
                 }
                 className={cn(
-                  "rounded-lg px-3 py-1.5 font-mono text-xs transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
+                  "rounded-md px-3 py-1.5 font-mono text-xs transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
                   active
-                    ? "bg-ink text-ink-foreground shadow-xs dark:bg-foreground dark:text-background"
+                    ? "bg-ink text-ink-foreground dark:bg-foreground dark:text-background"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >

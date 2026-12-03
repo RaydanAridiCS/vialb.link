@@ -30,7 +30,8 @@ const NAV_LINKS: SiteNavLink[] = [
 ];
 
 export async function SiteHeader() {
-  const session = await getSession();
+  // The public pages stay up without a database; the header then looks signed out.
+  const session = await getSession().catch(() => null);
   return (
     <SiteHeaderFrame>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">

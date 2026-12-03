@@ -6,7 +6,6 @@ import {
   Copy,
   Download,
   Folder,
-  Link2,
   Lock,
   MoreHorizontal,
   Pencil,
@@ -22,7 +21,17 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -46,12 +55,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmptyState } from "@/components/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { csvField } from "@/lib/csv";
 import { downloadText } from "@/lib/download";
 import { RelativeTime } from "@/components/relative-time";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { describeHealthReason } from "@/lib/link-health";
+import { cn } from "@/lib/utils";
 import type { LinkDto, LinkStatus } from "@/server/services/dto";
 import {
   deleteLinksAction,
@@ -77,6 +88,18 @@ const STATUS_STYLES: Record<
   limit_reached: { label: "Limit reached", variant: "warning", dot: "bg-warning" },
   disabled: { label: "Disabled", variant: "secondary", dot: "bg-muted-foreground" },
 };
+
+/** Below `md` each row is laid out as a card: link and menu on top, status and numbers under them. */
+const CARD_CELLS: Record<string, string> = {
+  select: "max-md:col-start-1 max-md:row-start-1",
+  link: "max-md:col-span-2 max-md:col-start-2 max-md:row-start-1",
+  actions: "max-md:col-start-4 max-md:row-start-1 max-md:-mt-1.5 max-md:-mr-2",
+  status: "max-md:col-span-2 max-md:col-start-2 max-md:row-start-2",
+  clicks: "max-md:col-start-2 max-md:row-start-3",
+  created: "max-md:col-start-3 max-md:row-start-3 max-md:text-right",
+};
+
+const plural = (n: number) => `${n} link${n === 1 ? "" : "s"}`;
 
 function toCsv(rows: LinkDto[]): string {
   const header = [
@@ -130,7 +153,16 @@ export interface LinksTableProps {
   moveTargets?: { id: string; name: string }[];
 }
 
-export function LinksTable({
+export function LinksTable(props: LinksTableProps) {
+  const filters = useLinkFilters();
+  return (
+    <FiltersContext value={filters}>
+      <LinksList {...props} />
+    </FiltersContext>
+  );
+}
+
+function LinksList({
   links,
   total,
   page,
@@ -143,6 +175,7 @@ export function LinksTable({
   moveTargets = [],
 }: LinksTableProps) {
   const router = useRouter();
+  const { pending } = useFilters();
   const [qrLink, setQrLink] = useState<LinkDto | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
 
@@ -155,7 +188,8 @@ export function LinksTable({
     onError: ({ error }) => toast.error(error.serverError ?? "Could not delete"),
   });
   const toggle = useAction(setLinksEnabledAction, {
-    onSuccess: () => {
+    onSuccess: ({ input }) => {
+      toast.success(`${input.enabled ? "Enabled" : "Disabled"} ${plural(input.ids.length)}`);
       table.resetRowSelection();
       router.refresh();
     },
@@ -310,6 +344,7 @@ export function LinksTable({
               {row.original.maxClicks !== null ? (
                 <span className="text-muted-foreground"> / {formatNumber(row.original.maxClicks)}</span>
               ) : null}
+              <span className="font-sans text-muted-foreground md:hidden"> clicks</span>
             </span>
           ),
         }),
@@ -393,6 +428,7 @@ export function LinksTable({
 
   const table = useTable({ features, columns, data: links, getRowId: (row) => row.id });
   const selected = table.getSelectedRowModel().rows.map((r) => r.original);
+  const busy = remove.isPending || toggle.isPending || move.isPending || moveWorkspace.isPending;
 
   return (
     <div className="space-y-4">
@@ -400,14 +436,16 @@ export function LinksTable({
 
       {selected.length > 0 ? (
         <div
-          className="flex animate-in flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-accent/60 px-3 py-2 text-sm fade-in slide-in-from-top-1"
+          className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted px-3 py-2 text-sm"
           role="region"
           aria-label="Bulk actions"
+          aria-busy={busy}
         >
           <span className="font-medium">{selected.length} selected</span>
           {readOnly || folders.length === 0 ? null : (
             <Select
               value=""
+              disabled={busy}
               onValueChange={(value) =>
                 move.execute({ ids: selected.map((l) => l.id), folderId: value === "none" ? null : value })
               }
@@ -428,6 +466,7 @@ export function LinksTable({
           {readOnly || moveTargets.length === 0 ? null : (
             <Select
               value=""
+              disabled={busy}
               onValueChange={(workspaceId) =>
                 moveWorkspace.execute({ ids: selected.map((l) => l.id), workspaceId })
               }
@@ -449,6 +488,7 @@ export function LinksTable({
               <Button
                 size="sm"
                 variant="outline"
+                disabled={busy}
                 onClick={() => toggle.execute({ ids: selected.map((l) => l.id), enabled: false })}
               >
                 <Power className="size-4" /> Disable
@@ -456,6 +496,7 @@ export function LinksTable({
               <Button
                 size="sm"
                 variant="outline"
+                disabled={busy}
                 onClick={() => toggle.execute({ ids: selected.map((l) => l.id), enabled: true })}
               >
                 Enable
@@ -475,6 +516,7 @@ export function LinksTable({
             <Button
               size="sm"
               variant="destructive"
+              disabled={busy}
               onClick={() => setConfirmDelete(selected.map((l) => l.id))}
             >
               <Trash2 className="size-4" /> Delete
@@ -483,44 +525,53 @@ export function LinksTable({
         </div>
       ) : null}
 
-      <div className="relative overflow-x-auto rounded-2xl border bg-card shadow-paper">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((group) => (
-              <TableRow key={group.id}>
-                {group.headers.map((header) => (
-                  <TableHead key={header.id} className={header.column.id === "select" ? "w-10" : undefined}>
-                    {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={columns.length} className="h-64 text-center">
-                  <EmptyState />
-                </TableCell>
-              </TableRow>
-            ) : (
-              table.getRowModel().rows.map((row) => (
+      {links.length === 0 ? (
+        <NothingHere readOnly={readOnly} admin={admin} />
+      ) : (
+        <div
+          aria-busy={pending}
+          className={cn(
+            "relative overflow-x-auto rounded-lg border bg-card transition-opacity",
+            pending && "opacity-60",
+          )}
+        >
+          {/* The roles keep it a table for screen readers while CSS lays the rows out as cards. */}
+          <Table role="table" className="max-md:block">
+            <TableHeader className="max-md:hidden">
+              {table.getHeaderGroups().map((group) => (
+                <TableRow key={group.id}>
+                  {group.headers.map((header) => (
+                    <TableHead key={header.id} className={header.column.id === "select" ? "w-10" : undefined}>
+                      {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody role="rowgroup" className="max-md:block">
+              {table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
+                  role="row"
                   data-state={row.getIsSelected() ? "selected" : undefined}
                   data-testid="link-row"
+                  className="max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-md:gap-x-3 max-md:gap-y-2 max-md:p-4"
                 >
                   {row.getAllCells().map((cell) => (
-                    <TableCell key={cell.id} className="py-3.5 align-top">
+                    <TableCell
+                      key={cell.id}
+                      role="cell"
+                      className={cn("py-3.5 align-top max-md:block max-md:p-0", CARD_CELLS[cell.column.id])}
+                    >
                       <table.FlexRender cell={cell} />
                     </TableCell>
                   ))}
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
       <Pagination total={total} page={page} pageSize={pageSize} />
 
@@ -555,7 +606,29 @@ export function LinksTable({
   );
 }
 
-function useUrlParams() {
+const FILTERS = ["q", "status", "tag", "folder", "health"] as const;
+
+interface LinkFilters {
+  searchParams: ReturnType<typeof useSearchParams>;
+  set: (patch: Record<string, string | null>) => void;
+  /** The list for the new filters is on its way. */
+  pending: boolean;
+  /** What is typed in the search box; it reaches the URL a moment later. */
+  query: string;
+  setQuery: Dispatch<SetStateAction<string>>;
+  filtered: boolean;
+  clear: () => void;
+}
+
+const FiltersContext = createContext<LinkFilters | null>(null);
+
+function useFilters(): LinkFilters {
+  const value = use(FiltersContext);
+  if (!value) throw new Error("LinksTable parts must be inside LinksTable");
+  return value;
+}
+
+function useLinkFilters(): LinkFilters {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -569,7 +642,36 @@ function useUrlParams() {
     if (!("page" in patch)) next.delete("page");
     startTransition(() => router.replace(`${pathname}?${next.toString()}`, { scroll: false }));
   };
-  return { searchParams, set, pending };
+
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const cleared = useRef(false);
+  useEffect(() => {
+    // "Clear filters" already put the empty search in the URL.
+    if (cleared.current) {
+      cleared.current = false;
+      return;
+    }
+    const handle = setTimeout(() => {
+      if ((searchParams.get("q") ?? "") !== query) set({ q: query });
+    }, 300);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+
+  const clear = () => {
+    cleared.current = query !== "";
+    setQuery("");
+    set(Object.fromEntries(FILTERS.map((name) => [name, null])));
+  };
+  return {
+    searchParams,
+    set,
+    pending,
+    query,
+    setQuery,
+    filtered: FILTERS.some((name) => searchParams.has(name)),
+    clear,
+  };
 }
 
 function Toolbar({
@@ -583,24 +685,15 @@ function Toolbar({
   folders: FolderOption[];
   readOnly: boolean;
 }) {
-  const { searchParams, set, pending } = useUrlParams();
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
-
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      if ((searchParams.get("q") ?? "") !== query) set({ q: query });
-    }, 300);
-    return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  const { searchParams, set, pending, query, setQuery, filtered, clear } = useFilters();
 
   // Keep the active filter selectable even if no remaining link carries it.
   const activeTag = searchParams.get("tag");
   const tagOptions = activeTag && !tags.includes(activeTag) ? [...tags, activeTag] : tags;
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center" aria-busy={pending}>
-      <div className="relative flex-1">
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" aria-busy={pending}>
+      <div className="relative col-span-2 sm:min-w-64 sm:flex-1">
         <Search
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden
@@ -609,7 +702,7 @@ function Toolbar({
           type="search"
           aria-label="Search links"
           placeholder="Search by code, title or destination…"
-          className="h-10 rounded-xl pl-9"
+          className="h-10 pl-9"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -698,13 +791,18 @@ function Toolbar({
           <SelectItem value="clicks_asc">Fewest clicks</SelectItem>
         </SelectContent>
       </Select>
+      {filtered ? (
+        <Button type="button" variant="ghost" className="h-10" onClick={clear}>
+          Clear filters
+        </Button>
+      ) : null}
     </div>
   );
 }
 
 /** Tag pills in a table row; clicking one filters the list by that tag. */
 function TagList({ tags }: { tags: string[] }) {
-  const { searchParams, set } = useUrlParams();
+  const { searchParams, set } = useFilters();
   const active = searchParams.get("tag");
   return (
     <ul className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5" aria-label="Tags">
@@ -733,7 +831,7 @@ function TagList({ tags }: { tags: string[] }) {
 }
 
 function Pagination({ total, page, pageSize }: { total: number; page: number; pageSize: number }) {
-  const { set } = useUrlParams();
+  const { set } = useFilters();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
@@ -770,28 +868,52 @@ function Pagination({ total, page, pageSize }: { total: number; page: number; pa
   );
 }
 
-function EmptyState() {
-  const searchParams = useSearchParams();
-  const filtered =
-    searchParams.has("q") ||
-    searchParams.has("status") ||
-    searchParams.has("tag") ||
-    searchParams.has("folder") ||
-    searchParams.has("health");
+function NothingHere({ readOnly, admin }: { readOnly: boolean; admin: boolean }) {
+  const { filtered, clear } = useFilters();
+  if (filtered) {
+    return (
+      <EmptyState
+        className="py-16"
+        title="Nothing found"
+        description="No links match these filters."
+        action={
+          <Button variant="outline" onClick={clear}>
+            Show all links
+          </Button>
+        }
+      />
+    );
+  }
+  if (admin) {
+    return (
+      <EmptyState
+        className="py-16"
+        title="No links yet"
+        description="Links people make on this instance show up here."
+      />
+    );
+  }
+  if (readOnly) {
+    return (
+      <EmptyState
+        className="py-16"
+        title="No links yet"
+        description="Nobody has added a link to this workspace. Your role is read-only: ask an owner or admin to let you add some."
+      />
+    );
+  }
   return (
-    <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
-      <span className="grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
-        {filtered ? <Search className="size-5" aria-hidden /> : <Link2 className="size-5" aria-hidden />}
-      </span>
-      <p className="font-display text-xl text-foreground">{filtered ? "Nothing found" : "No links yet"}</p>
-      <p>{filtered ? "No links match these filters." : "You haven't created any links yet."}</p>
-      {filtered ? null : (
-        <Button size="sm" asChild>
+    <EmptyState
+      className="py-16"
+      title="No links yet"
+      description="Make one here, or bring the ones you already have with Import."
+      action={
+        <Button asChild>
           <Link href="/dashboard/links/new">
             <Plus className="size-4" /> Create your first link
           </Link>
         </Button>
-      )}
-    </div>
+      }
+    />
   );
 }

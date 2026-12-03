@@ -140,7 +140,8 @@ export function AnalyticsView({
   };
 
   return (
-    <div className="space-y-4">
+    // While a new range loads, the old numbers stay but fade, so nobody reads them as the new ones.
+    <div className="space-y-4 [&:has([data-range-picker][aria-busy=true])>*:not(:first-child)]:opacity-50">
       <div className="space-y-2 pb-2">
         <RangePicker
           range={range}

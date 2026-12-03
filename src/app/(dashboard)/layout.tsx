@@ -16,6 +16,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/">) {
     { href: "/dashboard/links", label: "Links" },
     { href: "/dashboard/bio", label: "Bio page" },
     { href: "/dashboard/team", label: "Teams" },
+    { href: "/dashboard/api-keys", label: "API keys" },
     { href: "/dashboard/settings", label: "Settings" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
   ];

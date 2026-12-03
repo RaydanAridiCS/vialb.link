@@ -117,6 +117,50 @@ describe("LinksTable tags", () => {
   });
 });
 
+describe("LinksTable filters and empty states", () => {
+  it("clears every filter at once and empties the search box", async () => {
+    const user = userEvent.setup();
+    setLocation("/dashboard/links", "q=shop&status=active&tag=promo&sort=clicks_desc&page=2");
+    renderTable();
+    expect(screen.getByRole("searchbox", { name: "Search links" })).toHaveValue("shop");
+
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(router.replace.mock.calls[0]?.[0]).toBe("/dashboard/links?sort=clicks_desc"); // sorting is not a filter
+    expect(screen.getByRole("searchbox", { name: "Search links" })).toHaveValue("");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(router.replace).toHaveBeenCalledTimes(1); // the search box does not bring the old filters back
+  });
+
+  it("offers the way back when nothing matches, and no Clear button without filters", async () => {
+    setLocation("/dashboard/links", "q=ghost");
+    const { unmount } = renderTable({ links: [], total: 0 });
+    expect(screen.getByText("Nothing found")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show all links" })).toBeInTheDocument();
+    unmount();
+    setLocation("/dashboard/links");
+    renderTable();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
+  });
+
+  it("does not invite people to create links they cannot create", () => {
+    setLocation("/dashboard/links");
+    renderTable({ links: [], total: 0, readOnly: true });
+    expect(screen.getByText(/Your role is read-only/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /create your first link/i })).not.toBeInTheDocument();
+  });
+
+  it("stays a table for screen readers although phones see cards", () => {
+    setLocation("/dashboard/links");
+    renderTable();
+    for (const row of screen.getAllByTestId("link-row")) {
+      expect(row).toHaveAttribute("role", "row");
+      expect(within(row).getAllByRole("cell")).toHaveLength(6);
+    }
+  });
+});
+
 describe("LinksTable basics", () => {
   it("shows the empty state with a create link when nothing is filtered", () => {
     renderTable({ links: [], total: 0, tags: [] });

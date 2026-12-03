@@ -1,7 +1,9 @@
 import { ArrowLeft, CornerDownRight, Download, Lock, Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/app-shell";
+import { AnalyticsSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AnalyticsView } from "@/features/analytics/components/analytics-view";
@@ -12,19 +14,22 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { requireSession } from "@/server/auth/session";
 import { getContainer } from "@/server/container";
+import type { Actor } from "@/server/domain/types";
 import { ValidationError } from "@/server/errors";
+import type { LinkDto } from "@/server/services/dto";
 
 export const metadata: Metadata = { title: "Link analytics" };
 
-export default async function LinkAnalyticsPage({
-  params,
-  searchParams,
-}: PageProps<"/dashboard/links/[id]">) {
-  const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
-  const { actor } = await requireSession();
-  const link = await loadOwnedLink(id);
-  const query = parseAnalyticsParams(rawQuery);
-
+/** The slow part (up to 29 queries): the link's name and buttons do not wait for it. */
+async function LinkReport({
+  actor,
+  link,
+  query,
+}: {
+  actor: Actor;
+  link: LinkDto;
+  query: ReturnType<typeof parseAnalyticsParams>;
+}) {
   let data;
   let rangeError: string | null = null;
   try {
@@ -44,6 +49,35 @@ export default async function LinkAnalyticsPage({
       compare: query.compare,
     });
   }
+  return (
+    <AnalyticsView
+      data={data}
+      range={rangeError ? "7d" : query.range}
+      includeBots={query.bots}
+      compare={query.compare}
+      compareControl
+      routingRules={link.routingRules}
+      from={query.from?.toISOString()}
+      to={query.to?.toISOString()}
+      notice={
+        rangeError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {rangeError} Showing the last 7 days instead.
+          </p>
+        ) : null
+      }
+    />
+  );
+}
+
+export default async function LinkAnalyticsPage({
+  params,
+  searchParams,
+}: PageProps<"/dashboard/links/[id]">) {
+  const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
+  const { actor } = await requireSession();
+  const link = await loadOwnedLink(id);
+  const query = parseAnalyticsParams(rawQuery);
 
   const exportQuery = new URLSearchParams({ range: query.range, ...(query.bots ? { bots: "1" } : {}) });
   if (query.range === "custom" && query.from && query.to) {
@@ -124,23 +158,9 @@ export default async function LinkAnalyticsPage({
         }
       />
 
-      <AnalyticsView
-        data={data}
-        range={rangeError ? "7d" : query.range}
-        includeBots={query.bots}
-        compare={query.compare}
-        compareControl
-        routingRules={link.routingRules}
-        from={query.from?.toISOString()}
-        to={query.to?.toISOString()}
-        notice={
-          rangeError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {rangeError} Showing the last 7 days instead.
-            </p>
-          ) : null
-        }
-      />
+      <Suspense fallback={<AnalyticsSkeleton />}>
+        <LinkReport actor={actor} link={link} query={query} />
+      </Suspense>
     </>
   );
 }

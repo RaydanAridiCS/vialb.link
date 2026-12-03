@@ -1,4 +1,5 @@
 import "server-only";
+import { isAPIError } from "better-auth/api";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -7,12 +8,16 @@ import { getContainer } from "@/server/container";
 import type { Actor, Role, WorkspaceAccess } from "@/server/domain/types";
 import { auth, type Session } from "./auth";
 
-/** Current session, de-duplicated per request. */
+/**
+ * Current session, de-duplicated per request. Only a refused session counts as "signed out": when the database is
+ * down this throws, so people get an error page instead of being sent to sign in again.
+ */
 export const getSession = cache(async (): Promise<Session | null> => {
   try {
     return await auth.api.getSession({ headers: await headers() });
-  } catch {
-    return null;
+  } catch (error) {
+    if (isAPIError(error) && error.statusCode < 500) return null;
+    throw error;
   }
 });
 
