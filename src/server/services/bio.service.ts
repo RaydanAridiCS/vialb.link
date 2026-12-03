@@ -5,18 +5,31 @@ import {
   normalizeSocialUrl,
   type SocialLink,
 } from "@/lib/bio";
+import {
+  contactVCard,
+  parseBlock,
+  toPublicBlock,
+  type BioBlockContent,
+  type BioBlockKind,
+  type BioBlockValue,
+  type BioLayout,
+  type BioPublicBlock,
+} from "@/lib/bio-blocks";
 import { LIMITS, RATE_LIMITS } from "@/lib/constants";
+import { mediaUrl, type MediaPurpose } from "@/lib/media";
 import { isPaletteKey, type PaletteKey } from "@/lib/palettes";
-import type { Actor, BioButton, BioProfile } from "@/server/domain/types";
+import type { PreviewWarning } from "@/lib/preview-page";
+import type { Actor, BioBlock, BioBlockPatch, BioProfile, Link } from "@/server/domain/types";
 import { ConflictError, NotFoundError, UniqueViolationError, ValidationError } from "@/server/errors";
 import type { Clock } from "@/server/ports/clock";
 import type { IBioRepository } from "@/server/repositories/bio.repository";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
+import type { IMediaRepository } from "@/server/repositories/media.repository";
 import type { IUserRepository } from "@/server/repositories/user.repository";
 import type { AbuseService } from "./abuse.service";
 import { isAdmin, requireUser } from "./authorization";
-import { linkStatus, toLinkDto, type LinkDto } from "./dto";
-import type { LinkService } from "./link.service";
+import { linkStatus, toLinkDto, type LinkDto, type LinkStatus } from "./dto";
+import type { LinkService, UpdateLinkCommand } from "./link.service";
 
 export interface SaveBioProfileCommand {
   handle: string;
@@ -30,13 +43,28 @@ export interface SaveBioProfileCommand {
   isPublished: boolean;
 }
 
-export interface AddBioButtonCommand {
-  label: string;
-  url: string;
+/** Settings any block can have, except the last two, which are for links. `undefined` keeps what is there. */
+export interface BioBlockOptions {
+  layout?: BioLayout;
+  highlight?: boolean;
+  thumbnailId?: string | null;
+  startsAt?: Date | null;
+  endsAt?: Date | null;
+  password?: string | null;
+  warning?: PreviewWarning;
 }
 
-export interface UpdateBioButtonCommand {
+export interface AddBioBlockCommand extends BioBlockOptions {
+  kind: BioBlockKind;
+  label: string;
+  content?: unknown;
+  /** Where a link block leads. */
+  url?: string;
+}
+
+export interface UpdateBioBlockCommand extends BioBlockOptions {
   label?: string;
+  content?: unknown;
   url?: string;
   isVisible?: boolean;
 }
@@ -54,17 +82,37 @@ export interface BioProfileDto {
   pageUrl: string;
 }
 
-export interface BioButtonDto {
+/** Why a block is or is not on the page right now. `removed`: its short link was deleted elsewhere. */
+export type BioBlockState =
+  "live" | "hidden" | "scheduled" | "ended" | "removed" | Exclude<LinkStatus, "active">;
+
+export interface BioBlockDto {
   id: string;
+  kind: BioBlockKind;
   label: string;
+  content: BioBlockContent;
+  layout: BioLayout;
+  highlight: boolean;
+  thumbnail: { id: string; url: string } | null;
+  startsAt: string | null;
+  endsAt: string | null;
   isVisible: boolean;
   position: number;
-  link: Pick<LinkDto, "id" | "code" | "shortUrl" | "destinationUrl" | "clickCount" | "status">;
+  state: BioBlockState;
+  /** Only for links, and `null` when the link was deleted elsewhere. */
+  link:
+    | (Pick<
+        LinkDto,
+        "id" | "code" | "shortUrl" | "destinationUrl" | "clickCount" | "status" | "hasPassword"
+      > & {
+        warning: PreviewWarning;
+      })
+    | null;
 }
 
 export interface BioEditorDto {
   profile: BioProfileDto | null;
-  buttons: BioButtonDto[];
+  blocks: BioBlockDto[];
 }
 
 /** What a visitor of `/@handle` gets: no ids, no destinations, only where to click. */
@@ -76,7 +124,7 @@ export interface BioPageDto {
   theme: PaletteKey;
   socials: SocialLink[];
   showBadge: boolean;
-  buttons: { id: string; label: string; href: string }[];
+  blocks: BioPublicBlock[];
 }
 
 export interface HandleCheck {
@@ -87,13 +135,14 @@ export interface HandleCheck {
 
 export interface BioServiceDeps {
   bio: IBioRepository;
+  media: IMediaRepository;
   links: LinkService;
   linkRepo: ILinkRepository;
   users: IUserRepository;
   abuse: AbuseService;
   clock: Clock;
   siteUrl: string;
-  /** A person's personal workspace, where their buttons' hidden links live whatever workspace is showing. */
+  /** A person's personal workspace, where their page's hidden links and pictures live whatever workspace is showing. */
   personalWorkspaceId: (userId: string) => Promise<string>;
 }
 
@@ -126,40 +175,24 @@ export class BioService {
     };
   }
 
-  /** The signed-in user's page and buttons, for the dashboard editor. */
+  /** The signed-in user's page and blocks, for the dashboard editor. */
   async getEditor(actor: Actor): Promise<BioEditorDto> {
     const user = requireUser(actor);
     const profile = await this.deps.bio.findProfileByUserId(user.userId);
-    if (!profile) return { profile: null, buttons: [] };
+    if (!profile) return { profile: null, blocks: [] };
 
-    const buttons = await this.deps.bio.listButtons(user.userId);
-    const links = await this.deps.linkRepo.findManyByIds(buttons.map((b) => b.linkId));
-    const byId = new Map(links.map((link) => [link.id, link]));
-    const now = this.deps.clock.now();
+    const blocks = await this.deps.bio.listBlocks(user.userId);
+    const links = await this.linksOf(blocks);
     return {
       profile: this.profileDto(profile),
-      buttons: buttons.flatMap((button): BioButtonDto[] => {
-        const link = byId.get(button.linkId);
-        if (!link) return [];
-        const dto = toLinkDto(link, this.deps.siteUrl, now);
-        return [
-          {
-            id: button.id,
-            label: button.label,
-            isVisible: button.isVisible,
-            position: button.position,
-            link: {
-              id: dto.id,
-              code: dto.code,
-              shortUrl: dto.shortUrl,
-              destinationUrl: dto.destinationUrl,
-              clickCount: dto.clickCount,
-              status: dto.status,
-            },
-          },
-        ];
-      }),
+      blocks: blocks.map((block) => this.blockDto(block, links.get(block.linkId ?? ""))),
     };
+  }
+
+  /** The blocks' links that still exist, by id. */
+  private async linksOf(blocks: readonly BioBlock[]): Promise<Map<string, Link>> {
+    const links = await this.deps.linkRepo.findManyByIds(blocks.flatMap((b) => b.linkId ?? []));
+    return new Map(links.map((link) => [link.id, link]));
   }
 
   async checkHandle(actor: Actor, raw: string): Promise<HandleCheck> {
@@ -258,87 +291,212 @@ export class BioService {
     return socials;
   }
 
-  async addButton(actor: Actor, cmd: AddBioButtonCommand): Promise<BioButtonDto> {
+  async addBlock(actor: Actor, cmd: AddBioBlockCommand): Promise<BioBlockDto> {
     const user = requireUser(actor);
     if (!(await this.deps.bio.findProfileByUserId(user.userId))) {
-      throw new ValidationError("Create your page first, then add buttons");
+      throw new ValidationError("Create your page first, then add to it");
     }
-    const label = this.cleanLabel(cmd.label);
-    const existing = await this.deps.bio.listButtons(user.userId);
-    if (existing.length >= LIMITS.bioButtonsMax) {
-      throw new ValidationError(`A page can have at most ${LIMITS.bioButtonsMax} buttons`);
+    const value = await this.cleanBlock(cmd.kind, cmd.label, cmd.content);
+    const options = await this.cleanOptions(user.userId, cmd, null);
+    const existing = await this.deps.bio.listBlocks(user.userId);
+    if (existing.length >= LIMITS.bioBlocksMax) {
+      throw new ValidationError(`A page can have at most ${LIMITS.bioBlocksMax} blocks`);
     }
-    if (!isAdmin(actor))
+    if (!isAdmin(actor)) {
       await this.deps.abuse.enforceRateLimit(`bio:buttons:${user.userId}`, RATE_LIMITS.bioButtons);
+    }
 
-    const link = await this.deps.links.createManaged(
-      actor,
-      { destinationUrl: cmd.url, title: label },
-      await this.deps.personalWorkspaceId(user.userId),
-    );
-    let button: BioButton;
+    const block = { userId: user.userId, kind: value.kind, label: value.label, content: value.content };
+    if (value.kind !== "link") {
+      return this.blockDto(await this.deps.bio.addBlock({ ...block, ...options, linkId: null }), undefined);
+    }
+    const link = await this.createLink(actor, user.userId, value.label, cmd);
     try {
-      button = await this.deps.bio.addButton({ userId: user.userId, linkId: link.id, label });
+      return this.blockDto(await this.deps.bio.addBlock({ ...block, ...options, linkId: link.id }), link);
     } catch (error) {
       await this.deps.links.delete(actor, [link.id]);
       throw error;
     }
-    return this.buttonDto(button, link);
   }
 
-  async updateButton(actor: Actor, id: string, cmd: UpdateBioButtonCommand): Promise<BioButtonDto> {
-    const button = await this.ownedButton(actor, id);
-    const label = cmd.label === undefined ? undefined : this.cleanLabel(cmd.label);
-
-    let link: LinkDto;
-    if (cmd.url !== undefined || label !== undefined) {
-      // `LinkService.update` re-checks the destination only when it actually changed.
-      link = await this.deps.links.update(actor, button.linkId, {
-        destinationUrl: cmd.url,
-        title: label,
-      });
-    } else {
-      link = await this.deps.links.get(actor, button.linkId);
+  async updateBlock(actor: Actor, id: string, cmd: UpdateBioBlockCommand): Promise<BioBlockDto> {
+    const block = await this.ownedBlock(actor, id);
+    const patch: BioBlockPatch = await this.cleanOptions(block.userId, cmd, block);
+    if (cmd.label !== undefined || cmd.content !== undefined) {
+      const value = await this.cleanBlock(
+        block.kind,
+        cmd.label ?? block.label,
+        cmd.content ?? block.content,
+        block.content,
+      );
+      patch.label = value.label;
+      patch.content = value.content;
     }
-    const updated = await this.deps.bio.updateButton(button.id, {
-      ...(label === undefined ? {} : { label }),
-      ...(cmd.isVisible === undefined ? {} : { isVisible: cmd.isVisible }),
-    });
-    if (!updated) throw new NotFoundError("Button not found");
-    return this.buttonDto(updated, link);
+    if (cmd.isVisible !== undefined) patch.isVisible = cmd.isVisible;
+
+    let link: Link | undefined;
+    if (block.linkId !== null) {
+      link = (await this.deps.linkRepo.findManyByIds([block.linkId]))[0];
+      if (link) {
+        // `LinkService.update` re-checks the destination only when it actually changed.
+        const changes = this.linkChanges(link, cmd, patch.label);
+        if (Object.keys(changes).length > 0) {
+          await this.deps.links.update(actor, link.id, changes);
+          link = (await this.deps.linkRepo.findManyByIds([link.id]))[0];
+        }
+      } else if (cmd.url !== undefined) {
+        // The old link was deleted elsewhere; a new address gives the button a new one.
+        link = await this.createLink(actor, block.userId, patch.label ?? block.label, cmd);
+        patch.linkId = link.id;
+      }
+    }
+    const updated = await this.deps.bio.updateBlock(block.id, patch);
+    if (!updated) throw new NotFoundError("Block not found");
+    return this.blockDto(updated, link);
   }
 
-  async removeButton(actor: Actor, id: string): Promise<void> {
-    const button = await this.ownedButton(actor, id);
-    await this.deps.bio.deleteButton(button.id);
-    await this.deps.links.delete(actor, [button.linkId]);
+  async removeBlock(actor: Actor, id: string): Promise<void> {
+    const block = await this.ownedBlock(actor, id);
+    await this.deleteLinks(actor, [block]);
+    await this.deps.bio.deleteBlock(block.id);
   }
 
-  /** `orderedIds` must be exactly the user's buttons, in the new order. */
-  async reorderButtons(actor: Actor, orderedIds: readonly string[]): Promise<void> {
+  /** `orderedIds` must be exactly the user's blocks, in the new order. */
+  async reorderBlocks(actor: Actor, orderedIds: readonly string[]): Promise<void> {
     const user = requireUser(actor);
-    const mine = await this.deps.bio.listButtons(user.userId);
+    const mine = await this.deps.bio.listBlocks(user.userId);
     const wanted = new Set(orderedIds);
     if (
       wanted.size !== orderedIds.length ||
       orderedIds.length !== mine.length ||
-      mine.some((button) => !wanted.has(button.id))
+      mine.some((block) => !wanted.has(block.id))
     ) {
-      throw new ValidationError("The order does not match your buttons. Reload the page and try again.");
+      throw new ValidationError("The order does not match your page. Reload it and try again.");
     }
-    await this.deps.bio.reorderButtons(user.userId, orderedIds);
+    await this.deps.bio.reorderBlocks(user.userId, orderedIds);
   }
 
-  /** Deletes the page and every button's hidden link. The handle becomes available again. */
+  /** Deletes the page and every hidden link behind it. The handle becomes available again. */
   async deletePage(actor: Actor): Promise<void> {
     const user = requireUser(actor);
-    const removed = await this.deps.bio.deleteProfile(user.userId);
-    if (removed.length > 0) {
-      await this.deps.links.delete(
-        actor,
-        removed.map((button) => button.linkId),
+    await this.deleteLinks(actor, await this.deps.bio.deleteProfile(user.userId));
+  }
+
+  /** Links that were already deleted elsewhere are simply skipped. */
+  private async deleteLinks(actor: Actor, blocks: readonly BioBlock[]): Promise<void> {
+    const ids = [...(await this.linksOf(blocks)).keys()];
+    if (ids.length > 0) await this.deps.links.delete(actor, ids);
+  }
+
+  private async createLink(
+    actor: Actor,
+    userId: string,
+    label: string,
+    cmd: Pick<UpdateBioBlockCommand, "url" | "password" | "warning">,
+  ): Promise<Link> {
+    if (!cmd.url?.trim()) throw new ValidationError("Enter where the button leads", { field: "url" });
+    const created = await this.deps.links.createManaged(
+      actor,
+      { destinationUrl: cmd.url, title: label },
+      await this.deps.personalWorkspaceId(userId),
+    );
+    const load = async () => {
+      const link = await this.deps.linkRepo.findById(created.id);
+      if (!link) throw new NotFoundError("Link not found");
+      return link;
+    };
+    const link = await load();
+    const extra = this.linkChanges(link, { password: cmd.password, warning: cmd.warning }, undefined);
+    if (Object.keys(extra).length === 0) return link;
+    try {
+      await this.deps.links.update(actor, link.id, extra);
+      return await load();
+    } catch (error) {
+      await this.deps.links.delete(actor, [link.id]);
+      throw error;
+    }
+  }
+
+  /** What a block's command changes on the link behind it. */
+  private linkChanges(
+    link: Link,
+    cmd: Pick<UpdateBioBlockCommand, "url" | "password" | "warning">,
+    label: string | undefined,
+  ): UpdateLinkCommand {
+    const changes: UpdateLinkCommand = {};
+    if (cmd.url !== undefined) changes.destinationUrl = cmd.url;
+    if (label !== undefined) changes.title = label;
+    if (cmd.password !== undefined) changes.password = cmd.password;
+    if (cmd.warning !== undefined && cmd.warning !== warningOf(link)) {
+      changes.previewInterstitial = cmd.warning !== "none";
+      // Whatever else the owner wrote on that page stays.
+      changes.previewPage = { ...link.previewPage, imageId: link.previewMediaId, warning: cmd.warning };
+    }
+    return changes;
+  }
+
+  private async cleanBlock(
+    kind: BioBlockKind,
+    label: string,
+    content: unknown,
+    current: BioBlockContent = null,
+  ): Promise<BioBlockValue> {
+    const result = parseBlock({ kind, label, content: content ?? null });
+    if (!result.ok) throw new ValidationError(result.error, { field: result.field });
+    // A contact's website opens directly, so it gets the same checks as any destination.
+    if (result.value.kind === "contact") {
+      const { website } = result.value.content;
+      const before = current && "website" in current ? current.website : "";
+      if (website && website !== before) await this.deps.abuse.assertDestinationAllowed(website);
+    }
+    return result.value;
+  }
+
+  private async cleanOptions(
+    userId: string,
+    cmd: BioBlockOptions,
+    current: BioBlock | null,
+  ): Promise<Pick<BioBlockPatch, "layout" | "highlight" | "thumbnailMediaId" | "startsAt" | "endsAt">> {
+    const out: BioBlockPatch = {};
+    if (cmd.layout !== undefined) out.layout = cmd.layout;
+    if (cmd.highlight !== undefined) out.highlight = cmd.highlight;
+    if (cmd.startsAt !== undefined) out.startsAt = cmd.startsAt;
+    if (cmd.endsAt !== undefined) out.endsAt = cmd.endsAt;
+    const startsAt = out.startsAt === undefined ? (current?.startsAt ?? null) : out.startsAt;
+    const endsAt = out.endsAt === undefined ? (current?.endsAt ?? null) : out.endsAt;
+    if (startsAt && endsAt && endsAt <= startsAt) {
+      throw new ValidationError("The end has to be after the start", { field: "endsAt" });
+    }
+    if (cmd.thumbnailId !== undefined) {
+      out.thumbnailMediaId = await this.ownPicture(
+        userId,
+        cmd.thumbnailId,
+        "thumbnail",
+        current?.thumbnailMediaId ?? null,
+        "thumbnailId",
       );
     }
+    return out;
+  }
+
+  /** A picture can only be used where it was uploaded for, by the person who uploaded it. */
+  private async ownPicture(
+    userId: string,
+    id: string | null,
+    purpose: MediaPurpose,
+    currentId: string | null,
+    field: string,
+  ): Promise<string | null> {
+    if (!id || id === currentId) return id || null;
+    const picture = await this.deps.media.findById(id);
+    if (
+      !picture ||
+      picture.purpose !== purpose ||
+      picture.workspaceId !== (await this.deps.personalWorkspaceId(userId))
+    ) {
+      throw new ValidationError("This picture is no longer available. Upload it again.", { field });
+    }
+    return id;
   }
 
   /**
@@ -353,10 +511,9 @@ export class BioService {
     const owner = await this.deps.users.findById(profile.userId);
     if (!owner || owner.banned) return null;
 
-    const buttons = (await this.deps.bio.listButtons(profile.userId)).filter((b) => b.isVisible);
-    const links = await this.deps.linkRepo.findManyByIds(buttons.map((b) => b.linkId));
-    const byId = new Map(links.map((link) => [link.id, link]));
     const now = this.deps.clock.now();
+    const blocks = (await this.deps.bio.listBlocks(profile.userId)).filter((b) => isOnPage(b, now));
+    const links = await this.linksOf(blocks);
     return {
       handle: profile.handle,
       displayName: profile.displayName,
@@ -365,47 +522,93 @@ export class BioService {
       theme: profile.theme,
       socials: profile.socials,
       showBadge: profile.showBadge,
-      buttons: buttons.flatMap((button) => {
-        const link = byId.get(button.linkId);
-        if (!link || linkStatus(link, now) !== "active") return [];
-        return [{ id: button.id, label: button.label, href: `/${encodeURIComponent(link.code)}` }];
-      }),
+      blocks: blocks.flatMap(
+        (block) => publicBlock(block, profile.handle, links.get(block.linkId ?? ""), now) ?? [],
+      ),
     };
   }
 
-  private cleanLabel(raw: string): string {
-    const label = raw.trim();
-    if (!label) throw new ValidationError("Give the button a label", { field: "label" });
-    if ([...label].length > LIMITS.bioButtonLabelMax) {
-      throw new ValidationError(`Labels can be at most ${LIMITS.bioButtonLabelMax} characters`, {
-        field: "label",
-      });
-    }
-    return label;
+  /** The contact card of a published page as a file for address books; `null` when there is none. */
+  async contactFile(rawHandle: string, blockId: string): Promise<{ filename: string; body: string } | null> {
+    const page = await this.getPublic(rawHandle);
+    const block = page?.blocks.find((b) => b.id === blockId);
+    if (!page || block?.kind !== "contact") return null;
+    return { filename: `${page.handle}.vcf`, body: contactVCard(block.contact, this.pageUrl(page.handle)) };
   }
 
-  /** Buttons are private to their owner; another user's id looks like a missing one. */
-  private async ownedButton(actor: Actor, id: string): Promise<BioButton> {
+  /** Blocks are private to their owner; another user's id looks like a missing one. */
+  private async ownedBlock(actor: Actor, id: string): Promise<BioBlock> {
     const user = requireUser(actor);
-    const button = await this.deps.bio.findButton(id);
-    if (!button || button.userId !== user.userId) throw new NotFoundError("Button not found");
-    return button;
+    const block = await this.deps.bio.findBlock(id);
+    if (!block || block.userId !== user.userId) throw new NotFoundError("Block not found");
+    return block;
   }
 
-  private buttonDto(button: BioButton, link: LinkDto): BioButtonDto {
+  private blockDto(block: BioBlock, link: Link | undefined): BioBlockDto {
+    const now = this.deps.clock.now();
+    const dto = link ? toLinkDto(link, this.deps.siteUrl, now) : null;
     return {
-      id: button.id,
-      label: button.label,
-      isVisible: button.isVisible,
-      position: button.position,
-      link: {
-        id: link.id,
-        code: link.code,
-        shortUrl: link.shortUrl,
-        destinationUrl: link.destinationUrl,
-        clickCount: link.clickCount,
-        status: link.status,
-      },
+      id: block.id,
+      kind: block.kind,
+      label: block.label,
+      content: block.content,
+      layout: block.layout,
+      highlight: block.highlight,
+      thumbnail: block.thumbnailMediaId
+        ? { id: block.thumbnailMediaId, url: mediaUrl(block.thumbnailMediaId) }
+        : null,
+      startsAt: block.startsAt?.toISOString() ?? null,
+      endsAt: block.endsAt?.toISOString() ?? null,
+      isVisible: block.isVisible,
+      position: block.position,
+      state: blockState(block, link, now),
+      link:
+        dto && link
+          ? {
+              id: dto.id,
+              code: dto.code,
+              shortUrl: dto.shortUrl,
+              destinationUrl: dto.destinationUrl,
+              clickCount: dto.clickCount,
+              status: dto.status,
+              hasPassword: dto.hasPassword,
+              warning: warningOf(link),
+            }
+          : null,
     };
   }
+}
+
+/** The warning visitors meet before this link opens. */
+function warningOf(link: Link): PreviewWarning {
+  return link.previewInterstitial ? (link.previewPage?.warning ?? "none") : "none";
+}
+
+function isOnPage(block: BioBlock, now: Date): boolean {
+  return (
+    block.isVisible && !(block.startsAt && block.startsAt > now) && !(block.endsAt && block.endsAt <= now)
+  );
+}
+
+function blockState(block: BioBlock, link: Link | undefined, now: Date): BioBlockState {
+  if (block.kind === "link") {
+    if (!link) return "removed";
+    const status = linkStatus(link, now);
+    if (status !== "active") return status;
+  }
+  if (!block.isVisible) return "hidden";
+  if (block.endsAt && block.endsAt <= now) return "ended";
+  if (block.startsAt && block.startsAt > now) return "scheduled";
+  return "live";
+}
+
+function publicBlock(
+  block: BioBlock,
+  handle: string,
+  link: Link | undefined,
+  now: Date,
+): BioPublicBlock | null {
+  if (block.kind === "link" && (!link || linkStatus(link, now) !== "active")) return null;
+  const imageUrl = block.thumbnailMediaId ? mediaUrl(block.thumbnailMediaId) : null;
+  return toPublicBlock({ ...block, imageUrl }, link ? `/${encodeURIComponent(link.code)}` : "", handle);
 }

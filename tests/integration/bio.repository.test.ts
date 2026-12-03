@@ -82,12 +82,12 @@ describe("DrizzleBioRepository profiles", () => {
     const user = await createUser(db);
     await bio.saveProfile(newProfile(user.id));
     const link = await buttonLink(user.id, "shop");
-    await bio.addButton({ userId: user.id, linkId: link.id, label: "Shop" });
+    await bio.addBlock({ kind: "link", userId: user.id, linkId: link.id, label: "Shop" });
 
     const removed = await bio.deleteProfile(user.id);
     expect(removed.map((b) => b.label)).toEqual(["Shop"]);
     expect(await bio.findProfileByUserId(user.id)).toBeNull();
-    expect(await bio.listButtons(user.id)).toEqual([]);
+    expect(await bio.listBlocks(user.id)).toEqual([]);
     expect(await bio.deleteProfile(user.id)).toEqual([]);
   });
 
@@ -95,7 +95,7 @@ describe("DrizzleBioRepository profiles", () => {
     const user = await createUser(db);
     await bio.saveProfile(newProfile(user.id));
     const link = await buttonLink(user.id, "shop");
-    await bio.addButton({ userId: user.id, linkId: link.id, label: "Shop" });
+    await bio.addBlock({ kind: "link", userId: user.id, linkId: link.id, label: "Shop" });
     await db.execute(sql`delete from "user" where id = ${user.id}`);
     expect(await db.select().from(bioProfiles)).toEqual([]);
     expect(await db.select().from(bioButtons)).toEqual([]);
@@ -106,83 +106,97 @@ describe("DrizzleBioRepository buttons", () => {
   it("appends buttons after the last position, per user", async () => {
     const a = await createUser(db);
     const b = await createUser(db);
-    const first = await bio.addButton({
+    const first = await bio.addBlock({
+      kind: "link",
       userId: a.id,
       linkId: (await buttonLink(a.id, "a1")).id,
       label: "One",
     });
-    const second = await bio.addButton({
+    const second = await bio.addBlock({
+      kind: "link",
       userId: a.id,
       linkId: (await buttonLink(a.id, "a2")).id,
       label: "Two",
     });
-    const other = await bio.addButton({
+    const other = await bio.addBlock({
+      kind: "link",
       userId: b.id,
       linkId: (await buttonLink(b.id, "b1")).id,
       label: "Mine",
     });
     expect([first.position, second.position, other.position]).toEqual([0, 1, 0]);
-    expect((await bio.listButtons(a.id)).map((x) => x.label)).toEqual(["One", "Two"]);
+    expect((await bio.listBlocks(a.id)).map((x) => x.label)).toEqual(["One", "Two"]);
   });
 
   it("gives parallel adds distinct, gap-free-enough positions without losing buttons", async () => {
     const user = await createUser(db);
     const created = await Promise.all(
       Array.from({ length: 8 }, async (_, i) =>
-        bio.addButton({ userId: user.id, linkId: (await buttonLink(user.id, `p${i}`)).id, label: `B${i}` }),
+        bio.addBlock({
+          kind: "link",
+          userId: user.id,
+          linkId: (await buttonLink(user.id, `p${i}`)).id,
+          label: `B${i}`,
+        }),
       ),
     );
     expect(created).toHaveLength(8);
-    expect(await bio.listButtons(user.id)).toHaveLength(8);
+    expect(await bio.listBlocks(user.id)).toHaveLength(8);
   });
 
   it("updates label and visibility and finds buttons by id", async () => {
     const user = await createUser(db);
-    const button = await bio.addButton({
+    const button = await bio.addBlock({
+      kind: "link",
       userId: user.id,
       linkId: (await buttonLink(user.id, "x")).id,
       label: "Old",
     });
-    expect(await bio.updateButton(button.id, { label: "New", isVisible: false })).toMatchObject({
+    expect(await bio.updateBlock(button.id, { label: "New", isVisible: false })).toMatchObject({
       label: "New",
       isVisible: false,
     });
-    expect(await bio.updateButton(button.id, {})).toMatchObject({ label: "New" });
-    expect(await bio.findButton(button.id)).toMatchObject({ label: "New", isVisible: false });
-    expect(await bio.updateButton("00000000-0000-0000-0000-000000000000", { label: "x" })).toBeNull();
-    await bio.deleteButton(button.id);
-    expect(await bio.findButton(button.id)).toBeNull();
+    expect(await bio.updateBlock(button.id, {})).toMatchObject({ label: "New" });
+    expect(await bio.findBlock(button.id)).toMatchObject({ label: "New", isVisible: false });
+    expect(await bio.updateBlock("00000000-0000-0000-0000-000000000000", { label: "x" })).toBeNull();
+    await bio.deleteBlock(button.id);
+    expect(await bio.findBlock(button.id)).toBeNull();
   });
 
   it("reorders only the user's own buttons", async () => {
     const a = await createUser(db);
     const b = await createUser(db);
-    const one = await bio.addButton({
+    const one = await bio.addBlock({
+      kind: "link",
       userId: a.id,
       linkId: (await buttonLink(a.id, "o1")).id,
       label: "One",
     });
-    const two = await bio.addButton({
+    const two = await bio.addBlock({
+      kind: "link",
       userId: a.id,
       linkId: (await buttonLink(a.id, "o2")).id,
       label: "Two",
     });
-    const mine = await bio.addButton({
+    const mine = await bio.addBlock({
+      kind: "link",
       userId: b.id,
       linkId: (await buttonLink(b.id, "o3")).id,
       label: "Mine",
     });
 
-    await bio.reorderButtons(a.id, [two.id, one.id, mine.id]);
-    expect((await bio.listButtons(a.id)).map((x) => x.label)).toEqual(["Two", "One"]);
-    expect((await bio.findButton(mine.id))?.position).toBe(0);
+    await bio.reorderBlocks(a.id, [two.id, one.id, mine.id]);
+    expect((await bio.listBlocks(a.id)).map((x) => x.label)).toEqual(["Two", "One"]);
+    expect((await bio.findBlock(mine.id))?.position).toBe(0);
   });
 
   it("allows one button per link", async () => {
     const user = await createUser(db);
     const link = await buttonLink(user.id, "once");
-    await bio.addButton({ userId: user.id, linkId: link.id, label: "A" });
-    await expect(bio.addButton({ userId: user.id, linkId: link.id, label: "B" })).rejects.toThrow();
+    await bio.addBlock({ kind: "link", userId: user.id, linkId: link.id, label: "A" });
+    await expect(
+      bio.addBlock({ kind: "link", userId: user.id, linkId: link.id, label: "B" }),
+    ).rejects.toThrow();
     expect(await db.select().from(bioButtons).where(eq(bioButtons.linkId, link.id))).toHaveLength(1);
   });
 });

@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import type { Media, NewMedia } from "@/server/domain/types";
 import type { IMediaRepository } from "@/server/repositories/media.repository";
+import type { InMemoryBioRepository } from "./bio.repository.memory";
 import type { InMemoryLinkRepository } from "./link.repository.memory";
 
 export class InMemoryMediaRepository implements IMediaRepository {
@@ -8,6 +9,7 @@ export class InMemoryMediaRepository implements IMediaRepository {
 
   constructor(
     private readonly linkRepo: InMemoryLinkRepository,
+    private readonly bioRepo: InMemoryBioRepository,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -35,9 +37,10 @@ export class InMemoryMediaRepository implements IMediaRepository {
   }
 
   async deleteUnused(before: Date) {
-    const used = new Set(
-      [...this.linkRepo.rows.values()].filter((l) => !l.deletedAt).map((l) => l.previewMediaId),
-    );
+    const used = new Set([
+      ...[...this.linkRepo.rows.values()].filter((l) => !l.deletedAt).map((l) => l.previewMediaId),
+      ...[...this.bioRepo.buttons.values()].map((b) => b.thumbnailMediaId),
+    ]);
     const doomed = [...this.rows.values()].filter((r) => r.createdAt < before && !used.has(r.id));
     for (const row of doomed) this.rows.delete(row.id);
     return doomed.length;

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import { UnsavedGuard } from "@/components/unsaved-guard";
+import { toIso, toLocalInput } from "@/lib/datetime-local";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -80,20 +81,6 @@ export interface LinkFormValues {
   qrEcc: QrEcc;
   qrFrame: QrFrame;
   qrFrameText: string;
-}
-
-/** ISO → value for <input type="datetime-local"> in the browser's timezone. */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  const offset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
-}
-
-function toIso(local: string): string | undefined {
-  if (!local) return undefined;
-  const date = new Date(local);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 interface MessageNode {

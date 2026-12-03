@@ -1,7 +1,7 @@
 # Link-in-bio pages
 
 Every account can have one public page at **`/@handle`**: a name, a picture, a short bio, social
-icons and a list of buttons. It is meant for the single link you can put in an Instagram, TikTok or X
+icons, and below them links and other content in the order you choose. It is meant for the single link you can put in an Instagram, TikTok or X
 profile. Edit it under **Bio page** in the dashboard; the preview next to the form shows the page as
 you type.
 
@@ -18,8 +18,8 @@ https://vialb.link/@alice
 | Bio          | Up to 160 characters, line breaks kept. Shown as plain text, never as markup.                                        |
 | Picture link | An `https://` link to an image. Without one, a circle with your initial is shown. Nothing is uploaded or stored.     |
 | Look         | One of six fixed palettes (Paper, Ink, Forest, Ocean, Plum, Rose). Text is readable on every one (tested).           |
-| Social links | Up to 10 round icons. See [Social links](#social-links).                                                             |
-| Buttons      | Up to 30, in the order you set. See [Buttons](#buttons).                                                             |
+| Social links | Up to 20 round icons. See [Social links](#social-links).                                                             |
+| Content      | Up to 100 blocks, in the order you set. See [Content](#content) and [Links](#links).                                 |
 | Badge        | A small "Powered by Vialb" credit at the bottom. On by default, off with one switch.                                 |
 | Published    | A draft is only visible to you. Unpublished and unknown handles both answer `404`.                                   |
 
@@ -43,30 +43,56 @@ is refused). Spotify needs a link. **Website** accepts any `http(s)` URL and **E
 A website is checked like any destination (domain blocklist, Safe Browsing). Brand icons come from
 [simple-icons](https://simpleicons.org) (CC0); it has no LinkedIn mark, so that network shows a plain link icon.
 
-## Buttons
+## Content
 
-A button is a **short link in disguise**. Adding one creates a hidden link behind it, and the page
+A page is a list of blocks. Drag them by their handle, or use the arrow buttons or the keyboard.
+
+| Kind                  | What visitors see                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Link                  | A button. The only kind with a short link behind it, so the only kind with a click count. See [Links](#links).  |
+| Heading, Text         | A line that starts a section, or up to 600 characters with line breaks kept.                                    |
+| Video or music        | A player for YouTube, Vimeo, Spotify, SoundCloud or Apple Music.                                                |
+| Questions and answers | Up to 12 questions that open one by one.                                                                        |
+| Contact card          | Name, job, phone, email and website, with a button that saves them to the visitor's address book (`.vcf` file). |
+
+Every block can be hidden, or shown only **from** and **until** a moment you pick (in your own time zone).
+
+**Players load only when a visitor presses the block.** Until then nothing is asked from YouTube or the others, not
+even a thumbnail. The address of the player is built from the id in your link, never taken over as you typed it, and
+it runs in a sandboxed frame that cannot send the page somewhere else. The security policy allows those five hosts on
+`/@handle` and nowhere else (`src/proxy.ts`).
+
+## Links
+
+A link block is a **short link in disguise**. Adding one creates a hidden link behind it, and the page
 points at `/{code}`, so the normal redirect runs and every click is recorded by the usual analytics
-(country, device, referrer, ...). That also means a button gets everything a link has: destination
-checks, expiry and access limits (set them on the link), password protection and QR codes.
+(country, device, referrer, ...). Under **More options** a link can have:
+
+- a **picture**, small beside the label or large above it,
+- the **accent colour**, to make it stand out,
+- a **warning** before it opens (sensitive content, 18+), shown on the page before the destination,
+- a **password**.
 
 How the hidden links are treated:
 
 - They are **kept out of** the Links list, the tag filter, the REST API list and the "total links" number,
-  so a ten-button page does not bury your real links.
+  so a page with ten links does not bury your real ones.
 - They are **kept in** your data export, and in the admin "all links" view for abuse review.
-- They do not use your 60-links-per-hour creation budget. Buttons have their own limit of 60 per hour.
+- They do not use your 60-links-per-hour creation budget. Blocks have their own limit of 150 per hour.
 - Each one goes through the same destination checks as any link: only `http(s)`, no credentials,
   no links back to this instance, the admin domain blocklist, and Safe Browsing when configured.
-- Removing a button, or the whole page, deletes its link (the short code stays reserved).
-- Click counts are shown next to each button in the editor.
+- Removing a link block, or the whole page, deletes its link (the short code stays reserved).
+- If the hidden link is deleted elsewhere (an admin can do that), the editor says "Link deleted". Edit the block and
+  give it an address to get a new one.
+- Click counts are shown next to each link in the editor.
 
-Visitors only see buttons whose link is **working**: a button whose link was disabled, has expired or has
+Visitors only see link blocks whose link is **working**: a button whose link was disabled, has expired or has
 used up its visit limit disappears from the public page (the editor marks it). A password-protected
-button stays; the visitor meets the password page.
+link stays; the visitor meets the password page.
 
 ## Privacy and security
 
+- A contact card is public: anyone who opens the page can read what is on it.
 - All text is rendered as text. A bio or label like `<script>` is shown literally (tested).
 - Outbound social links open in a new tab with `rel="noopener noreferrer nofollow ugc"`.
 - The picture is loaded **from the address you give**. Whoever runs that server can see the IP address
@@ -89,15 +115,14 @@ with a `308`, so each page has one address. `u` and `verify-email` are in the re
 - A REST API for bio pages (the dashboard is the only editor for now).
 - Page-view counts. A button click arrives from the instance's own address, so referrers cannot tell
   you which page it came from; use the per-button click counts.
-- Uploaded pictures (needs a safe upload and storage story), custom colours, drag-and-drop reordering
-  (use the arrows), a sitemap, custom domains, and admin moderation tools beyond disabling links or banning.
+- Custom colours, a sitemap, custom domains, and admin moderation tools beyond disabling links or banning.
 
 ## Implementation map
 
 | Part                       | Where                                                                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Handle, social-link rules  | `src/lib/bio.ts`, palettes in `src/lib/palettes.ts`                                                                            |
-| Tables and migration       | `src/server/db/schema/bio.ts`, `links.kind`, `0003_link_in_bio.sql`                                                            |
+| Handle, social-link rules  | `src/lib/bio.ts`, blocks in `src/lib/bio-blocks.ts`, players in `src/lib/embeds.ts`, palettes in `src/lib/palettes.ts`         |
+| Tables and migration       | `src/server/db/schema/bio.ts`, `links.kind`, `0003`, `0017`                                                                    |
 | Repository (+ in-memory)   | `src/server/repositories/{bio.repository.ts,drizzle/…,in-memory/…}`                                                            |
 | Service                    | `src/server/services/bio.service.ts`, `LinkService.createManaged`                                                              |
 | Server actions and schemas | `src/features/bio/{actions,schemas}.ts`                                                                                        |

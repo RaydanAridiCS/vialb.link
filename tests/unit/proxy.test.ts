@@ -45,6 +45,17 @@ describe("proxy content-security-policy", () => {
   it("still protects bio pages, which also have a single path segment", () => {
     expect(get("/@alice").headers.get("content-security-policy")).toMatch(/nonce-/);
   });
+
+  it("lets only bio pages load players, and only from the known providers", () => {
+    const frames = (path: string) =>
+      /frame-src ([^;]+)/.exec(get(path).headers.get("content-security-policy") ?? "")?.[1];
+    expect(frames("/@alice")).toBe(
+      "'self' https://www.youtube-nocookie.com https://player.vimeo.com https://open.spotify.com https://w.soundcloud.com https://embed.music.apple.com",
+    );
+    for (const path of ["/", "/dashboard/bio", "/sign-in", "/p/@alice", "/@alice/x", "/stats/@alice"]) {
+      expect(frames(path), path).toBe("'self'");
+    }
+  });
 });
 
 /** Top-level folders under src/app that become a first path segment, ignoring route groups. */

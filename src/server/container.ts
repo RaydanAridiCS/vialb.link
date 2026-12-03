@@ -307,6 +307,7 @@ function buildContainer() {
     }),
     bio: new BioService({
       bio: repos.bio,
+      media: repos.media,
       links,
       linkRepo: repos.links,
       users: repos.users,

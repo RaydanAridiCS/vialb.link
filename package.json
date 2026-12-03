@@ -30,6 +30,9 @@
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@better-auth/api-key": "^1.7.10",
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
     "@hookform/resolvers": "^5.9.2",
     "@maxmind/geoip2-node": "^7.1.0",
     "@node-rs/argon2": "^2.2.2",

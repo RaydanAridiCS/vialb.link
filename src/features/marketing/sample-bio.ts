@@ -13,10 +13,15 @@ export const SAMPLE_BIO_PAGE: BioPageDto = {
     { platform: "email", url: "mailto:hello@example.com" },
   ],
   showBadge: false,
-  buttons: [
-    { id: "shop", label: "Shop the new batch", href: "#" },
-    { id: "class", label: "Book a wheel class", href: "#" },
-    { id: "care", label: "How to look after stoneware", href: "#" },
-    { id: "stockists", label: "Stockists", href: "#" },
-  ],
+  blocks: ["Shop the new batch", "Book a wheel class", "How to look after stoneware", "Stockists"].map(
+    (label) => ({
+      kind: "link" as const,
+      id: label,
+      label,
+      href: "#",
+      layout: "classic" as const,
+      highlight: false,
+      imageUrl: null,
+    }),
+  ),
 };

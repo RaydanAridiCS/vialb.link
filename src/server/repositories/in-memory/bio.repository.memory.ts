@@ -1,12 +1,12 @@
 import { v7 as uuidv7 } from "uuid";
-import type { BioButton, BioProfile, NewBioButton, NewBioProfile } from "@/server/domain/types";
+import type { BioBlock, BioBlockPatch, BioProfile, NewBioBlock, NewBioProfile } from "@/server/domain/types";
 import { UniqueViolationError } from "@/server/errors";
 import type { IBioRepository } from "@/server/repositories/bio.repository";
 
 /** In-memory fake for unit tests. Mirrors the Drizzle semantics, not its performance. */
 export class InMemoryBioRepository implements IBioRepository {
   readonly profiles = new Map<string, BioProfile>();
-  readonly buttons = new Map<string, BioButton>();
+  readonly buttons = new Map<string, BioBlock>();
 
   constructor(private readonly now: () => Date = () => new Date()) {}
 
@@ -40,29 +40,36 @@ export class InMemoryBioRepository implements IBioRepository {
     return { ...saved, socials: [...saved.socials] };
   }
 
-  async deleteProfile(userId: string): Promise<BioButton[]> {
+  async deleteProfile(userId: string): Promise<BioBlock[]> {
     const removed = [...this.buttons.values()].filter((b) => b.userId === userId);
     for (const button of removed) this.buttons.delete(button.id);
     this.profiles.delete(userId);
     return removed;
   }
 
-  async listButtons(userId: string): Promise<BioButton[]> {
+  async listBlocks(userId: string): Promise<BioBlock[]> {
     return [...this.buttons.values()]
       .filter((b) => b.userId === userId)
       .sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1))
       .map((b) => ({ ...b }));
   }
 
-  async findButton(id: string): Promise<BioButton | null> {
+  async findBlock(id: string): Promise<BioBlock | null> {
     const row = this.buttons.get(id);
     return row ? { ...row } : null;
   }
 
-  async addButton(input: NewBioButton): Promise<BioButton> {
+  async addBlock(input: NewBioBlock): Promise<BioBlock> {
+    if ((input.kind === "link") !== (input.linkId !== null)) throw new Error("bio_buttons_link_check");
     const mine = [...this.buttons.values()].filter((b) => b.userId === input.userId);
-    const button: BioButton = {
+    const button: BioBlock = {
       id: uuidv7(),
+      content: null,
+      layout: "classic",
+      highlight: false,
+      thumbnailMediaId: null,
+      startsAt: null,
+      endsAt: null,
       ...input,
       position: mine.reduce((max, b) => Math.max(max, b.position), -1) + 1,
       isVisible: true,
@@ -72,21 +79,18 @@ export class InMemoryBioRepository implements IBioRepository {
     return { ...button };
   }
 
-  async updateButton(
-    id: string,
-    patch: Partial<Pick<BioButton, "label" | "isVisible">>,
-  ): Promise<BioButton | null> {
+  async updateBlock(id: string, patch: BioBlockPatch): Promise<BioBlock | null> {
     const row = this.buttons.get(id);
     if (!row) return null;
     Object.assign(row, patch);
     return { ...row };
   }
 
-  async deleteButton(id: string): Promise<void> {
+  async deleteBlock(id: string): Promise<void> {
     this.buttons.delete(id);
   }
 
-  async reorderButtons(userId: string, orderedIds: readonly string[]): Promise<void> {
+  async reorderBlocks(userId: string, orderedIds: readonly string[]): Promise<void> {
     for (const [position, id] of orderedIds.entries()) {
       const row = this.buttons.get(id);
       if (row?.userId === userId) row.position = position;

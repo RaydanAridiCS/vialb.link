@@ -449,6 +449,44 @@ describe("migrations", () => {
     await check.end();
     expect([...rows]).toEqual([{ preview_interstitial: true, preview_page: null, preview_media_id: null }]);
   });
+  it("keep existing bio buttons as links when pages get other kinds of content", async () => {
+    const url = await freshDatabase();
+    await applyAll(url, truncatedFolder(17));
+    const before = postgres(url, { max: 1, onnotice: () => {} });
+    await before`insert into "user" (id, name, email, email_verified) values ('bio-owner', 'Bio', 'bio-owner@example.com', true)`;
+    await before`insert into bio_profiles (user_id, handle) values ('bio-owner', 'before_blocks')`;
+    await before`insert into links (id, code, destination_url, kind) values ('00000000-0000-4000-8000-0000000000b1', 'pre-blocks', 'https://a.example', 'bio_button')`;
+    await before`insert into bio_buttons (id, user_id, link_id, label, position) values (gen_random_uuid(), 'bio-owner', '00000000-0000-4000-8000-0000000000b1', 'Shop', 0)`;
+    await before.end();
+
+    await applyAll(url);
+
+    const check = postgres(url, { max: 1, onnotice: () => {} });
+    const rows =
+      await check`select kind, label, content, layout, highlight, starts_at, ends_at, link_id is not null as linked from bio_buttons`;
+    const add = (kind: string) =>
+      check`insert into bio_buttons (id, user_id, label, position, kind) values (gen_random_uuid(), 'bio-owner', 'x', 1, ${kind})`.then(
+        () => "added",
+        (error: { code?: string }) => error.code,
+      );
+    const [heading, linkWithoutLink] = [await add("heading"), await add("link")];
+    await check.end();
+
+    expect([...rows]).toEqual([
+      {
+        kind: "link",
+        label: "Shop",
+        content: null,
+        layout: "classic",
+        highlight: false,
+        starts_at: null,
+        ends_at: null,
+        linked: true,
+      },
+    ]);
+    expect(heading).toBe("added");
+    expect(linkWithoutLink).toBe("23514");
+  });
   it("keep links without a preview page and instance settings on their defaults", async () => {
     const url = await freshDatabase();
     await applyAll(url, truncatedFolder(14));

@@ -44,6 +44,13 @@ async function withPage(f: ReturnType<typeof setup>, actor: Actor = users.alice,
   await f.bio.saveProfile(actor, profile({ handle }));
 }
 
+/** Adds a link block, typed as having its link. */
+async function addLink(f: ReturnType<typeof setup>, input: { label: string; url: string }) {
+  const block = await f.bio.addBlock(users.alice, { kind: "link", ...input });
+  if (!block.link) throw new Error("A link block without a link");
+  return { ...block, link: block.link };
+}
+
 describe("BioService.saveProfile", () => {
   it("creates a page and normalizes the handle", async () => {
     const f = setup();
@@ -218,15 +225,15 @@ describe("BioService buttons", () => {
   it("needs a page first", async () => {
     const f = setup();
     await expect(
-      f.bio.addButton(users.alice, { label: "Shop", url: "https://shop.example" }),
+      f.bio.addBlock(users.alice, { kind: "link", label: "Shop", url: "https://shop.example" }),
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it("creates a hidden link behind each button and keeps buttons in order", async () => {
     const f = setup();
     await withPage(f);
-    const shop = await f.bio.addButton(users.alice, { label: "  Shop ", url: "https://shop.example/x" });
-    const blog = await f.bio.addButton(users.alice, { label: "Blog", url: "https://blog.example" });
+    const shop = await addLink(f, { label: "  Shop ", url: "https://shop.example/x" });
+    const blog = await addLink(f, { label: "Blog", url: "https://blog.example" });
     expect(shop).toMatchObject({ label: "Shop", position: 0, isVisible: true });
     expect(shop.link).toMatchObject({
       destinationUrl: "https://shop.example/x",
@@ -236,7 +243,7 @@ describe("BioService buttons", () => {
     expect(blog.position).toBe(1);
 
     const editor = await f.bio.getEditor(users.alice);
-    expect(editor.buttons.map((b) => b.label)).toEqual(["Shop", "Blog"]);
+    expect(editor.blocks.map((b) => b.label)).toEqual(["Shop", "Blog"]);
     const stored = await f.linkRepo.findById(shop.link.id);
     expect(stored).toMatchObject({ kind: "bio_button", userId: "alice", title: "Shop" });
   });
@@ -245,7 +252,7 @@ describe("BioService buttons", () => {
     const f = setup();
     await withPage(f);
     await f.links.create(users.alice, { destinationUrl: "https://normal.example" }, { ip: null });
-    await f.bio.addButton(users.alice, { label: "Shop", url: "https://shop.example" });
+    await f.bio.addBlock(users.alice, { kind: "link", label: "Shop", url: "https://shop.example" });
 
     expect((await f.links.list(users.alice, {})).items.map((l) => l.destinationUrl)).toEqual([
       "https://normal.example",
@@ -261,7 +268,7 @@ describe("BioService buttons", () => {
     const f = setup();
     await withPage(f);
     for (let i = 0; i < 30; i++) {
-      await f.bio.addButton(users.alice, { label: `B${i}`, url: `https://b${i}.example` });
+      await f.bio.addBlock(users.alice, { kind: "link", label: `B${i}`, url: `https://b${i}.example` });
     }
     // 60 ordinary links an hour are still available.
     for (let i = 0; i < 60; i++) {
@@ -276,38 +283,39 @@ describe("BioService buttons", () => {
     const f = setup({ blockedDomains: ["bad.example"] });
     await withPage(f);
     await expect(
-      f.bio.addButton(users.alice, { label: "  ", url: "https://a.example" }),
+      f.bio.addBlock(users.alice, { kind: "link", label: "  ", url: "https://a.example" }),
     ).rejects.toMatchObject({
       details: { field: "label" },
     });
     await expect(
-      f.bio.addButton(users.alice, {
+      f.bio.addBlock(users.alice, {
+        kind: "link",
         label: "x".repeat(LIMITS.bioButtonLabelMax + 1),
         url: "https://a.example",
       }),
     ).rejects.toMatchObject({ details: { field: "label" } });
     await expect(
-      f.bio.addButton(users.alice, { label: "Bad", url: "https://bad.example" }),
+      f.bio.addBlock(users.alice, { kind: "link", label: "Bad", url: "https://bad.example" }),
     ).rejects.toBeInstanceOf(ValidationError);
     await expect(
-      f.bio.addButton(users.alice, { label: "Bad", url: "javascript:alert(1)" }),
+      f.bio.addBlock(users.alice, { kind: "link", label: "Bad", url: "javascript:alert(1)" }),
     ).rejects.toBeInstanceOf(ValidationError);
-    expect((await f.bio.getEditor(users.alice)).buttons).toHaveLength(0);
+    expect((await f.bio.getEditor(users.alice)).blocks).toHaveLength(0);
 
-    for (let i = 0; i < LIMITS.bioButtonsMax; i++) {
-      await f.bio.addButton(users.alice, { label: `B${i}`, url: `https://b${i}.example` });
+    for (let i = 0; i < LIMITS.bioBlocksMax; i++) {
+      await f.bio.addBlock(users.alice, { kind: "link", label: `B${i}`, url: `https://b${i}.example` });
     }
     await expect(
-      f.bio.addButton(users.alice, { label: "More", url: "https://more.example" }),
+      f.bio.addBlock(users.alice, { kind: "link", label: "More", url: "https://more.example" }),
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it("updates label, destination and visibility; the link follows", async () => {
     const f = setup({ blockedDomains: ["bad.example"] });
     await withPage(f);
-    const button = await f.bio.addButton(users.alice, { label: "Shop", url: "https://shop.example" });
+    const button = await addLink(f, { label: "Shop", url: "https://shop.example" });
 
-    const renamed = await f.bio.updateButton(users.alice, button.id, {
+    const renamed = await f.bio.updateBlock(users.alice, button.id, {
       label: "Store",
       url: "https://store.example",
     });
@@ -317,32 +325,32 @@ describe("BioService buttons", () => {
       destinationUrl: "https://store.example",
     });
 
-    const hidden = await f.bio.updateButton(users.alice, button.id, { isVisible: false });
+    const hidden = await f.bio.updateBlock(users.alice, button.id, { isVisible: false });
     expect(hidden).toMatchObject({ isVisible: false, label: "Store" });
 
     await expect(
-      f.bio.updateButton(users.alice, button.id, { url: "https://bad.example" }),
+      f.bio.updateBlock(users.alice, button.id, { url: "https://bad.example" }),
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it("never lets another user touch a button", async () => {
     const f = setup();
     await withPage(f);
-    const button = await f.bio.addButton(users.alice, { label: "Shop", url: "https://shop.example" });
-    await expect(f.bio.updateButton(users.bob, button.id, { label: "Mine now" })).rejects.toBeInstanceOf(
+    const button = await addLink(f, { label: "Shop", url: "https://shop.example" });
+    await expect(f.bio.updateBlock(users.bob, button.id, { label: "Mine now" })).rejects.toBeInstanceOf(
       NotFoundError,
     );
-    await expect(f.bio.removeButton(users.bob, button.id)).rejects.toBeInstanceOf(NotFoundError);
-    await expect(f.bio.reorderButtons(users.bob, [button.id])).rejects.toBeInstanceOf(ValidationError);
-    expect((await f.bio.getEditor(users.alice)).buttons).toHaveLength(1);
+    await expect(f.bio.removeBlock(users.bob, button.id)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(f.bio.reorderBlocks(users.bob, [button.id])).rejects.toBeInstanceOf(ValidationError);
+    expect((await f.bio.getEditor(users.alice)).blocks).toHaveLength(1);
   });
 
   it("removes a button and its link", async () => {
     const f = setup();
     await withPage(f);
-    const button = await f.bio.addButton(users.alice, { label: "Shop", url: "https://shop.example" });
-    await f.bio.removeButton(users.alice, button.id);
-    expect((await f.bio.getEditor(users.alice)).buttons).toHaveLength(0);
+    const button = await addLink(f, { label: "Shop", url: "https://shop.example" });
+    await f.bio.removeBlock(users.alice, button.id);
+    expect((await f.bio.getEditor(users.alice)).blocks).toHaveLength(0);
     expect(await f.linkRepo.findById(button.link.id)).toBeNull();
     expect(
       await f.redirect.resolve({
@@ -358,12 +366,12 @@ describe("BioService buttons", () => {
   it("reorders, and rejects an order that does not match the buttons", async () => {
     const f = setup();
     await withPage(f);
-    const a = await f.bio.addButton(users.alice, { label: "A", url: "https://a.example" });
-    const b = await f.bio.addButton(users.alice, { label: "B", url: "https://b.example" });
-    const c = await f.bio.addButton(users.alice, { label: "C", url: "https://c.example" });
+    const a = await addLink(f, { label: "A", url: "https://a.example" });
+    const b = await addLink(f, { label: "B", url: "https://b.example" });
+    const c = await addLink(f, { label: "C", url: "https://c.example" });
 
-    await f.bio.reorderButtons(users.alice, [c.id, a.id, b.id]);
-    expect((await f.bio.getEditor(users.alice)).buttons.map((x) => x.label)).toEqual(["C", "A", "B"]);
+    await f.bio.reorderBlocks(users.alice, [c.id, a.id, b.id]);
+    expect((await f.bio.getEditor(users.alice)).blocks.map((x) => x.label)).toEqual(["C", "A", "B"]);
 
     for (const bad of [
       [a.id, b.id],
@@ -371,22 +379,22 @@ describe("BioService buttons", () => {
       [a.id, b.id, c.id, "x"],
       [a.id, b.id, "x"],
     ]) {
-      await expect(f.bio.reorderButtons(users.alice, bad)).rejects.toBeInstanceOf(ValidationError);
+      await expect(f.bio.reorderBlocks(users.alice, bad)).rejects.toBeInstanceOf(ValidationError);
     }
-    expect((await f.bio.getEditor(users.alice)).buttons.map((x) => x.label)).toEqual(["C", "A", "B"]);
+    expect((await f.bio.getEditor(users.alice)).blocks.map((x) => x.label)).toEqual(["C", "A", "B"]);
   });
 
   it("routes clicks through the normal redirect, so they are counted", async () => {
     const f = setup();
     await withPage(f);
-    const button = await f.bio.addButton(users.alice, { label: "Shop", url: "https://shop.example/x" });
+    const button = await addLink(f, { label: "Shop", url: "https://shop.example/x" });
     const decision = await f.redirect.resolve({
       code: button.link.code,
       userAgent: BROWSER,
       searchParams: new URLSearchParams(),
     });
     expect(decision).toMatchObject({ kind: "redirect", destination: "https://shop.example/x" });
-    expect((await f.bio.getEditor(users.alice)).buttons[0]?.link.clickCount).toBe(1);
+    expect((await f.bio.getEditor(users.alice)).blocks[0]?.link?.clickCount).toBe(1);
   });
 });
 
@@ -394,10 +402,10 @@ describe("BioService.getPublic", () => {
   it("shows a published page with its visible, working buttons", async () => {
     const f = setup();
     await f.bio.saveProfile(users.alice, profile({ socials: [{ platform: "github", value: "alice" }] }));
-    const shop = await f.bio.addButton(users.alice, { label: "Shop", url: "https://shop.example" });
-    await f.bio.addButton(users.alice, { label: "Secret", url: "https://secret.example" });
-    const hidden = await f.bio.addButton(users.alice, { label: "Hidden", url: "https://hidden.example" });
-    await f.bio.updateButton(users.alice, hidden.id, { isVisible: false });
+    const shop = await addLink(f, { label: "Shop", url: "https://shop.example" });
+    await f.bio.addBlock(users.alice, { kind: "link", label: "Secret", url: "https://secret.example" });
+    const hidden = await addLink(f, { label: "Hidden", url: "https://hidden.example" });
+    await f.bio.updateBlock(users.alice, hidden.id, { isVisible: false });
 
     const page = await f.bio.getPublic("Alice");
     expect(page).toMatchObject({
@@ -407,14 +415,18 @@ describe("BioService.getPublic", () => {
       showBadge: true,
       socials: [{ platform: "github", url: "https://github.com/alice" }],
     });
-    expect(page?.buttons.map((b) => b.label)).toEqual(["Shop", "Secret"]);
-    expect(page?.buttons[0]?.href).toBe(`/${shop.link.code}`);
+    expect(page?.blocks.map((b) => b.label)).toEqual(["Shop", "Secret"]);
+    expect(page?.blocks[0]).toMatchObject({ kind: "link", href: `/${shop.link.code}` });
   });
 
   it("never exposes destinations, ids of links or the owner", async () => {
     const f = setup();
     await withPage(f);
-    await f.bio.addButton(users.alice, { label: "Shop", url: "https://shop.example/private-path" });
+    await f.bio.addBlock(users.alice, {
+      kind: "link",
+      label: "Shop",
+      url: "https://shop.example/private-path",
+    });
     const text = JSON.stringify(await f.bio.getPublic("alice"));
     expect(text).not.toContain("private-path");
     expect(text).not.toContain("userId");
@@ -440,11 +452,11 @@ describe("BioService.getPublic", () => {
   it("leaves out buttons whose link is disabled, expired, out of visits or deleted", async () => {
     const f = setup();
     await withPage(f);
-    const ok = await f.bio.addButton(users.alice, { label: "OK", url: "https://ok.example" });
-    const disabled = await f.bio.addButton(users.alice, { label: "Disabled", url: "https://d.example" });
-    const expiring = await f.bio.addButton(users.alice, { label: "Expiring", url: "https://e.example" });
-    const limited = await f.bio.addButton(users.alice, { label: "Limited", url: "https://l.example" });
-    const removed = await f.bio.addButton(users.alice, { label: "Removed", url: "https://r.example" });
+    const ok = await addLink(f, { label: "OK", url: "https://ok.example" });
+    const disabled = await addLink(f, { label: "Disabled", url: "https://d.example" });
+    const expiring = await addLink(f, { label: "Expiring", url: "https://e.example" });
+    const limited = await addLink(f, { label: "Limited", url: "https://l.example" });
+    const removed = await addLink(f, { label: "Removed", url: "https://r.example" });
 
     await f.links.update(users.alice, disabled.link.id, { isEnabled: false });
     await f.links.update(users.alice, expiring.link.id, { expiration: { preset: "1h" } });
@@ -457,16 +469,16 @@ describe("BioService.getPublic", () => {
     await f.links.delete(users.alice, [removed.link.id]);
     f.clock.advance(2 * 3_600_000);
 
-    expect((await f.bio.getPublic("alice"))?.buttons.map((b) => b.label)).toEqual(["OK"]);
+    expect((await f.bio.getPublic("alice"))?.blocks.map((b) => b.label)).toEqual(["OK"]);
     expect(ok.label).toBe("OK");
   });
 
   it("keeps password-protected buttons: the visitor meets the password page", async () => {
     const f = setup();
     await withPage(f);
-    const button = await f.bio.addButton(users.alice, { label: "Members", url: "https://m.example" });
+    const button = await addLink(f, { label: "Members", url: "https://m.example" });
     await f.links.update(users.alice, button.link.id, { password: "open-sesame" });
-    expect((await f.bio.getPublic("alice"))?.buttons).toHaveLength(1);
+    expect((await f.bio.getPublic("alice"))?.blocks).toHaveLength(1);
   });
 });
 
@@ -474,7 +486,7 @@ describe("BioService.deletePage", () => {
   it("removes the page, its buttons and their links, and frees the handle", async () => {
     const f = setup();
     await withPage(f);
-    const button = await f.bio.addButton(users.alice, { label: "Shop", url: "https://shop.example" });
+    const button = await addLink(f, { label: "Shop", url: "https://shop.example" });
     await f.bio.deletePage(users.alice);
 
     expect(await f.bio.getPublic("alice")).toBeNull();

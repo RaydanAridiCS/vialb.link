@@ -4,6 +4,7 @@
  */
 
 import type { SocialLink } from "@/lib/bio";
+import type { BioBlockContent, BioBlockKind, BioLayout } from "@/lib/bio-blocks";
 import type { InstanceBranding } from "@/lib/branding";
 import type { MediaPurpose } from "@/lib/media";
 import type { PaletteKey } from "@/lib/palettes";
@@ -437,19 +438,31 @@ export interface BioProfile {
 
 export type NewBioProfile = Omit<BioProfile, "createdAt" | "updatedAt">;
 
-export interface BioButton {
+/** One block of a bio page, in the `bio_buttons` table. */
+export interface BioBlock {
   id: string;
   userId: string;
-  /** The hidden `links` row this button redirects through, so clicks are counted like any link. */
-  linkId: string;
+  kind: BioBlockKind;
+  /** Blocks of kind `link` redirect through this hidden `links` row, so clicks are counted like any link. */
+  linkId: string | null;
   label: string;
+  content: BioBlockContent;
+  layout: BioLayout;
+  highlight: boolean;
+  thumbnailMediaId: string | null;
+  /** Only shown between these moments; `null` means no limit on that side. */
+  startsAt: Date | null;
+  endsAt: Date | null;
   position: number;
   isVisible: boolean;
   createdAt: Date;
 }
 
-/** The repository appends the button after the user's last one. */
-export type NewBioButton = Pick<BioButton, "userId" | "linkId" | "label">;
+/** The repository appends the block after the user's last one, visible. */
+export type NewBioBlock = Pick<BioBlock, "userId" | "kind" | "linkId" | "label"> &
+  Partial<Pick<BioBlock, "content" | "layout" | "highlight" | "thumbnailMediaId" | "startsAt" | "endsAt">>;
+
+export type BioBlockPatch = Partial<Omit<BioBlock, "id" | "userId" | "kind" | "position" | "createdAt">>;
 
 export interface Workspace {
   id: string;

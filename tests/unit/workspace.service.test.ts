@@ -649,13 +649,14 @@ describe("bio buttons stay personal", () => {
       showBadge: true,
       isPublished: true,
     });
-    const button = await f.bio.addButton(inTeam, { label: "Shop", url: "https://shop.example" });
-    const stored = f.linkRepo.rows.get(button.link.id);
+    const button = await f.bio.addBlock(inTeam, { kind: "link", label: "Shop", url: "https://shop.example" });
+    const linkId = button.link?.id ?? "";
+    const stored = f.linkRepo.rows.get(linkId);
     expect(stored).toMatchObject({ kind: "bio_button", userId: "alice", workspaceId: "ws-alice" });
     // Editing from the team view still works, because bio pages are personal.
-    await expect(f.bio.updateButton(inTeam, button.id, { label: "Store" })).resolves.toBeDefined();
+    await expect(f.bio.updateBlock(inTeam, button.id, { label: "Store" })).resolves.toBeDefined();
     // Nobody else's workspace reaches it, and it never shows in a team's list.
-    await expect(f.links.get(users.bob, button.link.id)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(f.links.get(users.bob, linkId)).rejects.toBeInstanceOf(ForbiddenError);
     expect((await f.links.list(inTeam, {})).items).toEqual([]);
   });
 });

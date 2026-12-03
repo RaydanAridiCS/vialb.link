@@ -5,12 +5,12 @@ import { z } from "zod";
 import { getContainer } from "@/server/container";
 import { authActionClient } from "@/server/http/safe-action";
 import {
-  addBioButtonSchema,
+  addBioBlockSchema,
   checkBioHandleSchema,
-  removeBioButtonSchema,
-  reorderBioButtonsSchema,
+  removeBioBlockSchema,
+  reorderBioBlocksSchema,
   saveBioProfileSchema,
-  updateBioButtonSchema,
+  updateBioBlockSchema,
 } from "./schemas";
 
 function revalidateBio() {
@@ -40,38 +40,41 @@ export const checkBioHandleAction = authActionClient
   .inputSchema(checkBioHandleSchema)
   .action(async ({ parsedInput, ctx }) => getContainer().bio.checkHandle(ctx.actor, parsedInput.handle));
 
-export const addBioButtonAction = authActionClient
-  .metadata({ name: "add-bio-button" })
-  .inputSchema(addBioButtonSchema)
-  .action(async ({ parsedInput, ctx }) => {
-    const button = await getContainer().bio.addButton(ctx.actor, parsedInput);
+export const addBioBlockAction = authActionClient
+  .metadata({ name: "add-bio-block" })
+  .inputSchema(addBioBlockSchema)
+  .action(async ({ parsedInput: { block, ...options }, ctx }) => {
+    const added = await getContainer().bio.addBlock(ctx.actor, { ...options, ...block });
     revalidateBio();
-    return { button };
+    return { block: added };
   });
 
-export const updateBioButtonAction = authActionClient
-  .metadata({ name: "update-bio-button" })
-  .inputSchema(updateBioButtonSchema)
-  .action(async ({ parsedInput: { id, ...changes }, ctx }) => {
-    const button = await getContainer().bio.updateButton(ctx.actor, id, changes);
+export const updateBioBlockAction = authActionClient
+  .metadata({ name: "update-bio-block" })
+  .inputSchema(updateBioBlockSchema)
+  .action(async ({ parsedInput: { id, block, ...options }, ctx }) => {
+    const updated = await getContainer().bio.updateBlock(ctx.actor, id, {
+      ...options,
+      ...(block ? { label: block.label, content: block.content } : {}),
+    });
     revalidateBio();
-    return { button };
+    return { block: updated };
   });
 
-export const removeBioButtonAction = authActionClient
-  .metadata({ name: "remove-bio-button" })
-  .inputSchema(removeBioButtonSchema)
+export const removeBioBlockAction = authActionClient
+  .metadata({ name: "remove-bio-block" })
+  .inputSchema(removeBioBlockSchema)
   .action(async ({ parsedInput, ctx }) => {
-    await getContainer().bio.removeButton(ctx.actor, parsedInput.id);
+    await getContainer().bio.removeBlock(ctx.actor, parsedInput.id);
     revalidateBio();
     return { removed: true };
   });
 
-export const reorderBioButtonsAction = authActionClient
-  .metadata({ name: "reorder-bio-buttons" })
-  .inputSchema(reorderBioButtonsSchema)
+export const reorderBioBlocksAction = authActionClient
+  .metadata({ name: "reorder-bio-blocks" })
+  .inputSchema(reorderBioBlocksSchema)
   .action(async ({ parsedInput, ctx }) => {
-    await getContainer().bio.reorderButtons(ctx.actor, parsedInput.ids);
+    await getContainer().bio.reorderBlocks(ctx.actor, parsedInput.ids);
     revalidateBio();
     return { reordered: true };
   });

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { withDb } from "./db";
 import { BROWSER_UA } from "./helpers";
 
@@ -73,7 +73,7 @@ test.describe("link-in-bio", () => {
     // The click is recorded after the response, so poll the editor.
     await expect(async () => {
       await page.goto("/dashboard/bio");
-      await expect(page.getByTestId("bio-buttons").getByRole("listitem").first()).toContainText("1 clicks", {
+      await expect(page.getByTestId("bio-buttons").getByRole("listitem").first()).toContainText("1 click", {
         timeout: 1000,
       });
     }).toPass({ timeout: 15_000 });
@@ -155,7 +155,7 @@ test.describe("link-in-bio", () => {
     await expect(page.getByRole("button", { name: "Show One" })).toBeVisible();
 
     await page.getByRole("button", { name: "Edit Two" }).click();
-    await page.getByLabel("Label for Two").fill("Second");
+    await page.getByTestId("block-form").getByLabel("Label", { exact: true }).fill("Second");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(labels()).toHaveText(["One", "Three", "Second"]);
 
@@ -167,6 +167,91 @@ test.describe("link-in-bio", () => {
     await page.getByRole("button", { name: "Remove Three" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
     await expect(labels()).toHaveText(["One", "Second"]);
+  });
+
+  test("links can be dragged into another order", async ({ page }) => {
+    await createPage(page, uniqueHandle());
+    await addButton(page, "One", "https://example.com/1");
+    await addButton(page, "Two", "https://example.com/2");
+    await addButton(page, "Three", "https://example.com/3");
+    const labels = () => page.getByTestId("bio-buttons").getByRole("listitem").locator("p.font-medium");
+
+    // Raw mouse moves do not scroll on their own.
+    await page
+      .getByTestId("bio-buttons")
+      .evaluate((list) => list.scrollIntoView({ block: "center", behavior: "instant" }));
+    const from = await page.getByRole("button", { name: "Drag Three" }).boundingBox();
+    const to = await page.getByRole("button", { name: "Drag One" }).boundingBox();
+    if (!from || !to) throw new Error("the drag handles have to be on the page");
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+    await page.mouse.up();
+    await expect(labels()).toHaveText(["Three", "One", "Two"]);
+
+    // The same with the keyboard: pick up, move, drop.
+    await page.getByRole("button", { name: "Drag Three" }).focus();
+    await page.keyboard.press("Space");
+    await expect(page.getByText("Moving Three, at its own place, position 1 of 3.")).toBeAttached();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByText("Moving Three, now at position 2 of 3.")).toBeAttached();
+    await page.keyboard.press("Space");
+    await expect(labels()).toHaveText(["One", "Three", "Two"]);
+
+    await expect(async () => {
+      await page.reload();
+      await expect(labels()).toHaveText(["One", "Three", "Two"], { timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
+  });
+
+  test("a page can hold more than links, and players may only load on it", async ({ page, browser }) => {
+    const handle = uniqueHandle();
+    await createPage(page, handle);
+    const add = async (kind: string, fill: (form: Locator) => Promise<void>) => {
+      await page.getByRole("button", { name: "Add something else" }).click();
+      await page.getByRole("menuitem", { name: kind }).click();
+      const form = page.getByTestId("block-form");
+      await fill(form);
+      await form.getByRole("button", { name: "Add to page" }).click();
+      await expect(form).toHaveCount(0);
+    };
+    await add("Heading", (form) => form.getByLabel("Heading").fill("About the studio"));
+    await add("Text", (form) => form.getByLabel("Text", { exact: true }).fill("Open on weekdays"));
+    await add("Video or music", async (form) => {
+      await form.getByLabel("Title (optional)").fill("A film");
+      await form.getByLabel("Link to the video or song").fill("https://youtu.be/dQw4w9WgXcQ");
+    });
+    await add("Questions and answers", async (form) => {
+      await form.getByLabel("Question 1").fill("Do you ship?");
+      await form.getByLabel("Answer 1").fill("Yes, everywhere");
+    });
+    await add("Contact card", async (form) => {
+      await form.getByLabel("Full name").fill("Alice Example");
+      await form.getByLabel("Email (optional)").fill("alice@example.com");
+    });
+
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const v = await visitor.newPage();
+    const players: string[] = [];
+    await v.route("https://www.youtube-nocookie.com/**", (route) => {
+      players.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: "text/html", body: "<p>player</p>" });
+    });
+    await v.goto(`/@${handle}`);
+    await expect(v.getByRole("heading", { name: "About the studio" })).toBeVisible();
+    await expect(v.getByText("Yes, everywhere")).toBeHidden();
+    await v.getByText("Do you ship?").click();
+    await expect(v.getByText("Yes, everywhere")).toBeVisible();
+
+    expect(players).toEqual([]);
+    await v.getByRole("button", { name: /A film/ }).click();
+    await expect(v.frameLocator('iframe[title="A film"]').getByText("player")).toBeVisible();
+    expect(players).toHaveLength(1);
+
+    const card = v.getByRole("link", { name: "Save contact" });
+    const [download] = await Promise.all([v.waitForEvent("download"), card.click()]);
+    expect(download.suggestedFilename()).toBe(`${handle}.vcf`);
+    await visitor.close();
   });
 
   test("a button to a blocked or invalid destination is refused with a message", async ({ page }) => {

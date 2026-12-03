@@ -1,23 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  Loader2,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
-import Link from "next/link";
+import { ExternalLink, Loader2, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useFieldArray, useForm, useWatch, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
@@ -58,28 +45,15 @@ import {
   type SocialPlatform,
 } from "@/lib/bio";
 import { actionMessage } from "@/lib/action-error";
+import { toPublicBlock } from "@/lib/bio-blocks";
 import { LIMITS } from "@/lib/constants";
-import { formatNumber } from "@/lib/format";
 import type { PaletteKey } from "@/lib/palettes";
 import { cn } from "@/lib/utils";
-import type {
-  BioButtonDto,
-  BioEditorDto,
-  BioPageDto,
-  BioProfileDto,
-  HandleCheck,
-} from "@/server/services/bio.service";
-import {
-  addBioButtonAction,
-  checkBioHandleAction,
-  deleteBioPageAction,
-  removeBioButtonAction,
-  reorderBioButtonsAction,
-  saveBioProfileAction,
-  updateBioButtonAction,
-} from "../actions";
-import { addBioButtonSchema, saveBioProfileSchema, updateBioButtonSchema } from "../schemas";
+import type { BioEditorDto, BioPageDto, BioProfileDto, HandleCheck } from "@/server/services/bio.service";
+import { checkBioHandleAction, deleteBioPageAction, saveBioProfileAction } from "../actions";
+import { saveBioProfileSchema } from "../schemas";
 import { BioPageView } from "./bio-page-view";
+import { BlocksCard } from "./blocks-card";
 
 interface BioFormValues {
   handle: string;
@@ -115,13 +89,6 @@ function valuesFrom(profile: BioProfileDto | null, suggestion: Suggestion): BioF
   };
 }
 
-const STATUS_LABELS: Record<BioButtonDto["link"]["status"], string> = {
-  active: "Live",
-  disabled: "Disabled",
-  expired: "Expired",
-  limit_reached: "Visit limit reached",
-};
-
 export function BioEditor({
   initial,
   siteUrl,
@@ -133,7 +100,7 @@ export function BioEditor({
 }) {
   const router = useRouter();
   const [profile, setProfile] = useState(initial.profile);
-  const [buttons, setButtons] = useState(initial.buttons);
+  const [blocks, setBlocks] = useState(initial.blocks);
   const [handleStatus, setHandleStatus] = useState<HandleCheck | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -166,7 +133,7 @@ export function BioEditor({
     onSuccess: () => {
       toast.success("Bio page deleted");
       setProfile(null);
-      setButtons([]);
+      setBlocks([]);
       form.reset(valuesFrom(null, suggestion));
       router.refresh();
     },
@@ -182,7 +149,7 @@ export function BioEditor({
     check.execute({ handle });
   }
 
-  // The preview follows the form as you type; only buttons come from the saved state.
+  // The preview follows the form as you type; only the blocks come from the saved state.
   const preview = useMemo<BioPageDto>(() => {
     const socials: SocialLink[] = [];
     for (const row of values.socials ?? []) {
@@ -191,17 +158,22 @@ export function BioEditor({
       if (result.ok) socials.push({ platform: row.platform, url: result.url });
     }
     const avatar = values.avatarUrl?.trim() ?? "";
+    const handle = normalizeHandle(values.handle ?? "") || "yourname";
     return {
-      handle: normalizeHandle(values.handle ?? "") || "yourname",
+      handle,
       displayName: values.displayName?.trim() || null,
       bio: values.bio?.trim() || null,
       avatarUrl: avatar.startsWith("https://") ? avatar : null,
       theme: values.theme ?? "paper",
       socials,
       showBadge: values.showBadge ?? true,
-      buttons: buttons.filter((b) => b.isVisible).map((b) => ({ id: b.id, label: b.label, href: "#" })),
+      blocks: blocks
+        .filter((block) => block.state === "live")
+        .flatMap(
+          (block) => toPublicBlock({ ...block, imageUrl: block.thumbnail?.url ?? null }, "#", handle) ?? [],
+        ),
     };
-  }, [values, buttons]);
+  }, [values, blocks]);
 
   function onSubmit(next: BioFormValues) {
     save.execute({ ...next, socials: next.socials.filter((row) => row.value.trim().length > 0) });
@@ -462,7 +434,7 @@ export function BioEditor({
           </form>
         </Form>
 
-        <ButtonsCard enabled={profile !== null} buttons={buttons} onChange={setButtons} />
+        <BlocksCard enabled={profile !== null} blocks={blocks} onChange={setBlocks} />
       </div>
 
       <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start" aria-label="Preview">
@@ -488,9 +460,10 @@ export function BioEditor({
             <CopyButton value={profile.pageUrl} label="Copy link" />
             {profile.isPublished ? (
               <Button variant="outline" size="sm" asChild>
-                <Link href={`/@${profile.handle}`} target="_blank">
+                {/* A plain link: the page has its own security policy, which only a full load applies. */}
+                <a href={`/@${profile.handle}`} target="_blank" rel="noopener">
                   <ExternalLink className="size-4" aria-hidden /> Open
-                </Link>
+                </a>
               </Button>
             ) : null}
           </div>
@@ -502,8 +475,8 @@ export function BioEditor({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete your bio page?</AlertDialogTitle>
             <AlertDialogDescription>
-              The page and all its buttons stop working right away, and the links behind the buttons are
-              removed. Your handle becomes available to others.
+              The page and everything on it stop working right away, and the short links behind its buttons
+              are removed. Your handle becomes available to others.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -518,296 +491,5 @@ export function BioEditor({
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  );
-}
-
-function ButtonsCard({
-  enabled,
-  buttons,
-  onChange,
-}: {
-  enabled: boolean;
-  buttons: BioButtonDto[];
-  onChange: (buttons: BioButtonDto[]) => void;
-}) {
-  const [label, setLabel] = useState("");
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draft, setDraft] = useState({ label: "", url: "" });
-  const [draftError, setDraftError] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<BioButtonDto | null>(null);
-  const previous = useRef<BioButtonDto[]>(buttons);
-
-  const add = useAction(addBioButtonAction, {
-    onSuccess: ({ data }) => {
-      if (!data) return;
-      onChange([...buttons, data.button]);
-      setLabel("");
-      setUrl("");
-      setError(null);
-      toast.success("Button added");
-    },
-    onError: ({ error: e }) => setError(actionMessage(e, "Could not add the button")),
-  });
-  const update = useAction(updateBioButtonAction, {
-    onSuccess: ({ data }) => {
-      if (!data) return;
-      onChange(buttons.map((b) => (b.id === data.button.id ? data.button : b)));
-      setEditingId(null);
-      setDraftError(null);
-    },
-    onError: ({ error: e }) => {
-      if (editingId) setDraftError(actionMessage(e, "Could not save the button"));
-      else toast.error(actionMessage(e, "Could not update the button"));
-    },
-  });
-  const remove = useAction(removeBioButtonAction, {
-    onSuccess: ({ input }) => {
-      onChange(buttons.filter((b) => b.id !== input.id));
-      toast.success("Button removed");
-    },
-    onError: ({ error: e }) => toast.error(actionMessage(e, "Could not remove the button")),
-  });
-  const reorder = useAction(reorderBioButtonsAction, {
-    onError: ({ error: e }) => {
-      onChange(previous.current);
-      toast.error(actionMessage(e, "Could not change the order"));
-    },
-  });
-
-  function submitAdd(event: React.FormEvent) {
-    event.preventDefault();
-    const parsed = addBioButtonSchema.safeParse({ label, url });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the button");
-      return;
-    }
-    setError(null);
-    add.execute(parsed.data);
-  }
-
-  function move(index: number, delta: -1 | 1) {
-    const target = index + delta;
-    if (target < 0 || target >= buttons.length) return;
-    previous.current = buttons;
-    const next = [...buttons];
-    const [moved] = next.splice(index, 1);
-    if (!moved) return;
-    next.splice(target, 0, moved);
-    onChange(next.map((b, position) => ({ ...b, position })));
-    reorder.execute({ ids: next.map((b) => b.id) });
-  }
-
-  function startEdit(button: BioButtonDto) {
-    setEditingId(button.id);
-    setDraft({ label: button.label, url: button.link.destinationUrl });
-    setDraftError(null);
-  }
-
-  function saveEdit(button: BioButtonDto) {
-    const parsed = updateBioButtonSchema.safeParse({
-      id: button.id,
-      label: draft.label,
-      url: draft.url,
-    });
-    if (!parsed.success) {
-      setDraftError(parsed.error.issues[0]?.message ?? "Check the button");
-      return;
-    }
-    update.execute(parsed.data);
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-display text-xl">Buttons</CardTitle>
-        <CardDescription>
-          {enabled
-            ? `Up to ${LIMITS.bioButtonsMax} buttons. Each one is a short link, so you see how often it is clicked.`
-            : "Create your page first, then add buttons here."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        <form
-          onSubmit={submitAdd}
-          noValidate
-          className="grid gap-3 sm:grid-cols-[1fr_1.4fr_auto]"
-          aria-label="Add a button"
-        >
-          <Input
-            aria-label="Button label"
-            placeholder="Label, e.g. My shop"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            disabled={!enabled}
-            autoComplete="off"
-          />
-          <Input
-            aria-label="Button link"
-            type="url"
-            placeholder="https://…"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            disabled={!enabled}
-            autoComplete="off"
-          />
-          <Button
-            type="submit"
-            disabled={!enabled || add.isPending || buttons.length >= LIMITS.bioButtonsMax}
-            data-testid="bio-add-button"
-          >
-            {add.isPending ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            ) : (
-              <Plus className="size-4" aria-hidden />
-            )}
-            Add
-          </Button>
-          {error ? (
-            <p role="alert" className="text-sm text-destructive sm:col-span-3">
-              {error}
-            </p>
-          ) : null}
-        </form>
-
-        {buttons.length > 0 ? (
-          <ul className="divide-y rounded-lg border" data-testid="bio-buttons">
-            {buttons.map((button, index) => (
-              <li key={button.id} className="space-y-3 p-3">
-                {editingId === button.id ? (
-                  <div className="space-y-2">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <Input
-                        aria-label={`Label for ${button.label}`}
-                        value={draft.label}
-                        onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-                      />
-                      <Input
-                        aria-label={`Link for ${button.label}`}
-                        type="url"
-                        value={draft.url}
-                        onChange={(e) => setDraft({ ...draft, url: e.target.value })}
-                      />
-                    </div>
-                    {draftError ? (
-                      <p role="alert" className="text-sm text-destructive">
-                        {draftError}
-                      </p>
-                    ) : null}
-                    <div className="flex gap-2">
-                      <Button size="sm" onClick={() => saveEdit(button)} disabled={update.isPending}>
-                        <Check className="size-4" aria-hidden /> Save
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className={cn("truncate font-medium", !button.isVisible && "text-muted-foreground")}>
-                        {button.label}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">{button.link.destinationUrl}</p>
-                    </div>
-                    <div className="hidden shrink-0 text-right text-xs text-muted-foreground sm:block">
-                      <p>
-                        <span className="font-medium text-foreground">
-                          {formatNumber(button.link.clickCount)}
-                        </span>{" "}
-                        clicks
-                      </p>
-                      {button.link.status !== "active" ? (
-                        <p className="text-warning">{STATUS_LABELS[button.link.status]}</p>
-                      ) : !button.isVisible ? (
-                        <p>Hidden</p>
-                      ) : null}
-                    </div>
-                    <div className="flex shrink-0 items-center">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Move ${button.label} up`}
-                        disabled={index === 0}
-                        onClick={() => move(index, -1)}
-                      >
-                        <ArrowUp className="size-4" aria-hidden />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Move ${button.label} down`}
-                        disabled={index === buttons.length - 1}
-                        onClick={() => move(index, 1)}
-                      >
-                        <ArrowDown className="size-4" aria-hidden />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`${button.isVisible ? "Hide" : "Show"} ${button.label}`}
-                        aria-pressed={!button.isVisible}
-                        onClick={() => update.execute({ id: button.id, isVisible: !button.isVisible })}
-                      >
-                        {button.isVisible ? (
-                          <Eye className="size-4" aria-hidden />
-                        ) : (
-                          <EyeOff className="size-4" aria-hidden />
-                        )}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Edit ${button.label}`}
-                        onClick={() => startEdit(button)}
-                      >
-                        <Pencil className="size-4" aria-hidden />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Remove ${button.label}`}
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => setRemoving(button)}
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : enabled ? (
-          <p className="text-sm text-muted-foreground">No buttons yet. Add your first one above.</p>
-        ) : null}
-      </CardContent>
-
-      <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove &ldquo;{removing?.label}&rdquo;?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The button disappears from your page and its short link stops working. Its click history is
-              kept.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={() => {
-                if (removing) remove.execute({ id: removing.id });
-                setRemoving(null);
-              }}
-            >
-              Remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </Card>
   );
 }

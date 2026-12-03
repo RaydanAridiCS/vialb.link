@@ -116,9 +116,15 @@ export const LIMITS = {
   bioHandleMax: 30,
   bioDisplayNameMax: 60,
   bioTextMax: 160,
-  bioButtonsMax: 30,
-  bioButtonLabelMax: 50,
-  bioSocialsMax: 10,
+  /** Blocks of any kind on one page. */
+  bioBlocksMax: 100,
+  bioButtonLabelMax: 80,
+  bioSocialsMax: 20,
+  bioBlockTextMax: 600,
+  bioQuestionsMax: 12,
+  bioQuestionMax: 120,
+  bioAnswerMax: 600,
+  bioContactMax: 80,
   /** Smart routing: rules per link and countries per rule. */
   routingRulesMax: 10,
   routingCountriesMax: 50,
@@ -230,7 +236,7 @@ export const RATE_LIMITS = {
   /** Claiming or changing a bio handle. */
   bioHandle: { limit: 5, windowMs: 24 * 60 * 60 * 1000 },
   /** Bio buttons are links underneath (each one is checked against the blocklist and Safe Browsing). */
-  bioButtons: { limit: 60, windowMs: 60 * 60 * 1000 },
+  bioButtons: { limit: 150, windowMs: 60 * 60 * 1000 },
   /** Uploading pictures. */
   mediaUpload: { limit: 60, windowMs: 60 * 60 * 1000 },
   /** Creating workspaces, inviting people, and trying invitation links. */

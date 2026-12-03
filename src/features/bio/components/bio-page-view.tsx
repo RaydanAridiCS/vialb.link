@@ -5,6 +5,7 @@ import { SOCIAL_RULES } from "@/lib/bio";
 import { PALETTES } from "@/lib/palettes";
 import { cn } from "@/lib/utils";
 import type { BioPageDto } from "@/server/services/bio.service";
+import { BioBlocksView } from "./bio-blocks-view";
 import { SocialIcon } from "./social-icon";
 
 /**
@@ -17,6 +18,8 @@ export function BioPageView({ page, preview = false }: { page: BioPageDto; previ
   const name = page.displayName ?? `@${page.handle}`;
   const style = { background: palette.bg, color: palette.fg, "--bio-ring": palette.fg } as CSSProperties;
   const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bio-ring)";
+  // The preview sits inside another page, which has its own <main>.
+  const Main = preview ? "div" : "main";
 
   return (
     <div
@@ -24,7 +27,7 @@ export function BioPageView({ page, preview = false }: { page: BioPageDto; previ
       className={cn("flex flex-col items-center px-5 py-10", preview ? "min-h-full" : "min-h-svh")}
       data-testid="bio-page"
     >
-      <main className="flex w-full max-w-md flex-1 flex-col items-center text-center">
+      <Main className="flex w-full max-w-md flex-1 flex-col items-center text-center">
         {page.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- user-supplied remote avatar; next/image would need an allow-list
           <img
@@ -48,9 +51,13 @@ export function BioPageView({ page, preview = false }: { page: BioPageDto; previ
         )}
 
         {preview ? (
-          <p className="mt-4 font-display text-2xl">{name}</p>
+          <p className="mt-4 font-display text-2xl" dir="auto">
+            {name}
+          </p>
         ) : (
-          <h1 className="mt-4 font-display text-2xl">{name}</h1>
+          <h1 className="mt-4 font-display text-2xl" dir="auto">
+            {name}
+          </h1>
         )}
         {page.displayName ? (
           <p className="mt-0.5 text-sm" style={{ color: palette.muted }}>
@@ -59,6 +66,7 @@ export function BioPageView({ page, preview = false }: { page: BioPageDto; previ
         ) : null}
         {page.bio ? (
           <p
+            dir="auto"
             className="mt-3 text-[0.95rem] leading-relaxed whitespace-pre-line"
             style={{ color: palette.fg }}
           >
@@ -98,39 +106,14 @@ export function BioPageView({ page, preview = false }: { page: BioPageDto; previ
           </ul>
         ) : null}
 
-        {page.buttons.length > 0 ? (
-          <ul className="mt-7 flex w-full flex-col gap-3">
-            {page.buttons.map((button) => (
-              <li key={button.id}>
-                {preview ? (
-                  <span
-                    className="block w-full rounded-xl px-5 py-3.5 font-medium"
-                    style={{ background: palette.button, color: palette.buttonFg }}
-                  >
-                    {button.label}
-                  </span>
-                ) : (
-                  <a
-                    href={button.href}
-                    rel="nofollow"
-                    className={cn(
-                      "block w-full rounded-xl px-5 py-3.5 font-medium transition-transform hover:-translate-y-0.5",
-                      focus,
-                    )}
-                    style={{ background: palette.button, color: palette.buttonFg }}
-                  >
-                    {button.label}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
+        {page.blocks.length > 0 ? (
+          <BioBlocksView blocks={page.blocks} palette={palette} inert={preview} />
         ) : preview ? (
           <p className="mt-7 text-sm" style={{ color: palette.muted }}>
-            Your buttons will appear here.
+            Your links will appear here.
           </p>
         ) : null}
-      </main>
+      </Main>
 
       {page.showBadge ? (
         <footer className="mt-10 text-xs" style={{ color: palette.muted }}>

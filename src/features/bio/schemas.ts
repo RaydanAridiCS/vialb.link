@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { charLimit } from "@/lib/char-limit";
 import { handleProblem, normalizeHandle, normalizeSocialUrl, SOCIAL_PLATFORMS } from "@/lib/bio";
+import { BIO_LAYOUTS, bioBlockSchema } from "@/lib/bio-blocks";
 import { LIMITS } from "@/lib/constants";
 import { PALETTE_KEYS } from "@/lib/palettes";
+import { PREVIEW_WARNINGS } from "@/lib/preview-page";
 import { destinationUrlSchema } from "@/features/links/schemas";
 
 /**
@@ -71,28 +73,38 @@ export type SaveBioProfileInput = z.infer<typeof saveBioProfileSchema>;
 
 export const checkBioHandleSchema = z.object({ handle: z.string().trim().max(100) });
 
-export const bioButtonLabelSchema = z
-  .string()
-  .trim()
-  .min(1, "Give the button a label")
-  .refine(
-    ...charLimit(LIMITS.bioButtonLabelMax, `Labels can be at most ${LIMITS.bioButtonLabelMax} characters`),
-  );
+const moment = z.iso
+  .datetime()
+  .nullable()
+  .transform((value) => (value === null ? null : new Date(value)));
 
-export const addBioButtonSchema = z.object({
-  label: bioButtonLabelSchema,
-  url: destinationUrlSchema,
-});
-
-export const updateBioButtonSchema = z.object({
-  id: z.string().min(1),
-  label: bioButtonLabelSchema.optional(),
+const blockOptions = {
+  /** Where a link leads. */
   url: destinationUrlSchema.optional(),
+  layout: z.enum(BIO_LAYOUTS).optional(),
+  highlight: z.boolean().optional(),
+  thumbnailId: z.uuid().nullable().optional(),
+  startsAt: moment.optional(),
+  endsAt: moment.optional(),
+  /** `undefined` keeps the password, `null` removes it. */
+  password: z
+    .string()
+    .min(LIMITS.passwordMin, `Passwords need at least ${LIMITS.passwordMin} characters`)
+    .max(LIMITS.passwordMax, `Passwords can be at most ${LIMITS.passwordMax} characters`)
+    .nullable()
+    .optional(),
+  warning: z.enum(PREVIEW_WARNINGS).optional(),
+};
+
+export const addBioBlockSchema = z.object({ block: bioBlockSchema, ...blockOptions });
+
+export const updateBioBlockSchema = z.object({
+  id: z.uuid(),
+  block: bioBlockSchema.optional(),
   isVisible: z.boolean().optional(),
+  ...blockOptions,
 });
 
-export const reorderBioButtonsSchema = z.object({
-  ids: z.array(z.string().min(1)).max(LIMITS.bioButtonsMax),
-});
+export const reorderBioBlocksSchema = z.object({ ids: z.array(z.uuid()).max(LIMITS.bioBlocksMax) });
 
-export const removeBioButtonSchema = z.object({ id: z.string().min(1) });
+export const removeBioBlockSchema = z.object({ id: z.uuid() });

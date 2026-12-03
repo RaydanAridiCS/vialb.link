@@ -178,7 +178,8 @@ export function buildFixture(options: FixtureOptions = {}) {
   const linkRepo = new InMemoryLinkRepository(() => clock.now());
   const healthRepo = new InMemoryLinkHealthRepository(linkRepo);
   const folderRepo = new InMemoryFolderRepository(linkRepo, () => clock.now());
-  const mediaRepo = new InMemoryMediaRepository(linkRepo, () => clock.now());
+  const bioRepo = new InMemoryBioRepository(() => clock.now());
+  const mediaRepo = new InMemoryMediaRepository(linkRepo, bioRepo, () => clock.now());
   const images = new FakeImageProcessor();
   const jobRepo = new InMemoryJobRepository();
   const preferencesRepo = new InMemoryUserPreferencesRepository();
@@ -186,7 +187,6 @@ export function buildFixture(options: FixtureOptions = {}) {
   const probe = new FakeUrlProbe();
   const clickRepo = new InMemoryClickRepository(linkRepo);
   const conversionRepo = new InMemoryConversionRepository(clickRepo, linkRepo);
-  const bioRepo = new InMemoryBioRepository(() => clock.now());
   const settingsRepo = new InMemorySettingsRepository();
   const userRepo = new InMemoryUserRepository();
   const apiKeyRepo = new InMemoryApiKeyRepository();
@@ -371,6 +371,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     analytics,
     bio: new BioService({
       bio: bioRepo,
+      media: mediaRepo,
       links,
       linkRepo,
       users: userRepo,

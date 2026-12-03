@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { addBioButtonSchema, saveBioProfileSchema } from "@/features/bio/schemas";
+import { addBioBlockSchema, saveBioProfileSchema, updateBioBlockSchema } from "@/features/bio/schemas";
 import { handleProblem, normalizeHandle, normalizeSocialUrl, SOCIAL_PLATFORMS } from "@/lib/bio";
 import { LIMITS } from "@/lib/constants";
 import { contrastRatio } from "@/lib/qr-options";
 import { isPaletteKey, PALETTE_KEYS, PALETTES } from "@/lib/palettes";
+
+const addLink = (label: string, url: string) =>
+  addBioBlockSchema.safeParse({ block: { kind: "link", label, content: null }, url }).success;
 
 describe("bio handles", () => {
   it("normalizes case, whitespace and a leading @", () => {
@@ -157,6 +160,8 @@ describe("palettes", () => {
     expect(contrastRatio(p.fg, p.bg)).toBeGreaterThanOrEqual(7);
     expect(contrastRatio(p.muted, p.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(p.buttonFg, p.button)).toBeGreaterThanOrEqual(7);
+    // Links the owner wants to stand out use the page colour on the accent.
+    expect(contrastRatio(p.bg, p.accent)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(PALETTE_KEYS)("%s uses no orange", (key) => {
@@ -199,16 +204,8 @@ describe("bio form schemas", () => {
       saveBioProfileSchema.safeParse({ ...valid, displayName: "x".repeat(LIMITS.bioDisplayNameMax + 1) })
         .success,
     ).toBe(false);
-    expect(
-      addBioButtonSchema.safeParse({
-        label: "x".repeat(LIMITS.bioButtonLabelMax + 1),
-        url: "https://a.example",
-      }).success,
-    ).toBe(false);
-    expect(
-      addBioButtonSchema.safeParse({ label: "x".repeat(LIMITS.bioButtonLabelMax), url: "https://a.example" })
-        .success,
-    ).toBe(true);
+    expect(addLink("x".repeat(LIMITS.bioButtonLabelMax + 1), "https://a.example")).toBe(false);
+    expect(addLink("x".repeat(LIMITS.bioButtonLabelMax), "https://a.example")).toBe(true);
   });
 
   it("rejects reserved handles, non-https pictures, bad socials and too many socials", () => {
@@ -233,8 +230,20 @@ describe("bio form schemas", () => {
   });
 
   it("requires a label and a real URL for a button", () => {
-    expect(addBioButtonSchema.safeParse({ label: " ", url: "https://a.example" }).success).toBe(false);
-    expect(addBioButtonSchema.safeParse({ label: "Shop", url: "javascript:alert(1)" }).success).toBe(false);
-    expect(addBioButtonSchema.safeParse({ label: "Shop", url: "https://a.example" }).success).toBe(true);
+    expect(addLink(" ", "https://a.example")).toBe(false);
+    expect(addLink("Shop", "javascript:alert(1)")).toBe(false);
+    expect(addLink("Shop", "https://a.example")).toBe(true);
+  });
+
+  it("turns block dates into moments, and tells 'leave it' from 'remove it'", () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect(updateBioBlockSchema.parse({ id, startsAt: "2026-01-02T03:04:05.000Z", endsAt: null })).toEqual({
+      id,
+      startsAt: new Date("2026-01-02T03:04:05.000Z"),
+      endsAt: null,
+    });
+    expect(updateBioBlockSchema.parse({ id })).toEqual({ id });
+    expect(updateBioBlockSchema.safeParse({ id, startsAt: "tomorrow" }).success).toBe(false);
+    expect(updateBioBlockSchema.safeParse({ id, password: "abc" }).success).toBe(false);
   });
 });

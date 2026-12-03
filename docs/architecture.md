@@ -179,8 +179,12 @@ erDiagram
   bio_buttons {
     uuid id PK
     text user_id FK
-    uuid link_id FK,UK "the hidden link behind the button"
+    text kind "link, heading, text, embed, faq, contact"
+    uuid link_id FK,UK "only for links: the hidden link behind it"
     text label
+    jsonb content "what the other kinds hold"
+    uuid thumbnail_media_id FK
+    timestamptz starts_at "and ends_at"
     int position
     bool is_visible
   }
@@ -201,8 +205,8 @@ Rules are matched by pure code in `src/lib/routing.ts`; the redirect service loo
 (locally, never over the network) only when a rule has countries. See [Smart routing](smart-routing.md)
 and [Social card studio](social-cards.md).
 
-Bio pages (`/@handle`) are one `bio_profiles` row per user plus ordered `bio_buttons`. Each button owns a
-hidden `links` row (`kind = 'bio_button'`), which is why clicks, limits and analytics need no special
+Bio pages (`/@handle`) are one `bio_profiles` row per user plus ordered `bio_buttons`, the blocks of the page. Each
+block of kind `link` owns a hidden `links` row (`kind = 'bio_button'`), which is why clicks, limits and analytics need no special
 casing; `kind` only keeps those rows out of the normal lists. See [Link-in-bio pages](link-in-bio.md).
 
 Links and API keys belong to a **workspace** (`workspaces`, `workspace_members(role)`, `workspace_invites`).

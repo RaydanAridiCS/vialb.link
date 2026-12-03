@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, getTableColumns, isNull, lt, notExists, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
-import { links, media } from "@/server/db/schema";
+import { bioButtons, links, media } from "@/server/db/schema";
 import type { Media, NewMedia } from "@/server/domain/types";
 import type { IMediaRepository } from "@/server/repositories/media.repository";
 
@@ -45,9 +45,13 @@ export class DrizzleMediaRepository implements IMediaRepository {
       .select({ one: sql`1` })
       .from(links)
       .where(and(eq(links.previewMediaId, media.id), isNull(links.deletedAt)));
+    const usedByBlock = this.db
+      .select({ one: sql`1` })
+      .from(bioButtons)
+      .where(eq(bioButtons.thumbnailMediaId, media.id));
     const removed = await this.db
       .delete(media)
-      .where(and(lt(media.createdAt, before), notExists(usedByLink)))
+      .where(and(lt(media.createdAt, before), notExists(usedByLink), notExists(usedByBlock)))
       .returning({ id: media.id });
     return removed.length;
   }

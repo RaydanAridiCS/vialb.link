@@ -38,7 +38,7 @@ export interface PreviewPageInput {
 /** Characters that reorder text on screen; they could make an owner's text read as something else. */
 const BIDI_CONTROLS = /[\u202a-\u202e\u2066-\u2069]/g;
 
-function cleanLine(value: string | null | undefined): string | null {
+export function cleanLine(value: string | null | undefined): string | null {
   const text = (value ?? "")
     .replace(BIDI_CONTROLS, "")
     .replace(/[\u0000-\u001f\u007f]+/g, " ")
@@ -46,7 +46,7 @@ function cleanLine(value: string | null | undefined): string | null {
   return text === "" ? null : text;
 }
 
-function cleanMultiline(value: string | null | undefined): string | null {
+export function cleanMultiline(value: string | null | undefined): string | null {
   const text = (value ?? "")
     .replace(BIDI_CONTROLS, "")
     .replace(/\r\n?/g, "\n")

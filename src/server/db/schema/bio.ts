@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -12,9 +13,11 @@ import {
 } from "drizzle-orm/pg-core";
 import { v7 as uuidv7 } from "uuid";
 import type { SocialLink } from "@/lib/bio";
+import type { BioBlockContent, BioBlockKind, BioLayout } from "@/lib/bio-blocks";
 import type { PaletteKey } from "@/lib/palettes";
 import { user } from "./auth";
 import { links } from "./links";
+import { media } from "./media";
 
 /** One link-in-bio page per user, served at `/@handle`. */
 export const bioProfiles = pgTable(
@@ -44,7 +47,10 @@ export const bioProfiles = pgTable(
   (t) => [uniqueIndex("bio_profiles_handle_unique").on(t.handle)],
 );
 
-/** An ordered button on a bio page. Each one owns a hidden `links` row (kind `bio_button`). */
+/**
+ * An ordered block on a bio page (the table keeps its first name: it started with buttons only). Blocks of kind `link`
+ * own a hidden `links` row (kind `bio_button`); the others have none.
+ */
 export const bioButtons = pgTable(
   "bio_buttons",
   {
@@ -54,10 +60,16 @@ export const bioButtons = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    linkId: uuid("link_id")
-      .notNull()
-      .references(() => links.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<BioBlockKind>().notNull().default("link"),
+    linkId: uuid("link_id").references(() => links.id, { onDelete: "cascade" }),
+    /** The text of a link, heading or contact button; an optional title for the other kinds. */
     label: text("label").notNull(),
+    content: jsonb("content").$type<BioBlockContent>(),
+    layout: text("layout").$type<BioLayout>().notNull().default("classic"),
+    highlight: boolean("highlight").notNull().default(false),
+    thumbnailMediaId: uuid("thumbnail_media_id").references(() => media.id, { onDelete: "set null" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
     position: integer("position").notNull(),
     isVisible: boolean("is_visible").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -65,5 +77,9 @@ export const bioButtons = pgTable(
   (t) => [
     uniqueIndex("bio_buttons_link_unique").on(t.linkId),
     index("bio_buttons_user_position_idx").on(t.userId, t.position),
+    index("bio_buttons_thumbnail_idx")
+      .on(t.thumbnailMediaId)
+      .where(sql`${t.thumbnailMediaId} is not null`),
+    check("bio_buttons_link_check", sql`(${t.kind} = 'link') = (${t.linkId} is not null)`),
   ],
 );

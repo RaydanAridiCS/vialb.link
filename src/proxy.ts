@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { RESERVED_CODES } from "@/lib/constants";
+import { EMBED_FRAME_HOSTS } from "@/lib/embeds";
 import { RETURN_PATH_HEADER } from "@/lib/return-path";
 
 /**
@@ -33,6 +34,10 @@ export function proxy(request: NextRequest) {
 
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const turnstile = process.env.TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "";
+  // Only bio pages may show players, and only from the providers the app builds addresses for.
+  const players = /^\/@[A-Za-z0-9_]{1,50}\/?$/.test(request.nextUrl.pathname)
+    ? ` ${Object.values(EMBED_FRAME_HOSTS).join(" ")}`
+    : "";
 
   const csp = [
     "default-src 'self'",
@@ -42,7 +47,7 @@ export function proxy(request: NextRequest) {
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     `connect-src 'self'${turnstile}`,
-    `frame-src 'self'${turnstile}`,
+    `frame-src 'self'${turnstile}${players}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

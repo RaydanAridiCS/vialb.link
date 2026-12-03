@@ -3,28 +3,29 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  addBioButtonAction,
+  addBioBlockAction,
   checkBioHandleAction,
   deleteBioPageAction,
-  removeBioButtonAction,
-  reorderBioButtonsAction,
+  removeBioBlockAction,
+  reorderBioBlocksAction,
   saveBioProfileAction,
-  updateBioButtonAction,
+  updateBioBlockAction,
 } from "@/features/bio/actions";
 import { BioEditor } from "@/features/bio/components/bio-editor";
 import { BioPageView } from "@/features/bio/components/bio-page-view";
+import { parseEmbed } from "@/lib/embeds";
 import { PALETTES } from "@/lib/palettes";
-import type { BioButtonDto, BioEditorDto, BioPageDto, BioProfileDto } from "@/server/services/bio.service";
+import type { BioBlockDto, BioEditorDto, BioPageDto, BioProfileDto } from "@/server/services/bio.service";
 import { router } from "../support/navigation-mock";
 
 vi.mock("@/features/bio/actions", () => ({
-  addBioButtonAction: vi.fn(),
+  addBioBlockAction: vi.fn(),
   checkBioHandleAction: vi.fn(),
   deleteBioPageAction: vi.fn(),
-  removeBioButtonAction: vi.fn(),
-  reorderBioButtonsAction: vi.fn(),
+  removeBioBlockAction: vi.fn(),
+  reorderBioBlocksAction: vi.fn(),
   saveBioProfileAction: vi.fn(),
-  updateBioButtonAction: vi.fn(),
+  updateBioBlockAction: vi.fn(),
 }));
 // Runs the "action" and then the success or error callback, like the real hook does after the server replies.
 vi.mock("next-safe-action/hooks", () => ({
@@ -32,12 +33,12 @@ vi.mock("next-safe-action/hooks", () => ({
     fn: (input: unknown) => Promise<{ data?: unknown; serverError?: ActionError }>,
     options?: {
       onSuccess?: (arg: { data: unknown; input: unknown }) => void;
-      onError?: (arg: { error: { serverError?: ActionError } }) => void;
+      onError?: (arg: { error: { serverError?: ActionError }; input: unknown }) => void;
     },
   ) => ({
     execute: (input: unknown) => {
       void Promise.resolve(fn(input)).then((result) => {
-        if (result?.serverError) options?.onError?.({ error: { serverError: result.serverError } });
+        if (result?.serverError) options?.onError?.({ error: { serverError: result.serverError }, input });
         else options?.onSuccess?.({ data: result?.data, input });
       });
     },
@@ -49,10 +50,10 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 const save = mocked(saveBioProfileAction);
 const check = mocked(checkBioHandleAction);
-const add = mocked(addBioButtonAction);
-const update = mocked(updateBioButtonAction);
-const remove = mocked(removeBioButtonAction);
-const reorder = mocked(reorderBioButtonsAction);
+const add = mocked(addBioBlockAction);
+const update = mocked(updateBioBlockAction);
+const remove = mocked(removeBioBlockAction);
+const reorder = mocked(reorderBioBlocksAction);
 const deletePage = mocked(deleteBioPageAction);
 
 const profile: BioProfileDto = {
@@ -67,20 +68,38 @@ const profile: BioProfileDto = {
   pageUrl: "https://sho.rt/@alice",
 };
 
-function button(id: string, label: string, over: Partial<BioButtonDto> = {}): BioButtonDto {
+function block(id: string, label: string, over: Partial<BioBlockDto> = {}): BioBlockDto {
   return {
     id,
+    kind: "link",
     label,
+    content: null,
+    layout: "classic",
+    highlight: false,
+    thumbnail: null,
+    startsAt: null,
+    endsAt: null,
     isVisible: true,
     position: 0,
-    link: {
-      id: `link-${id}`,
-      code: `code-${id}`,
-      shortUrl: `https://sho.rt/code-${id}`,
-      destinationUrl: `https://example.com/${id}`,
-      clickCount: 3,
-      status: "active",
-    },
+    state: "live",
+    link: linkOf(id),
+    ...over,
+  };
+}
+
+function linkOf(
+  id: string,
+  over: Partial<NonNullable<BioBlockDto["link"]>> = {},
+): NonNullable<BioBlockDto["link"]> {
+  return {
+    id: `link-${id}`,
+    code: `code-${id}`,
+    shortUrl: `https://sho.rt/code-${id}`,
+    destinationUrl: `https://example.com/${id}`,
+    clickCount: 3,
+    status: "active",
+    hasPassword: false,
+    warning: "none",
     ...over,
   };
 }
@@ -96,6 +115,8 @@ function renderEditor(initial: BioEditorDto) {
   return userEvent.setup();
 }
 
+const LINK = { kind: "link", layout: "classic", highlight: false, imageUrl: null } as const;
+
 const page: BioPageDto = {
   handle: "alice",
   displayName: "Alice Example",
@@ -107,9 +128,9 @@ const page: BioPageDto = {
     { platform: "email", url: "mailto:me@example.com" },
   ],
   showBadge: true,
-  buttons: [
-    { id: "b1", label: "My shop", href: "/Abc123" },
-    { id: "b2", label: "Blog", href: "/Def456" },
+  blocks: [
+    { ...LINK, id: "b1", label: "My shop", href: "/Abc123" },
+    { ...LINK, id: "b2", label: "Blog", href: "/Def456" },
   ],
 };
 
@@ -166,7 +187,7 @@ describe("BioPageView", () => {
           ...page,
           displayName: "<img src=x onerror=alert(1)>",
           bio: "<script>alert(1)</script>",
-          buttons: [{ id: "x", label: "<b>bold</b>", href: "/x" }],
+          blocks: [{ ...LINK, id: "x", label: "<b>bold</b>", href: "/x" }],
         }}
       />,
     );
@@ -182,30 +203,93 @@ describe("BioPageView", () => {
     expect(screen.getByText("My shop")).toBeInTheDocument();
   });
 
-  it("invites buttons in an empty preview and says nothing on an empty public page", () => {
-    const empty = { ...page, buttons: [] };
+  it("invites links in an empty preview and says nothing on an empty public page", () => {
+    const empty = { ...page, blocks: [] };
     const { unmount } = render(<BioPageView page={empty} preview />);
-    expect(screen.getByText("Your buttons will appear here.")).toBeInTheDocument();
+    expect(screen.getByText("Your links will appear here.")).toBeInTheDocument();
     unmount();
     render(<BioPageView page={empty} />);
-    expect(screen.queryByText("Your buttons will appear here.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your links will appear here.")).not.toBeInTheDocument();
+  });
+});
+
+describe("BioBlocksView", () => {
+  const embed = parseEmbed("https://youtu.be/dQw4w9WgXcQ");
+  if (!embed) throw new Error("the fixture has to be a valid video");
+  const blocks: BioPageDto["blocks"] = [
+    { kind: "heading", id: "h", label: "Find me" },
+    { kind: "text", id: "t", label: "", text: "Open on weekdays" },
+    { kind: "embed", id: "e", label: "My film", url: "https://youtu.be/dQw4w9WgXcQ", embed },
+    { kind: "faq", id: "f", label: "Questions", items: [{ question: "Do you ship?", answer: "Yes" }] },
+    {
+      kind: "contact",
+      id: "c",
+      label: "Save contact",
+      href: "/api/bio/alice/contact/c",
+      contact: {
+        name: "Alice Example",
+        organization: "Example Ltd",
+        jobTitle: "Potter",
+        phone: "+1 (555) 010-0000",
+        email: "alice@example.com",
+        website: "https://example.com/",
+      },
+    },
+  ];
+
+  it("loads a player only after the visitor asks, and keeps it in a sandbox", async () => {
+    const user = userEvent.setup();
+    render(<BioPageView page={{ ...page, blocks }} />);
+    expect(document.querySelector("iframe")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /My film/ }));
+    const frame = screen.getByTitle("My film");
+    expect(frame).toHaveAttribute("src", embed.src);
+    expect(frame.getAttribute("sandbox")).not.toContain("allow-top-navigation");
+  });
+
+  it("shows headings, text, questions and a contact people can call, mail and save", () => {
+    render(<BioPageView page={{ ...page, blocks }} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Find me" })).toBeInTheDocument();
+    expect(screen.getByText("Open on weekdays")).toBeInTheDocument();
+    expect(screen.getByText("Do you ship?")).toBeInTheDocument();
+    expect(screen.getByText("Potter, Example Ltd")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "+1 (555) 010-0000" })).toHaveAttribute(
+      "href",
+      "tel:+15550100000",
+    );
+    expect(screen.getByRole("link", { name: "alice@example.com" })).toHaveAttribute(
+      "href",
+      "mailto:alice@example.com",
+    );
+    expect(screen.getByRole("link", { name: "example.com" }).getAttribute("rel")).toContain("nofollow");
+    expect(screen.getByRole("link", { name: "Save contact" })).toHaveAttribute(
+      "href",
+      "/api/bio/alice/contact/c",
+    );
+  });
+
+  it("has nothing to click in the preview", () => {
+    render(<BioPageView page={{ ...page, blocks }} preview />);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryAllByRole("heading")).toHaveLength(0);
   });
 });
 
 describe("BioEditor before a page exists", () => {
   it("starts from the suggestion, previews it, and keeps buttons locked", () => {
-    renderEditor({ profile: null, buttons: [] });
+    renderEditor({ profile: null, blocks: [] });
     expect(screen.getByLabelText("Handle")).toHaveValue("suggested");
     expect(screen.getByLabelText("Name")).toHaveValue("Suggested Name");
     expect(within(screen.getByTestId("bio-preview")).getByText("Suggested Name")).toBeInTheDocument();
-    expect(screen.getByText("Create your page first, then add buttons here.")).toBeInTheDocument();
+    expect(screen.getByText("Create your page first, then add links and content here.")).toBeInTheDocument();
     expect(screen.getByLabelText("Button label")).toBeDisabled();
     expect(screen.getByTestId("bio-add-button")).toBeDisabled();
     expect(screen.getByTestId("bio-save")).toHaveTextContent("Create page");
   });
 
   it("previews edits as you type, including the theme and a social link", async () => {
-    const user = renderEditor({ profile: null, buttons: [] });
+    const user = renderEditor({ profile: null, blocks: [] });
     await user.clear(screen.getByLabelText("Name"));
     await user.type(screen.getByLabelText("Name"), "Zed");
     expect(within(screen.getByTestId("bio-preview")).getByText("Zed")).toBeInTheDocument();
@@ -221,7 +305,7 @@ describe("BioEditor before a page exists", () => {
   });
 
   it("explains a bad handle instead of sending it", async () => {
-    const user = renderEditor({ profile: null, buttons: [] });
+    const user = renderEditor({ profile: null, blocks: [] });
     await user.clear(screen.getByLabelText("Handle"));
     await user.type(screen.getByLabelText("Handle"), "admin");
     await user.click(screen.getByTestId("bio-save"));
@@ -230,7 +314,7 @@ describe("BioEditor before a page exists", () => {
   });
 
   it("rejects a social link that points at the wrong site", async () => {
-    const user = renderEditor({ profile: null, buttons: [] });
+    const user = renderEditor({ profile: null, blocks: [] });
     await user.click(screen.getByRole("button", { name: "Add a social link" }));
     await user.type(screen.getByLabelText("Link 1"), "https://evil.example/alice");
     await user.click(screen.getByTestId("bio-save"));
@@ -240,7 +324,7 @@ describe("BioEditor before a page exists", () => {
 
   it("saves, drops blank social rows, and unlocks the buttons", async () => {
     save.mockResolvedValue({ data: { profile: { ...profile, handle: "suggested", isPublished: false } } });
-    const user = renderEditor({ profile: null, buttons: [] });
+    const user = renderEditor({ profile: null, blocks: [] });
     await user.click(screen.getByRole("button", { name: "Add a social link" }));
     await user.click(screen.getByTestId("bio-save"));
 
@@ -260,14 +344,14 @@ describe("BioEditor before a page exists", () => {
 
   it("shows a server-side handle error on the field", async () => {
     save.mockResolvedValue({ serverError: { message: "This handle is taken", field: "handle" } });
-    const user = renderEditor({ profile: null, buttons: [] });
+    const user = renderEditor({ profile: null, blocks: [] });
     await user.click(screen.getByTestId("bio-save"));
     expect(await screen.findByText("This handle is taken")).toBeInTheDocument();
   });
 
   it("reports whether a handle is free when you leave the field", async () => {
     check.mockResolvedValue({ data: { available: false, reason: "This handle is taken" } });
-    const user = renderEditor({ profile: null, buttons: [] });
+    const user = renderEditor({ profile: null, blocks: [] });
     await user.clear(screen.getByLabelText("Handle"));
     await user.type(screen.getByLabelText("Handle"), "taken_one");
     await user.tab();
@@ -276,7 +360,7 @@ describe("BioEditor before a page exists", () => {
   });
 
   it("does not ask the server about handles it can already reject", async () => {
-    const user = renderEditor({ profile: null, buttons: [] });
+    const user = renderEditor({ profile: null, blocks: [] });
     await user.clear(screen.getByLabelText("Handle"));
     await user.type(screen.getByLabelText("Handle"), "no");
     await user.tab();
@@ -287,16 +371,16 @@ describe("BioEditor before a page exists", () => {
 describe("BioEditor with a page and buttons", () => {
   const initial: BioEditorDto = {
     profile,
-    buttons: [
-      button("a", "Alpha"),
-      button("b", "Beta", { isVisible: false }),
-      button("c", "Gamma", { link: { ...button("c", "x").link, status: "expired", clickCount: 1200 } }),
+    blocks: [
+      block("a", "Alpha"),
+      block("b", "Beta", { isVisible: false, state: "hidden" }),
+      block("c", "Gamma", { state: "expired", link: linkOf("c", { status: "expired", clickCount: 1200 }) }),
     ],
   };
   const list = () => within(screen.getByTestId("bio-buttons"));
   const rowOf = (label: string) => list().getByText(label, { exact: true }).closest("li") as HTMLElement;
 
-  it("lists buttons with their clicks and status, and shows only visible ones in the preview", () => {
+  it("lists links with their clicks and status, and previews only what visitors see", () => {
     renderEditor(initial);
     expect(within(rowOf("Alpha")).getByText("3")).toBeInTheDocument();
     expect(within(rowOf("Gamma")).getByText("1,200")).toBeInTheDocument();
@@ -305,6 +389,7 @@ describe("BioEditor with a page and buttons", () => {
     const preview = within(screen.getByTestId("bio-preview"));
     expect(preview.getByText("Alpha")).toBeInTheDocument();
     expect(preview.queryByText("Beta")).not.toBeInTheDocument();
+    expect(preview.queryByText("Gamma")).not.toBeInTheDocument();
   });
 
   it("can't move the first button up or the last one down", () => {
@@ -338,7 +423,7 @@ describe("BioEditor with a page and buttons", () => {
   });
 
   it("hides and shows a button", async () => {
-    update.mockResolvedValue({ data: { button: button("a", "Alpha", { isVisible: false }) } });
+    update.mockResolvedValue({ data: { block: block("a", "Alpha", { isVisible: false, state: "hidden" }) } });
     const user = renderEditor(initial);
     await user.click(screen.getByRole("button", { name: "Hide Alpha" }));
     expect(update).toHaveBeenCalledWith({ id: "a", isVisible: false });
@@ -347,22 +432,34 @@ describe("BioEditor with a page and buttons", () => {
   });
 
   it("edits label and link in place and checks them first", async () => {
-    update.mockResolvedValue({ data: { button: button("a", "Alpha 2") } });
+    update.mockResolvedValue({ data: { block: block("a", "Alpha 2") } });
     const user = renderEditor(initial);
     await user.click(screen.getByRole("button", { name: "Edit Alpha" }));
-    await user.clear(screen.getByLabelText("Link for Alpha"));
-    await user.type(screen.getByLabelText("Link for Alpha"), "not a url");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    const form = within(screen.getByTestId("block-form"));
+    await user.clear(form.getByLabelText("Link"));
+    await user.type(form.getByLabelText("Link"), "not a url");
+    await user.click(form.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/valid http/);
     expect(update).not.toHaveBeenCalled();
 
-    await user.clear(screen.getByLabelText("Link for Alpha"));
-    await user.type(screen.getByLabelText("Link for Alpha"), "https://example.com/new");
-    await user.clear(screen.getByLabelText("Label for Alpha"));
-    await user.type(screen.getByLabelText("Label for Alpha"), "Alpha 2");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(update).toHaveBeenCalledWith({ id: "a", label: "Alpha 2", url: "https://example.com/new" });
+    await user.clear(form.getByLabelText("Link"));
+    await user.type(form.getByLabelText("Link"), "https://example.com/new");
+    await user.clear(form.getByLabelText("Label"));
+    await user.type(form.getByLabelText("Label"), "Alpha 2");
+    await user.click(form.getByRole("button", { name: "Save" }));
+    expect(update).toHaveBeenCalledWith({
+      id: "a",
+      block: { kind: "link", label: "Alpha 2", content: null },
+      url: "https://example.com/new",
+      layout: "classic",
+      highlight: false,
+      thumbnailId: null,
+      warning: "none",
+      startsAt: null,
+      endsAt: null,
+    });
     expect(await list().findByText("Alpha 2")).toBeInTheDocument();
+    expect(screen.queryByTestId("block-form")).not.toBeInTheDocument();
   });
 
   it("shows the server's reason when an edit is refused", async () => {
@@ -371,6 +468,53 @@ describe("BioEditor with a page and buttons", () => {
     await user.click(screen.getByRole("button", { name: "Edit Alpha" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("This domain is blocked")).toBeInTheDocument();
+  });
+
+  it("only touches a password when asked to", async () => {
+    update.mockResolvedValue({ data: { block: block("a", "Alpha") } });
+    const user = renderEditor({
+      profile,
+      blocks: [block("a", "Alpha", { link: linkOf("a", { hasPassword: true }) })],
+    });
+    const open = async () => {
+      await user.click(screen.getByRole("button", { name: "Edit Alpha" }));
+      await user.click(screen.getByText("More options"));
+    };
+    await open();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(update.mock.calls[0]?.[0]).not.toHaveProperty("password");
+    await waitFor(() => expect(screen.queryByTestId("block-form")).not.toBeInTheDocument());
+  });
+
+  it("removes a password with the switch, and refuses one that is too short", async () => {
+    update.mockResolvedValue({ serverError: { message: "stay open" } });
+    const user = renderEditor({
+      profile,
+      blocks: [block("a", "Alpha", { link: linkOf("a", { hasPassword: true }) })],
+    });
+    await user.click(screen.getByRole("button", { name: "Edit Alpha" }));
+    await user.click(screen.getByText("More options"));
+    await user.type(screen.getByLabelText("Password (optional)"), "abc");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/at least/);
+    expect(update).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText("Password (optional)"));
+    await user.click(screen.getByRole("switch", { name: "Remove the password" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(update.mock.calls[0]?.[0]).toMatchObject({ password: null });
+  });
+
+  it("offers a new address when the short link behind it was deleted", async () => {
+    update.mockResolvedValue({ data: { block: block("a", "Alpha") } });
+    const user = renderEditor({ profile, blocks: [block("a", "Alpha", { state: "removed", link: null })] });
+    expect(within(rowOf("Alpha")).getByText("Link deleted")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Edit Alpha" }));
+    const form = within(screen.getByTestId("block-form"));
+    expect(form.getByLabelText("Link")).toHaveValue("");
+    await user.type(form.getByLabelText("Link"), "https://example.com/again");
+    await user.click(form.getByRole("button", { name: "Save" }));
+    expect(update.mock.calls[0]?.[0]).toMatchObject({ id: "a", url: "https://example.com/again" });
   });
 
   it("asks before removing a button", async () => {
@@ -385,7 +529,7 @@ describe("BioEditor with a page and buttons", () => {
   });
 
   it("adds a button after checking label and link", async () => {
-    add.mockResolvedValue({ data: { button: button("n", "Newsletter") } });
+    add.mockResolvedValue({ data: { block: block("n", "Newsletter") } });
     const user = renderEditor(initial);
 
     await user.click(screen.getByTestId("bio-add-button"));
@@ -399,18 +543,48 @@ describe("BioEditor with a page and buttons", () => {
     await user.clear(screen.getByLabelText("Button link"));
     await user.type(screen.getByLabelText("Button link"), "https://example.com/news");
     await user.click(screen.getByTestId("bio-add-button"));
-    expect(add).toHaveBeenCalledWith({ label: "Newsletter", url: "https://example.com/news" });
+    expect(add).toHaveBeenCalledWith({
+      block: { kind: "link", label: "Newsletter", content: null },
+      url: "https://example.com/news",
+    });
     expect(await list().findByText("Newsletter")).toBeInTheDocument();
     expect(screen.getByLabelText("Button label")).toHaveValue("");
   });
 
   it("shows why a button could not be added", async () => {
-    add.mockResolvedValue({ serverError: { message: "A page can have at most 30 buttons" } });
+    add.mockResolvedValue({ serverError: { message: "A page can have at most 100 blocks" } });
     const user = renderEditor(initial);
     await user.type(screen.getByLabelText("Button label"), "One more");
     await user.type(screen.getByLabelText("Button link"), "https://example.com/more");
     await user.click(screen.getByTestId("bio-add-button"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("A page can have at most 30 buttons");
+    expect(await screen.findByRole("alert")).toHaveTextContent("A page can have at most 100 blocks");
+  });
+
+  it("adds questions and answers through the full form", async () => {
+    const faq = block("q", "", {
+      kind: "faq",
+      link: null,
+      content: { items: [{ question: "Do you ship?", answer: "Yes" }] },
+    });
+    add.mockResolvedValue({ data: { block: faq } });
+    const user = renderEditor(initial);
+    await user.click(screen.getByRole("button", { name: "Add something else" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Questions and answers" }));
+    const form = within(screen.getByTestId("block-form"));
+    await user.click(form.getByRole("button", { name: "Add to page" }));
+    expect(form.getByRole("alert")).toHaveTextContent("Every question needs some text");
+    expect(add).not.toHaveBeenCalled();
+
+    await user.type(form.getByLabelText("Question 1"), "Do you ship?");
+    await user.type(form.getByLabelText("Answer 1"), "Yes");
+    await user.click(form.getByRole("button", { name: "Add to page" }));
+    expect(add).toHaveBeenCalledWith({
+      block: { kind: "faq", label: "", content: { items: [{ question: "Do you ship?", answer: "Yes" }] } },
+      startsAt: null,
+      endsAt: null,
+    });
+    expect(await list().findByText("1 question")).toBeInTheDocument();
+    expect(within(screen.getByTestId("bio-preview")).getByText("Do you ship?")).toBeInTheDocument();
   });
 
   it("deletes the whole page after confirmation", async () => {
@@ -420,7 +594,9 @@ describe("BioEditor with a page and buttons", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(deletePage).toHaveBeenCalled();
-    expect(await screen.findByText("Create your page first, then add buttons here.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Create your page first, then add links and content here."),
+    ).toBeInTheDocument();
   });
 
   it("offers the public link only while published", () => {
