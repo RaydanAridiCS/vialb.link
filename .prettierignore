@@ -4,7 +4,7 @@ dist
 coverage
 playwright-report
 test-results
-package-lock.json
+pnpm-lock.yaml
 src/server/db/migrations
 CHANGELOG.md
 docs/build-prompt.md

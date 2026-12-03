@@ -39,14 +39,7 @@ updates:
           ]
       tooling:
         patterns:
-          [
-            "eslint*",
-            "typescript*",
-            "@typescript-eslint/*",
-            "prettier*",
-            "lint-staged",
-            "@commitlint/*",
-          ]
+          ["eslint*", "typescript*", "@typescript-eslint/*", "prettier*", "lint-staged", "@commitlint/*"]
       minor-and-patch:
         update-types: ["minor", "patch"]
 
