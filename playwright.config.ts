@@ -31,7 +31,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm dlx next start -p ${PORT}`,
+    command: `pnpm exec next start -p ${PORT}`,
     // Liveness only: the web server starts before global setup creates the database.
     url: `${BASE_URL}/api/health?live`,
     // Opt-in only: silently reusing a stale server hides fresh build changes.

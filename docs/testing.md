@@ -35,8 +35,8 @@ pnpm run build && pnpm run test:e2e    # for UI or route changes
 
 ```bash
 pnpm run test:unit                     # unit + components, fast
-pnpm dlx vitest run --project components tests/component/qr-dialog.test.tsx
-pnpm dlx vitest run --project unit -t "contrast"    # by test name
+pnpm exec vitest run --project components tests/component/qr-dialog.test.tsx
+pnpm exec vitest run --project unit -t "contrast"    # by test name
 pnpm run test:integration              # Testcontainers starts postgres:17-alpine
 TEST_DATABASE_URL=postgres://... pnpm run test:integration   # or use your own server (wiped!)
 ```
@@ -48,7 +48,7 @@ TEST_DATABASE_URL=postgres://... pnpm run test:integration   # or use your own s
 ```bash
 docker compose -f docker-compose.dev.yml up -d      # a PostgreSQL server
 pnpm run build                                       # e2e runs the production build
-pnpm dlx playwright install chromium                     # once
+pnpm exec playwright install chromium                     # once
 E2E_DATABASE_URL=postgres://vialb:vialb@localhost:5432/vialb_e2e pnpm run test:e2e
 ```
 

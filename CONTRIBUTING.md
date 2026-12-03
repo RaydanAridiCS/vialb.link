@@ -51,7 +51,7 @@ docker-compose.dev.yml up -d` and use `localhost:5440` in `DATABASE_URL`.
 
 ```bash
 pnpm run build
-pnpm dlx playwright install chromium
+pnpm exec playwright install chromium
 E2E_DATABASE_URL=postgres://vialb:vialb@localhost:5432/vialb_e2e pnpm run test:e2e
 ```
 
