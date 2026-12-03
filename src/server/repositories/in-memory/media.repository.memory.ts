@@ -1,11 +1,15 @@
 import { v7 as uuidv7 } from "uuid";
 import type { Media, NewMedia } from "@/server/domain/types";
 import type { IMediaRepository } from "@/server/repositories/media.repository";
+import type { InMemoryLinkRepository } from "./link.repository.memory";
 
 export class InMemoryMediaRepository implements IMediaRepository {
   readonly rows = new Map<string, Media & { data: Uint8Array }>();
 
-  constructor(private readonly now: () => Date = () => new Date()) {}
+  constructor(
+    private readonly linkRepo: InMemoryLinkRepository,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   async create({ data, ...input }: NewMedia): Promise<Media> {
     const meta: Media = { ...input, id: uuidv7(), createdAt: this.now() };
@@ -28,5 +32,14 @@ export class InMemoryMediaRepository implements IMediaRepository {
     const rows = [...this.rows.values()];
     const sum = (list: typeof rows) => list.reduce((total, row) => total + row.byteSize, 0);
     return { workspace: sum(rows.filter((r) => r.workspaceId === workspaceId)), instance: sum(rows) };
+  }
+
+  async deleteUnused(before: Date) {
+    const used = new Set(
+      [...this.linkRepo.rows.values()].filter((l) => !l.deletedAt).map((l) => l.previewMediaId),
+    );
+    const doomed = [...this.rows.values()].filter((r) => r.createdAt < before && !used.has(r.id));
+    for (const row of doomed) this.rows.delete(row.id);
+    return doomed.length;
   }
 }

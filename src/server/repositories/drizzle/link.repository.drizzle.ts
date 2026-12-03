@@ -18,7 +18,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
-import { clicks, linkHealth, links } from "@/server/db/schema";
+import { clicks, linkHealth, links, media } from "@/server/db/schema";
 import type {
   CursorPage,
   Link,
@@ -225,19 +225,25 @@ export class DrizzleLinkRepository implements ILinkRepository {
     toWorkspaceId: string,
   ): Promise<number> {
     if (ids.length === 0) return 0;
-    const rows = await this.db
-      .update(links)
-      .set({ workspaceId: toWorkspaceId, folderId: null })
-      .where(
-        and(
-          inArray(links.id, [...ids]),
-          eq(links.workspaceId, fromWorkspaceId),
-          eq(links.kind, "link"),
-          isNull(links.deletedAt),
-        ),
-      )
-      .returning({ id: links.id });
-    return rows.length;
+    return this.db.transaction(async (tx) => {
+      const rows = await tx
+        .update(links)
+        .set({ workspaceId: toWorkspaceId, folderId: null })
+        .where(
+          and(
+            inArray(links.id, [...ids]),
+            eq(links.workspaceId, fromWorkspaceId),
+            eq(links.kind, "link"),
+            isNull(links.deletedAt),
+          ),
+        )
+        .returning({ id: links.id, mediaId: links.previewMediaId });
+      const pictures = rows.flatMap((row) => (row.mediaId ? [row.mediaId] : []));
+      if (pictures.length > 0) {
+        await tx.update(media).set({ workspaceId: toWorkspaceId }).where(inArray(media.id, pictures));
+      }
+      return rows.length;
+    });
   }
 
   async setFolder(ids: readonly string[], folderId: string | null): Promise<number> {

@@ -21,6 +21,7 @@ export function makeLinkDto(overrides: Partial<LinkDto> = {}): LinkDto {
     statsUrl: null,
     conversionsEnabled: false,
     previewInterstitial: false,
+    previewPage: null,
     expiresAt: null,
     maxClicks: null,
     clickCount: 0,

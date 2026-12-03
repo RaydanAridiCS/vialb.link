@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/server/db/schema";
+import { DrizzleLinkRepository } from "@/server/repositories/drizzle/link.repository.drizzle";
 import { DrizzleMediaRepository } from "@/server/repositories/drizzle/media.repository.drizzle";
 import { connect, createUser, personalWorkspace, truncateAll } from "./helpers";
 
@@ -44,6 +45,58 @@ describe("DrizzleMediaRepository", () => {
     await add(a.id, wa, 50);
     await add(b.id, wb, 7);
     expect(await repo.usage(wa)).toEqual({ workspace: 150, instance: 157 });
+  });
+
+  it("deletes only old pictures that no live link shows", async () => {
+    const user = await createUser(db);
+    const workspaceId = await personalWorkspace(db, user.id);
+    const [used, ofDeletedLink, unused] = [
+      await add(user.id, workspaceId),
+      await add(user.id, workspaceId),
+      await add(user.id, workspaceId),
+    ];
+    await db.insert(schema.links).values([
+      { code: "shows", destinationUrl: "https://a.example", workspaceId, previewMediaId: used.id },
+      {
+        code: "gone",
+        destinationUrl: "https://a.example",
+        workspaceId,
+        previewMediaId: ofDeletedLink.id,
+        deletedAt: new Date(),
+      },
+    ]);
+    expect(await repo.deleteUnused(new Date(Date.now() - 3_600_000))).toBe(0); // all too recent
+    expect(await repo.deleteUnused(new Date(Date.now() + 3_600_000))).toBe(2);
+    expect(await repo.findById(used.id)).not.toBeNull();
+    expect(await repo.findById(unused.id)).toBeNull();
+    const rows = await db
+      .select({ code: schema.links.code, id: schema.links.previewMediaId })
+      .from(schema.links);
+    expect(new Map(rows.map((r) => [r.code, r.id]))).toEqual(
+      new Map([
+        ["shows", used.id],
+        ["gone", null],
+      ]),
+    );
+  });
+
+  it("follows its link to another workspace, and nothing else moves", async () => {
+    const user = await createUser(db);
+    const from = await personalWorkspace(db, user.id);
+    const [team] = await db.insert(schema.workspaces).values({ name: "Team" }).returning();
+    if (!team) throw new Error("no team");
+    const [mine, other] = [await add(user.id, from), await add(user.id, from)];
+    const [moved] = await db
+      .insert(schema.links)
+      .values([
+        { code: "moves", destinationUrl: "https://a.example", workspaceId: from, previewMediaId: mine.id },
+        { code: "stays", destinationUrl: "https://a.example", workspaceId: from, previewMediaId: other.id },
+      ])
+      .returning();
+    if (!moved) throw new Error("no link");
+    expect(await new DrizzleLinkRepository(db).moveToWorkspace([moved.id], from, team.id)).toBe(1);
+    expect((await repo.findById(mine.id))?.workspaceId).toBe(team.id);
+    expect((await repo.findById(other.id))?.workspaceId).toBe(from);
   });
 
   it("outlives the person in a team, and goes with a deleted workspace", async () => {

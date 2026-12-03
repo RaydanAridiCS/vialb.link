@@ -45,6 +45,7 @@ export interface ILinkRepository {
    * Hands live links of `fromWorkspaceId` to `toWorkspaceId` and takes them out of any folder (folders belong to a
    * workspace). Everything else about a link, clicks included, stays. Returns how many moved.
    */
+  /** Their preview-page pictures move with them. */
   moveToWorkspace(ids: readonly string[], fromWorkspaceId: string, toWorkspaceId: string): Promise<number>;
   /** Files these links in a folder (or none). Returns how many changed. */
   setFolder(ids: readonly string[], folderId: string | null): Promise<number>;

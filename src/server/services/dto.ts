@@ -1,4 +1,6 @@
+import { mediaUrl } from "@/lib/media";
 import type { LinkPixels } from "@/lib/pixels";
+import type { PreviewPageView } from "@/lib/preview-page";
 import type { QrEcc, QrFrame } from "@/lib/qr-options";
 import type { RoutingRule } from "@/lib/routing";
 import { cardVersion, type CardDesign } from "@/lib/social-card";
@@ -52,6 +54,8 @@ export interface LinkDto {
   conversionsEnabled: boolean;
   /** Visitors see a "you are about to leave" page first. */
   previewInterstitial: boolean;
+  /** The owner's own content on the preview page; `null` when there is none. */
+  previewPage: (PreviewPageView & { imageId: string | null }) | null;
   expiresAt: string | null;
   maxClicks: number | null;
   clickCount: number;
@@ -84,6 +88,20 @@ export function shortUrlFor(siteUrl: string, code: string): string {
 }
 
 /** Public URL of a link's designed social card; `?v=` changes with the design so caches refresh. */
+export function toPreviewPageDto(
+  link: Pick<Link, "previewPage" | "previewMediaId">,
+): (PreviewPageView & { imageId: string | null }) | null {
+  if (!link.previewPage && !link.previewMediaId) return null;
+  return {
+    heading: link.previewPage?.heading ?? null,
+    message: link.previewPage?.message ?? null,
+    buttonText: link.previewPage?.buttonText ?? null,
+    warning: link.previewPage?.warning ?? "none",
+    imageId: link.previewMediaId,
+    imageUrl: link.previewMediaId ? mediaUrl(link.previewMediaId) : null,
+  };
+}
+
 export function cardUrlFor(siteUrl: string, link: Pick<Link, "code" | "cardDesign">): string {
   const version = link.cardDesign ? `?v=${cardVersion(link.cardDesign)}` : "";
   return `${shortUrlFor(siteUrl, link.code)}/card${version}`;
@@ -111,6 +129,7 @@ export function toLinkDto(
     statsUrl: link.statsToken ? `${siteUrl}/stats/${link.statsToken}` : null,
     conversionsEnabled: link.conversionsEnabled,
     previewInterstitial: link.previewInterstitial,
+    previewPage: toPreviewPageDto(link),
     expiresAt: link.expiresAt?.toISOString() ?? null,
     maxClicks: link.maxClicks,
     clickCount: link.clickCount,

@@ -38,6 +38,7 @@ import {
   type QrFrame,
 } from "@/lib/qr-options";
 import { normalizePixels, pixelsProblem, type LinkPixels } from "@/lib/pixels";
+import { cleanPreviewPage, type PreviewPageInput } from "@/lib/preview-page";
 import { isRoutingPlatform, normalizeCountries, routingProblem, type RoutingRule } from "@/lib/routing";
 import { parseCardDesign, type CardDesign } from "@/lib/social-card";
 import { isValidTag, normalizeTag, normalizeTags } from "@/lib/tags";
@@ -54,6 +55,7 @@ import { toLinkDto, type LinkDto } from "./dto";
 import type { SettingsService } from "./settings.service";
 import type { IWorkspaceRepository } from "@/server/repositories/workspace.repository";
 import type { IFolderRepository } from "@/server/repositories/folder.repository";
+import type { IMediaRepository } from "@/server/repositories/media.repository";
 import type { ILinkHealthRepository } from "@/server/repositories/link-health.repository";
 import { folderNameProblem, normalizeFolderName } from "@/lib/folders";
 
@@ -83,6 +85,8 @@ export interface CreateLinkCommand {
   qrEcc?: QrEcc;
   qrFrame?: QrFrame;
   qrFrameText?: string | null;
+  previewInterstitial?: boolean;
+  previewPage?: PreviewPageInput | null;
 }
 
 export interface UpdateLinkCommand {
@@ -98,6 +102,8 @@ export interface UpdateLinkCommand {
   conversionsEnabled?: boolean;
   /** Show a preview page with the destination before redirecting. Cannot be combined with retargeting pixels. */
   previewInterstitial?: boolean;
+  /** The owner's own content on that page. `undefined` keeps it, `null` removes it, an object replaces all of it. */
+  previewPage?: PreviewPageInput | null;
   /** `undefined` keeps the current routing rules; an array (even empty) replaces them. */
   routingRules?: RoutingRule[];
   /** `undefined` keeps the current card, `null` removes it. */
@@ -183,6 +189,8 @@ export interface LinkServiceDeps {
   folders: IFolderRepository;
   /** Needed to check the actor's role in the workspace they move links to. */
   workspaces: Pick<IWorkspaceRepository, "getRole" | "findById">;
+  /** Needed to check that a preview-page picture belongs to the link's workspace. */
+  media: Pick<IMediaRepository, "findById">;
 }
 
 export function isReservedCode(code: string): boolean {
@@ -280,7 +288,14 @@ export class LinkService {
       if (anonymous) throw new ValidationError("Sign in to use folders");
       await this.assertFolder(actor.kind === "user" ? actor.workspace.id : null, cmd.folderId);
     }
+    if (anonymous && (cmd.previewInterstitial || cmd.previewPage)) {
+      throw new ValidationError("Sign in to add a preview page");
+    }
     const { base, claimToken } = await this.buildLink(actor, cmd, expiresAt, ctx);
+    if (cmd.previewPage)
+      Object.assign(base, await this.cleanPreview(cmd.previewPage, base.workspaceId ?? null));
+    base.previewInterstitial = cmd.previewInterstitial ?? false;
+    this.assertNoPixelsWithPreview(base.previewInterstitial, base.pixels ?? null);
     const link = await this.insertWithCode(cmd.customCode, base);
     const [dto] = await this.dtos([link]);
     return { link: dto as LinkDto, claimToken };
@@ -624,6 +639,39 @@ export class LinkService {
     return out;
   }
 
+  /** The owner's content for the preview page. The picture must be one uploaded for this, in the link's workspace. */
+  private async cleanPreview(
+    input: PreviewPageInput | null,
+    workspaceId: string | null,
+    /** The picture the link already shows; keeping it needs no check. */
+    currentMediaId: string | null = null,
+  ): Promise<Pick<Link, "previewPage" | "previewMediaId">> {
+    if (input === null) return { previewPage: null, previewMediaId: null };
+    const cleaned = cleanPreviewPage(input);
+    if (!cleaned.ok) {
+      throw new ValidationError(cleaned.message, { field: `previewPage.${cleaned.field}` });
+    }
+    const previewMediaId = input.imageId || null;
+    if (previewMediaId && previewMediaId !== currentMediaId) {
+      const picture = await this.deps.media.findById(previewMediaId);
+      if (!picture || picture.purpose !== "preview" || picture.workspaceId !== workspaceId) {
+        throw new ValidationError("This picture is no longer available. Upload it again.", {
+          field: "previewPage.imageId",
+        });
+      }
+    }
+    return { previewPage: cleaned.value, previewMediaId };
+  }
+
+  private assertNoPixelsWithPreview(previewInterstitial: boolean, pixels: LinkPixels | null): void {
+    // The preview page ends the visit, so the pixel page that would follow it can never run.
+    if (previewInterstitial && pixels) {
+      throw new ValidationError("Retargeting pixels can't be used together with the preview page", {
+        field: "previewInterstitial",
+      });
+    }
+  }
+
   private assertOgImage(url: string | null | undefined) {
     if (!url) return;
     let parsed: URL;
@@ -685,15 +733,13 @@ export class LinkService {
     if (cmd.maxClicks !== undefined) patch.maxClicks = cmd.maxClicks;
     if (cmd.conversionsEnabled !== undefined) patch.conversionsEnabled = cmd.conversionsEnabled;
     if (cmd.previewInterstitial !== undefined) patch.previewInterstitial = cmd.previewInterstitial;
-    // The preview page ends the visit, so the pixel page that would follow it can never run.
-    if (
-      (patch.previewInterstitial ?? link.previewInterstitial) &&
-      (patch.pixels !== undefined ? patch.pixels : link.pixels)
-    ) {
-      throw new ValidationError("Retargeting pixels can't be used together with the preview page", {
-        field: "previewInterstitial",
-      });
+    if (cmd.previewPage !== undefined) {
+      Object.assign(patch, await this.cleanPreview(cmd.previewPage, link.workspaceId, link.previewMediaId));
     }
+    this.assertNoPixelsWithPreview(
+      patch.previewInterstitial ?? link.previewInterstitial,
+      patch.pixels !== undefined ? patch.pixels : link.pixels,
+    );
     if (cmd.publicStats !== undefined) {
       patch.statsToken = cmd.publicStats ? (link.statsToken ?? randomToken(16)) : null;
     }

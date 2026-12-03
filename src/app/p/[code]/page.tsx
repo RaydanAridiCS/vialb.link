@@ -1,4 +1,3 @@
-import { Lock } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CenteredPage } from "@/components/centered-page";
@@ -23,10 +22,7 @@ export default async function PasswordPage({ params, searchParams }: PageProps<"
   return (
     <CenteredPage>
       <Card className="gap-5 py-8">
-        <CardHeader className="items-center text-center">
-          <div className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-accent text-accent-foreground">
-            <Lock className="size-6" aria-hidden />
-          </div>
+        <CardHeader>
           <CardTitle>
             <h1 className="font-display text-xl">This link is password protected</h1>
           </CardTitle>

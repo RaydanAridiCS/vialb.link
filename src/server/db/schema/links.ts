@@ -13,12 +13,14 @@ import {
 } from "drizzle-orm/pg-core";
 import type { QrEcc, QrFrame } from "@/lib/qr-options";
 import type { LinkPixels } from "@/lib/pixels";
+import type { PreviewPageText } from "@/lib/preview-page";
 import type { RoutingRule } from "@/lib/routing";
 import type { CardDesign } from "@/lib/social-card";
 import type { LinkKind } from "@/server/domain/types";
 import { v7 as uuidv7 } from "uuid";
 import { user } from "./auth";
 import { folders } from "./folders";
+import { media } from "./media";
 import { workspaces } from "./workspaces";
 
 export const links = pgTable(
@@ -78,6 +80,10 @@ export const links = pgTable(
     conversionsEnabled: boolean("conversions_enabled").notNull().default(false),
     /** Show a "you are about to leave" page with the destination instead of redirecting at once. */
     previewInterstitial: boolean("preview_interstitial").notNull().default(false),
+    /** The owner's own words and warning on that page; `null` when there are none. */
+    previewPage: jsonb("preview_page").$type<PreviewPageText>(),
+    /** The owner's picture on that page. */
+    previewMediaId: uuid("preview_media_id").references(() => media.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -91,6 +97,9 @@ export const links = pgTable(
     index("links_expires_at_idx").on(t.expiresAt),
     index("links_folder_idx").on(t.folderId),
     index("links_tags_idx").using("gin", t.tags),
+    index("links_preview_media_idx")
+      .on(t.previewMediaId)
+      .where(sql`${t.previewMediaId} is not null`),
     uniqueIndex("links_stats_token_unique")
       .on(t.statsToken)
       .where(sql`${t.statsToken} is not null`),

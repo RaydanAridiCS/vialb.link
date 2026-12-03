@@ -13,6 +13,7 @@ import {
   moveToWorkspaceSchema,
   previewPageSchema,
   renameFolderSchema,
+  savePreviewPageSchema,
   createLinkSchema,
   emptyToNull,
   importLinksSchema,
@@ -60,6 +61,8 @@ export const createLinkAction = authActionClient
         qrEcc: input.qrEcc,
         qrFrame: input.qrFrame,
         qrFrameText: emptyToNull(input.qrFrameText),
+        previewInterstitial: input.previewInterstitial,
+        previewPage: input.previewPage,
       },
       { ip: ctx.ip, captchaToken: input.captchaToken },
     );
@@ -169,6 +172,18 @@ export const setPreviewPageAction = authActionClient
     });
     revalidateDashboard();
     return { enabled: parsedInput.enabled };
+  });
+
+/** The owner's own content on the preview page. */
+export const savePreviewPageAction = authActionClient
+  .metadata({ name: "save-preview-page" })
+  .inputSchema(savePreviewPageSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const link = await getContainer().links.update(ctx.actor, parsedInput.id, {
+      previewPage: parsedInput.page,
+    });
+    revalidateDashboard();
+    return { previewPage: link.previewPage };
   });
 
 export const setConversionsAction = authActionClient

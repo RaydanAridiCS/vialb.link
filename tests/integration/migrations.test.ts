@@ -434,6 +434,21 @@ describe("migrations", () => {
     expect(clash).toBe("23505");
     expect(after).toEqual({ folder_id: null, n: 1 }); // deleting a folder keeps the link
   });
+  it("keep existing preview pages working when owner content is added", async () => {
+    const url = await freshDatabase();
+    await applyAll(url, truncatedFolder(16));
+    expect(await columnsOfLinks(url)).not.toContain("preview_page");
+    const before = postgres(url, { max: 1, onnotice: () => {} });
+    await before`insert into links (id, code, destination_url, preview_interstitial) values ('00000000-0000-4000-8000-0000000000a9', 'pre-content', 'https://a.example', true)`;
+    await before.end();
+
+    await applyAll(url);
+
+    const check = postgres(url, { max: 1, onnotice: () => {} });
+    const rows = await check`select preview_interstitial, preview_page, preview_media_id from links`;
+    await check.end();
+    expect([...rows]).toEqual([{ preview_interstitial: true, preview_page: null, preview_media_id: null }]);
+  });
   it("keep links without a preview page and instance settings on their defaults", async () => {
     const url = await freshDatabase();
     await applyAll(url, truncatedFolder(14));

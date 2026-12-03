@@ -23,6 +23,7 @@ const LABELS: Record<string, string> = {
   "weekly-report": "Weekly report emails",
   "broken-links-digest": "Broken-links emails",
   retention: "Data retention",
+  "media-cleanup": "Unused pictures",
 };
 
 /** What the background scheduler last did, with a "run now" for each job. */

@@ -178,7 +178,7 @@ export function buildFixture(options: FixtureOptions = {}) {
   const linkRepo = new InMemoryLinkRepository(() => clock.now());
   const healthRepo = new InMemoryLinkHealthRepository(linkRepo);
   const folderRepo = new InMemoryFolderRepository(linkRepo, () => clock.now());
-  const mediaRepo = new InMemoryMediaRepository(() => clock.now());
+  const mediaRepo = new InMemoryMediaRepository(linkRepo, () => clock.now());
   const images = new FakeImageProcessor();
   const jobRepo = new InMemoryJobRepository();
   const preferencesRepo = new InMemoryUserPreferencesRepository();
@@ -235,6 +235,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     health: healthRepo,
     folders: folderRepo,
     workspaces: workspaceRepo,
+    media: mediaRepo,
   });
   const redirect = new RedirectService({
     links: linkRepo,
@@ -346,6 +347,7 @@ export function buildFixture(options: FixtureOptions = {}) {
       users: userRepo,
       images,
       abuse,
+      clock,
       personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
     }),
     conversions,

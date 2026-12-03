@@ -81,6 +81,9 @@ Two fields on a link come from background features:
   `/api/convert` (no API key; see [Conversions](conversions.md)). Stats responses then include `conversions`.
 - `previewInterstitial`: show a preview page (destination host and address, "Continue") before redirecting visitors; cannot be
   combined with `pixels` ([details](gone-pages-and-previews.md)).
+- `previewPage`: your own content on that page, `{ heading, message, buttonText, warning, imageId }`, all optional.
+  `warning` is `none`, `sensitive` or `adult`. Pictures are uploaded in the dashboard, so over the API `imageId` can only
+  keep or reuse one; leaving it out removes the picture. `null` removes everything.
 - `statsUrl`: address of the [public stats page](public-stats.md) or `null`. `PATCH` with
   `{"publicStats": true}` turns it on (keeping the address), `false` turns it off.
 

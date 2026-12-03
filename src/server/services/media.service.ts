@@ -3,17 +3,22 @@ import { mediaUrl, type MediaPurpose } from "@/lib/media";
 import type { Actor, Media } from "@/server/domain/types";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { sha256Hex } from "@/server/lib/hashing";
+import type { Clock } from "@/server/ports/clock";
 import type { ImageProcessor } from "@/server/ports/image-processor";
 import type { IMediaRepository } from "@/server/repositories/media.repository";
 import type { IUserRepository } from "@/server/repositories/user.repository";
 import type { AbuseService } from "./abuse.service";
 import { requireLinkWriter, requireUser } from "./authorization";
 
+/** A picture is kept this long before anything uses it, so a half-finished form does not lose it. */
+const UNUSED_KEEP_MS = 24 * 3_600_000;
+
 export interface MediaServiceDeps {
   media: IMediaRepository;
   users: IUserRepository;
   images: ImageProcessor;
   abuse: AbuseService;
+  clock: Clock;
   /** Bio pages are personal, so their pictures live in the person's own workspace whichever one they are showing. */
   personalWorkspaceId: (userId: string) => Promise<string>;
 }
@@ -73,6 +78,12 @@ export class MediaService {
     const data = await this.deps.media.readContent(id);
     if (!data) throw new NotFoundError("Picture not found");
     return { media, data };
+  }
+
+  /** Daily job: removes pictures that were replaced, or uploaded and never saved. */
+  async cleanUp(): Promise<string> {
+    const before = new Date(this.deps.clock.now().getTime() - UNUSED_KEEP_MS);
+    return `deleted ${await this.deps.media.deleteUnused(before)} unused pictures`;
   }
 
   private async assertRoom(workspaceId: string, extra: number): Promise<void> {

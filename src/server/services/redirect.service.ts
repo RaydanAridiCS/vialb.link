@@ -1,5 +1,6 @@
 import { RATE_LIMITS } from "@/lib/constants";
 import { appendClickRef } from "@/lib/conversions";
+import type { PreviewPageView } from "@/lib/preview-page";
 import { hasPixels, optsOutOfTracking, parseConsent, type LinkPixels } from "@/lib/pixels";
 import { needsGeo, pickRoute } from "@/lib/routing";
 import { CARD_HEIGHT, CARD_WIDTH } from "@/lib/social-card";
@@ -16,7 +17,7 @@ import type { Clock } from "@/server/ports/clock";
 import type { PasswordHasher } from "@/server/ports/password-hasher";
 import type { RateLimiter } from "@/server/ports/rate-limiter";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
-import { cardUrlFor, shortUrlFor } from "./dto";
+import { cardUrlFor, shortUrlFor, toPreviewPageDto } from "./dto";
 
 export type RedirectDecision =
   | { kind: "not_found" }
@@ -38,6 +39,8 @@ export type RedirectDecision =
       destination: string;
       routedBy: string | null;
       clickRef: string | null;
+      /** The owner's own content for that page. */
+      page: PreviewPageView | null;
     }
   /** The link has retargeting pixels: show the consent page, which forwards to `destination`. */
   | {
@@ -143,7 +146,14 @@ export class RedirectService {
       : destination;
     const { destination: finalTarget, clickRef } = this.withClickRef(link, target);
     if (link.previewInterstitial && /^https?:\/\//i.test(finalTarget)) {
-      return { kind: "interstitial", linkId: link.id, destination: finalTarget, routedBy, clickRef };
+      return {
+        kind: "interstitial",
+        linkId: link.id,
+        destination: finalTarget,
+        routedBy,
+        clickRef,
+        page: toPreviewPageDto(link),
+      };
     }
     const pixel = await this.pixelStep(link, finalTarget, request.headers);
     if (pixel) {
@@ -251,9 +261,14 @@ export class RedirectService {
   }
 
   /** Password page submit. Generic errors only; rate limited per (IP, code) and per code. */
-  async unlock(
-    request: UnlockRequest,
-  ): Promise<{ linkId: string; destination: string; routedBy: string | null; clickRef: string | null }> {
+  async unlock(request: UnlockRequest): Promise<{
+    linkId: string;
+    destination: string;
+    routedBy: string | null;
+    clickRef: string | null;
+    /** Set when the link asks for a preview: show the destination (and any warning) instead of redirecting. */
+    preview: { page: PreviewPageView | null } | null;
+  }> {
     await this.limit(`pw:ip:${request.ip ?? "unknown"}:${request.code}`, RATE_LIMITS.passwordPerIpCode);
     await this.limit(`pw:code:${request.code}`, RATE_LIMITS.passwordPerCode);
 
@@ -283,7 +298,12 @@ export class RedirectService {
       this.deps.forwardQueryParams && request.searchParams
         ? forwardQuery(destination, request.searchParams)
         : destination;
-    return { linkId: link.id, ...this.withClickRef(link, target), routedBy };
+    const tracked = this.withClickRef(link, target);
+    const preview =
+      link.previewInterstitial && /^https?:\/\//i.test(tracked.destination)
+        ? { page: toPreviewPageDto(link) }
+        : null;
+    return { linkId: link.id, ...tracked, routedBy, preview };
   }
 
   private async limit(key: string, rule: { limit: number; windowMs: number }) {

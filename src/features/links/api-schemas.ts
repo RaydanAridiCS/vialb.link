@@ -2,6 +2,7 @@ import { z } from "zod";
 import { LIMITS } from "@/lib/constants";
 import type { CreateLinkCommand, UpdateLinkCommand } from "@/server/services/link.service";
 import { QR_ECC_LEVELS, QR_FRAME_TEXT_MAX, QR_FRAMES } from "@/lib/qr-options";
+import { PREVIEW_WARNINGS } from "@/lib/preview-page";
 import { ROUTING_PLATFORMS } from "@/lib/routing";
 import {
   customCodeSchema,
@@ -10,6 +11,7 @@ import {
   hexColorSchema,
   httpsUrlSchema,
   pixelsSchema,
+  previewPageContentSchema,
   qrEccSchema,
   qrFrameSchema,
   qrFrameTextSchema,
@@ -89,6 +91,12 @@ export const apiCreateLinkSchema = z
     qrFrameText: qrFrameTextSchema.optional().meta({
       description: `Badge text, up to ${QR_FRAME_TEXT_MAX} characters (default "Scan me")`,
     }),
+    previewInterstitial: z.boolean().optional().meta({
+      description: "Show a preview page before redirecting; cannot be combined with pixels.",
+    }),
+    previewPage: previewPageContentSchema.optional().meta({
+      description: "Your own content on the preview page: heading, message, button text and a warning.",
+    }),
   })
   .meta({ id: "CreateLinkRequest" });
 
@@ -121,6 +129,9 @@ export const apiUpdateLinkSchema = z
     isEnabled: z.boolean().optional(),
     previewInterstitial: z.boolean().optional().meta({
       description: "Show a preview page before redirecting; cannot be combined with pixels.",
+    }),
+    previewPage: previewPageContentSchema.nullable().optional().meta({
+      description: "Replaces your own content on the preview page; null removes it, omit to keep it",
     }),
     conversionsEnabled: z.boolean().optional().meta({
       description: "Turn conversion tracking on or off (see `Link.conversionsEnabled`).",
@@ -268,6 +279,17 @@ export const linkSchema = z
       description:
         "When on, visitors first see a page with the destination and a Continue button instead of being redirected at once.",
     }),
+    previewPage: z
+      .object({
+        heading: z.string().nullable(),
+        message: z.string().nullable(),
+        buttonText: z.string().nullable(),
+        warning: z.enum(PREVIEW_WARNINGS),
+        imageId: z.uuid().nullable(),
+        imageUrl: z.string().nullable(),
+      })
+      .nullable()
+      .meta({ description: "Your own content on the preview page, or null when there is none." }),
     conversionsEnabled: z.boolean().meta({
       description:
         "When on, visitors are sent to the destination with a random `vclid` parameter, which the destination can report back to `/api/convert` to count a conversion.",
@@ -384,6 +406,8 @@ export function toCreateCommand(input: z.output<typeof apiCreateLinkSchema>): Cr
     qrEcc: input.qrEcc,
     qrFrame: input.qrFrame,
     qrFrameText: input.qrFrameText,
+    previewInterstitial: input.previewInterstitial,
+    previewPage: input.previewPage,
   };
 }
 
@@ -408,6 +432,7 @@ export function toUpdateCommand(input: z.output<typeof apiUpdateLinkSchema>): Up
     publicStats: input.publicStats,
     conversionsEnabled: input.conversionsEnabled,
     previewInterstitial: input.previewInterstitial,
+    previewPage: input.previewPage,
     ogTitle: input.ogTitle,
     ogDescription: input.ogDescription,
     ogImageUrl: input.ogImageUrl,

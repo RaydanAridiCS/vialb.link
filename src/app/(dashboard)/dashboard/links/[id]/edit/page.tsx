@@ -37,7 +37,7 @@ export default async function EditLinkPage({ params }: PageProps<"/dashboard/lin
       />
       <div className="mx-auto mt-6 max-w-3xl space-y-6">
         {settings.healthMonitorEnabled ? <LinkHealthCard link={link} /> : null}
-        <PreviewPageCard link={link} pixelsEnabled={settings.pixelsEnabled} />
+        <PreviewPageCard link={link} pixelsEnabled={settings.pixelsEnabled} branding={settings.branding} />
         <ConversionsCard link={link} siteUrl={env.SITE_URL} />
         <PublicStatsCard link={link} />
       </div>

@@ -1,7 +1,7 @@
 import "server-only";
-import { eq, getTableColumns, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, isNull, lt, notExists, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
-import { media } from "@/server/db/schema";
+import { links, media } from "@/server/db/schema";
 import type { Media, NewMedia } from "@/server/domain/types";
 import type { IMediaRepository } from "@/server/repositories/media.repository";
 
@@ -37,5 +37,18 @@ export class DrizzleMediaRepository implements IMediaRepository {
       })
       .from(media);
     return { workspace: Number(row?.workspace ?? 0), instance: Number(row?.instance ?? 0) };
+  }
+
+  async deleteUnused(before: Date): Promise<number> {
+    // Deleted links keep their row (the code stays reserved) but no longer need their picture.
+    const usedByLink = this.db
+      .select({ one: sql`1` })
+      .from(links)
+      .where(and(eq(links.previewMediaId, media.id), isNull(links.deletedAt)));
+    const removed = await this.db
+      .delete(media)
+      .where(and(lt(media.createdAt, before), notExists(usedByLink)))
+      .returning({ id: media.id });
+    return removed.length;
   }
 }

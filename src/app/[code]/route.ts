@@ -53,13 +53,15 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/[code
     case "interstitial": {
       scheduleClick(decision.linkId, decision.routedBy, decision.clickRef);
       const { branding } = await settings.get();
-      return new Response(interstitialHtml(decision.destination, code, branding, env.REFERRER_POLICY), {
+      const { page } = decision;
+      const html = interstitialHtml(decision.destination, code, branding, env.REFERRER_POLICY, { page });
+      return new Response(html, {
         status: 200,
         headers: {
           ...noStore,
           "Content-Type": "text/html; charset=utf-8",
           "X-Robots-Tag": "noindex, nofollow",
-          "Content-Security-Policy": staticPageCsp(branding),
+          "Content-Security-Policy": staticPageCsp(branding, { ownImage: page?.imageUrl != null }),
         },
       });
     }

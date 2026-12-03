@@ -7,11 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { unlockLinkAction } from "../unlock-action";
+import { LeavePage } from "./leave-page";
 
 export function UnlockForm({ code, query }: { code: string; query: string }) {
   const [password, setPassword] = useState("");
   const { execute, result, isPending } = useAction(unlockLinkAction);
   const error = result.serverError ?? result.validationErrors?.password?._errors?.[0];
+
+  if (result.data) return <LeavePage destination={result.data.destination} page={result.data.page} />;
 
   return (
     <form

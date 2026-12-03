@@ -18,9 +18,20 @@ Every response carries `Cache-Control: private, no-store` and `X-Robots-Tag: noi
 
 ## Preview before redirect
 
-Per link, off by default (link edit page, "Preview page" card; `previewInterstitial` in the REST API). Visitors see a plain
-page with the destination's host and full address and a **Continue** link, instead of being redirected at once. It is
-script-free and has its own strict CSP.
+Per link, off by default (when creating a link, or the "Preview page" card on its edit page; `previewInterstitial` in the
+REST API). Visitors see a plain page with the full address (its host in bold) and a **Continue** link, instead of being
+redirected at once. It is script-free and has its own strict CSP. The page points out plain `http` addresses and hosts
+with non-Latin letters (`xn--…`), which can imitate another site.
+
+**Your own content** (migration `0016_preview_page`; `previewPage` in the REST API): a heading (80 characters), a message
+(300), a picture, the button's text (30) and a warning ("sensitive content" or "18 or over"). The heading "You are about to
+leave" and the address always stay, the owner's content sits in a block labelled "From the person who shared this link",
+and a custom button always has the host written next to it, so the page cannot be used to disguise where a link goes.
+
+- The picture is uploaded to the instance (`links.preview_media_id` points at `media`) and moves with the link to another
+  workspace. Only then does the page's CSP allow `img-src 'self'`.
+- The "Unused pictures" job runs daily and deletes pictures older than 24 hours that no live link uses.
+- `src/lib/static-pages.ts` builds the page for visitors and for the editor, which shows it in a sandboxed frame.
 
 - The click is recorded and access is consumed **when the page is shown**; "Continue" is an ordinary link, so there is no
   second request to count.
@@ -28,7 +39,8 @@ script-free and has its own strict CSP.
   header would be overridden by the app-wide one in `proxy.ts`).
 - It cannot be combined with [retargeting pixels](retargeting-pixels.md) (both are interstitials). The form and the service
   refuse the combination.
-- Password-protected links skip it: once the password is accepted the visitor is sent straight on.
+- On password-protected links it comes after the password: the visitor unlocks the link, then sees the destination and any
+  warning before continuing.
 - Bots still get the Open Graph preview, never the destination of a protected link.
 
 ## Branding for the 404 and gone pages

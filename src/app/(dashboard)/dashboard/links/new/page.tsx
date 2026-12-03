@@ -20,6 +20,7 @@ export default async function NewLinkPage() {
       <LinkForm
         siteUrl={env.SITE_URL}
         pixelsEnabled={settings.pixelsEnabled}
+        branding={settings.branding}
         tagSuggestions={tagSuggestions}
         folders={folders}
       />

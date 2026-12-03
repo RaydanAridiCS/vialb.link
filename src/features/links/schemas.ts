@@ -13,6 +13,7 @@ import {
 import { DEFAULT_QR_ECC, isScannable, QR_ECC_LEVELS, QR_FRAME_TEXT_MAX, QR_FRAMES } from "@/lib/qr-options";
 import { PALETTE_KEYS } from "@/lib/palettes";
 import { GOOGLE_TAG_PATTERN, hasPixels, META_PIXEL_PATTERN, normalizePixels } from "@/lib/pixels";
+import { PREVIEW_PAGE_LIMITS, PREVIEW_WARNINGS } from "@/lib/preview-page";
 import { COUNTRY_PATTERN, normalizeCountries, ROUTING_PLATFORMS, routingIssue } from "@/lib/routing";
 import { CARD_HEADLINE_MAX, CARD_SUBLINE_MAX, CARD_TEMPLATES } from "@/lib/social-card";
 import { isValidTag, normalizeTag } from "@/lib/tags";
@@ -149,6 +150,24 @@ export const cardDesignSchema = z.object({
   showHost: z.boolean(),
 });
 
+/** The owner's own content on the preview page. The service trims it and checks that the picture is theirs. */
+export const previewPageContentSchema = z.object({
+  heading: z
+    .string()
+    .max(PREVIEW_PAGE_LIMITS.heading * 2)
+    .nullish(),
+  message: z
+    .string()
+    .max(PREVIEW_PAGE_LIMITS.message * 2)
+    .nullish(),
+  buttonText: z
+    .string()
+    .max(PREVIEW_PAGE_LIMITS.buttonText * 2)
+    .nullish(),
+  warning: z.enum(PREVIEW_WARNINGS).optional(),
+  imageId: z.uuid().nullish(),
+});
+
 /** Retargeting pixel IDs as typed in the form: empty means "none", anything else must look like a real ID. */
 export const pixelsSchema = z.object({
   meta: z
@@ -233,6 +252,8 @@ export const createLinkSchema = z
     customCode: customCodeSchema.optional().or(z.literal("")),
     expiration: z.enum(EXPIRATION_PRESETS),
     password: passwordSchema.optional().or(z.literal("")),
+    previewInterstitial: z.boolean().optional(),
+    previewPage: previewPageContentSchema.nullish(),
     captchaToken: z.string().max(4096).optional(),
   })
   .superRefine((value, ctx) => {
@@ -292,6 +313,7 @@ export const moveToWorkspaceSchema = z.object({
 });
 
 export const previewPageSchema = z.object({ id: z.uuid(), enabled: z.boolean() });
+export const savePreviewPageSchema = z.object({ id: z.uuid(), page: previewPageContentSchema });
 
 export const conversionsSchema = z.object({ id: z.uuid(), enabled: z.boolean() });
 

@@ -111,17 +111,17 @@ const SCRIPT = `(function () {
 })();`;
 
 const STYLE = `
-  :root { color-scheme: light dark; --bg: #f6f7f9; --card: #ffffff; --text: #16181d; --muted: #5c6370; --line: #dfe2e8; --accent: #1d4ed8; --accent-text: #ffffff; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #101215; --card: #181b20; --text: #eceef2; --muted: #a2a8b3; --line: #2b3038; --accent: #5b8def; --accent-text: #0b1020; } }
+  :root { color-scheme: light dark; --bg: #faf8f5; --text: #1a1814; --muted: #6b645a; --line: #8a8377; --accent: #0f7a55; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #151311; --text: #f2ede6; --muted: #a39c91; --line: #7d766b; --accent: #3dbf8a; } }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
-  h1 { margin: 0 0 8px; font-size: 1.25rem; }
-  p { margin: 0 0 16px; color: var(--muted); overflow-wrap: anywhere; }
-  .dest { color: var(--text); font-weight: 600; }
-  .actions { display: grid; gap: 8px; }
-  button, .link { font: inherit; border-radius: 8px; padding: 10px 14px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; text-align: center; text-decoration: none; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { width: 100%; max-width: 34rem; padding: 2.5rem 1.5rem; overflow-wrap: anywhere; }
+  h1 { margin: 0 0 1rem; font-size: 2rem; line-height: 1.12; letter-spacing: -.03em; }
+  p { margin: 0 0 1.5rem; color: var(--muted); }
+  .dest { color: var(--text); font-weight: 700; }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+  button, .link { display: inline-block; font: inherit; font-weight: 500; border-radius: .375rem; padding: .7rem 1.1rem; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; text-decoration: none; }
+  button:focus-visible, .link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   [hidden] { display: none !important; }
 `;
 
@@ -175,7 +175,7 @@ export function renderPixelPage(input: PixelPageInput): string | null {
         <h1>Before you continue</h1>
         <p>This link is set up with advertising tags (${tags}). If you accept, they run for a moment and may set cookies. You are going to <span class="dest">${host}</span>.</p>
         <div class="actions">
-          <button id="accept" class="primary" type="button">Accept and continue</button>
+          <button id="accept" type="button">Accept and continue</button>
           <button id="decline" type="button">Continue without tracking</button>
         </div>
       </div>

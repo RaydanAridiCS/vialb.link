@@ -56,6 +56,8 @@ export class InMemoryLinkRepository implements ILinkRepository {
       statsToken: input.statsToken ?? null,
       conversionsEnabled: input.conversionsEnabled ?? false,
       previewInterstitial: input.previewInterstitial ?? false,
+      previewPage: input.previewPage ?? null,
+      previewMediaId: input.previewMediaId ?? null,
       createdAt: at,
       updatedAt: at,
     };

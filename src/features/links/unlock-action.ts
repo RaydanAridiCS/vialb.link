@@ -22,10 +22,10 @@ export const unlockLinkAction = publicActionClient
   .action(async ({ parsedInput, ctx }) => {
     const { redirect: redirects, analytics } = getContainer();
     const searchParams = new URLSearchParams(parsedInput.query ?? "");
-    let destination: string;
+    let unlocked: Awaited<ReturnType<typeof redirects.unlock>>;
     try {
       const requestHeaders = new Headers(await headers());
-      const result = await redirects.unlock({
+      unlocked = await redirects.unlock({
         code: parsedInput.code,
         password: parsedInput.password,
         ip: ctx.ip,
@@ -33,8 +33,7 @@ export const unlockLinkAction = publicActionClient
         userAgent: requestHeaders.get("user-agent"),
         headers: requestHeaders,
       });
-      destination = result.destination;
-      const { linkId, routedBy, clickRef } = result;
+      const { linkId, routedBy, clickRef } = unlocked;
       after(() =>
         analytics.recordClick({
           linkId,
@@ -51,5 +50,7 @@ export const unlockLinkAction = publicActionClient
       }
       throw error;
     }
-    redirect(destination);
+    // The password was right, but the owner asked for the destination (and any warning) to be shown first.
+    if (unlocked.preview) return { destination: unlocked.destination, page: unlocked.preview.page };
+    redirect(unlocked.destination);
   });

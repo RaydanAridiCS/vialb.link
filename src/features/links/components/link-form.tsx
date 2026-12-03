@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CornerDownRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,9 +19,11 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import type { InstanceBranding } from "@/lib/branding";
 import {
   ACCESS_LIMIT_PRESET_LABELS,
   ACCESS_LIMIT_PRESETS,
@@ -40,6 +43,7 @@ import type { LinkDto } from "@/server/services/dto";
 import { createLinkAction, updateLinkAction } from "../actions";
 import { createLinkSchema, updateLinkSchema } from "../schemas";
 import { PixelsSection } from "./pixels-section";
+import { EMPTY_PREVIEW_PAGE, PreviewPageFields, previewInputFrom } from "./preview-page-fields";
 import { QrControls } from "./qr-controls";
 import { QrPreview } from "./qr-preview";
 import { RoutingRules } from "./routing-rules";
@@ -159,6 +163,7 @@ export function LinkForm({
   pixelsEnabled = false,
   tagSuggestions,
   folders = [],
+  branding = {},
 }: {
   link?: LinkDto;
   siteUrl: string;
@@ -168,6 +173,8 @@ export function LinkForm({
   tagSuggestions?: string[];
   /** The workspace's folders. */
   folders?: { id: string; name: string }[];
+  /** The instance's look, for the preview of the preview page. */
+  branding?: InstanceBranding;
 }) {
   const router = useRouter();
   const mode = link ? "edit" : "create";
@@ -205,6 +212,10 @@ export function LinkForm({
       "title",
     ],
   });
+
+  // Only when creating: existing links have their own card, with a switch that saves at once.
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewDraft, setPreviewDraft] = useState(EMPTY_PREVIEW_PAGE);
 
   const onError = ({ error }: { error: { serverError?: string } }) => {
     toast.error(error.serverError ?? "Please check the form for errors");
@@ -262,6 +273,8 @@ export function LinkForm({
         customCode: values.customCode,
         expiration: values.expiration === "keep" ? "never" : values.expiration,
         password: values.password,
+        previewInterstitial: showPreview,
+        previewPage: showPreview ? previewInputFrom(previewDraft) : null,
       });
     } else {
       update.execute({
@@ -606,6 +619,33 @@ export function LinkForm({
               );
             }}
           />
+
+          {mode === "create" ? (
+            <Card data-testid="create-preview-page">
+              <CardHeader>
+                <CardTitle className="font-display text-xl">Preview page</CardTitle>
+                <CardDescription>
+                  Show visitors where the link goes, with a Continue button, instead of redirecting at once.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="flex items-center justify-between gap-4">
+                  <Label htmlFor="create-preview-switch">Show a preview before redirecting</Label>
+                  <Switch id="create-preview-switch" checked={showPreview} onCheckedChange={setShowPreview} />
+                </div>
+                {showPreview ? (
+                  <PreviewPageFields
+                    value={previewDraft}
+                    onChange={setPreviewDraft}
+                    destination={destinationUrl}
+                    code={customCode || "your-code"}
+                    branding={branding}
+                    disabled={pending}
+                  />
+                ) : null}
+              </CardContent>
+            </Card>
+          ) : null}
 
           <PixelsSection form={form} enabled={pixelsEnabled} />
 

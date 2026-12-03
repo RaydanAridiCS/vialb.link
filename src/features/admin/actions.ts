@@ -76,7 +76,9 @@ export const previewRetentionAction = adminActionClient
 export const runJobNowAction = adminActionClient
   .metadata({ name: "run-job-now" })
   .inputSchema(
-    z.object({ name: z.enum(["retention", "link-health", "weekly-report", "broken-links-digest"]) }),
+    z.object({
+      name: z.enum(["retention", "link-health", "weekly-report", "broken-links-digest", "media-cleanup"]),
+    }),
   )
   .action(async ({ parsedInput }) => {
     const started = await getContainer().jobRunner.runNow(parsedInput.name);

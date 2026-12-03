@@ -162,6 +162,7 @@ function buildContainer() {
     health: repos.linkHealth,
     folders: repos.folders,
     workspaces: repos.workspaces,
+    media: repos.media,
   });
 
   const workspaces = new WorkspaceService({
@@ -179,6 +180,7 @@ function buildContainer() {
     users: repos.users,
     images: new SharpImageProcessor(),
     abuse,
+    clock,
     personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
   });
 
@@ -249,6 +251,7 @@ function buildContainer() {
     },
     // Always on: pruning old daily salts is part of the privacy design; click deletion needs a retention period.
     { name: "retention", intervalMs: 24 * 3_600_000, run: () => retention.run() },
+    { name: "media-cleanup", intervalMs: 24 * 3_600_000, run: () => media.cleanUp() },
   ];
   const jobRunner = new JobRunner({ clock, repo: repos.jobs, jobs: jobList, logger });
 

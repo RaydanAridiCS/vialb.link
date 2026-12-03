@@ -133,6 +133,7 @@ describe("RedirectService.unlock", () => {
       searchParams: new URLSearchParams("x=1"),
     });
     expect(result).toEqual({
+      preview: null,
       linkId: link.id,
       destination: "https://s.example/?x=1",
       routedBy: null,

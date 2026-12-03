@@ -9,6 +9,7 @@ import type { MediaPurpose } from "@/lib/media";
 import type { PaletteKey } from "@/lib/palettes";
 import type { WorkspaceRole } from "@/lib/permissions";
 import type { LinkPixels } from "@/lib/pixels";
+import type { PreviewPageText } from "@/lib/preview-page";
 import type { CardDesign } from "@/lib/social-card";
 import type { RoutingRule } from "@/lib/routing";
 import type { QrEcc, QrFrame } from "@/lib/qr-options";
@@ -70,6 +71,10 @@ export interface Link {
   conversionsEnabled: boolean;
   /** Visitors see the destination and a Continue button before being sent there. */
   previewInterstitial: boolean;
+  /** The owner's own words and warning on that page. */
+  previewPage: PreviewPageText | null;
+  /** The owner's picture on that page (`media.id`). */
+  previewMediaId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -105,6 +110,8 @@ export type NewLink = Pick<Link, "code" | "destinationUrl"> &
       | "statsToken"
       | "conversionsEnabled"
       | "previewInterstitial"
+      | "previewPage"
+      | "previewMediaId"
       | "createdAt"
     >
   >;
@@ -137,6 +144,8 @@ export type LinkPatch = Partial<
     | "statsToken"
     | "conversionsEnabled"
     | "previewInterstitial"
+    | "previewPage"
+    | "previewMediaId"
   >
 >;
 
