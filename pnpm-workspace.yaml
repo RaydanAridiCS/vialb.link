@@ -4,3 +4,7 @@ allowBuilds:
   protobufjs: false
   ssh2: false
   unrs-resolver: true
+# Patched versions of packages we only get indirectly. Remove once their parents ask for them.
+overrides:
+  cross-spawn@7: ^7.1.0
+  fast-uri@3: ^3.1.9
