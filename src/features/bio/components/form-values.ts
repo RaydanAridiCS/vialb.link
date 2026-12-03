@@ -24,7 +24,7 @@ export interface BioFormValues {
 }
 
 /** Saved socials are stored as URLs; show addresses and numbers without their prefix. */
-function socialValue(social: SocialLink): string {
+export function socialValue(social: SocialLink): string {
   return social.url.replace(/^(mailto|tel):/, "");
 }
 

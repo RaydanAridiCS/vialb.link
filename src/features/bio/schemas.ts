@@ -150,3 +150,26 @@ export const bioSignUpSchema = z.object({
 });
 
 export const removeBioSubscriberSchema = z.object({ id: z.uuid() });
+
+/** How many items one request adds, so each stays short and the dialog can show how far it is. */
+export const IMPORT_BATCH = 10;
+
+const importLabel = z.string().trim().min(1).max(LIMITS.bioButtonLabelMax);
+
+export const readLinktreeSchema = z.object({ address: z.string().trim().max(200) });
+
+export const addImportedBlocksSchema = z.object({
+  items: z
+    .array(
+      z.discriminatedUnion("kind", [
+        z.object({ kind: z.literal("heading"), label: importLabel }),
+        z.object({
+          kind: z.enum(["link", "embed"]),
+          label: importLabel,
+          url: z.string().max(LIMITS.urlMaxLength),
+        }),
+      ]),
+    )
+    .min(1)
+    .max(IMPORT_BATCH),
+});

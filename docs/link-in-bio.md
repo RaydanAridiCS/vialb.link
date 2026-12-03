@@ -119,6 +119,25 @@ Visitors only see link blocks whose link is **working**: a button whose link was
 used up its visit limit disappears from the public page (the editor marks it). A password-protected
 link stays; the visitor meets the password page.
 
+## Moving from Linktree
+
+**Content > Import from Linktree** brings links over in two ways. Nothing is added before the owner has seen the list and
+chosen.
+
+- **Your Linktree**: enter the name or the address. The server reads `https://linktr.ee/<name>` once, as any visitor would.
+  It offers the links, the titles of groups as headings, videos and music as players, and fills in the name, the text and
+  the social profiles where the page here has none. Pictures, colours, schedules, locks and sign-up forms are not copied.
+- **Or paste a list**: one link per line, such as `My shop, https://example.com/shop`. A title may also be on the line above
+  its address. This needs no request to Linktree and works for any other service.
+
+Adding goes through the same checks and limits as by hand, ten items per request. What is refused is listed with the reason,
+and an address that is already on the page is not chosen again.
+
+Linktree has no public interface for this, so the server reads the data the page carries for its own script
+(`src/lib/page-import.ts`). When Linktree changes it, reading stops with a message and pasting still works. The host is fixed,
+private addresses are refused, redirects are not followed, the answer may take 8 seconds and 3 MB, and each person can read
+20 pages an hour. An instance without outbound access can only use pasting.
+
 ## Email sign-up
 
 Visitors type an address and tick a box: "I agree that Alice keeps my address and may email me." The sentence is fixed, so

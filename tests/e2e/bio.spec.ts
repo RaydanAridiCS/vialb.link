@@ -339,6 +339,31 @@ test.describe("link-in-bio", () => {
     expect(html).toMatch(/<meta name="robots" content="noindex/);
   });
 
+  test("a pasted list becomes working links on the page", async ({ page, browser }) => {
+    const handle = uniqueHandle();
+    await createPage(page, handle);
+    await page.getByRole("button", { name: "Import from Linktree" }).click();
+    const dialog = page.getByTestId("bio-import");
+    await dialog
+      .getByLabel("Or paste a list")
+      .fill(
+        "My shop, https://example.com/shop\nBook a class\nhttps://example.com/class\nBad, https://a:b@example.com/",
+      );
+    await dialog.getByRole("button", { name: "Use this list" }).click();
+    await dialog.getByRole("button", { name: "Add 3 items" }).click();
+    await expect(dialog.getByRole("heading", { name: "1 item was not added" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByTestId("bio-buttons").getByRole("listitem")).toHaveCount(2);
+
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const v = await visitor.newPage();
+    await v.goto(`/@${handle}`);
+    const href = await v.getByRole("link", { name: "Book a class" }).getAttribute("href");
+    const redirect = await visitor.request.get(href ?? "", { maxRedirects: 0 });
+    expect(redirect.headers().location).toBe("https://example.com/class");
+    await visitor.close();
+  });
+
   test("visitors can leave their email address, and only the owner gets the list", async ({
     page,
     browser,

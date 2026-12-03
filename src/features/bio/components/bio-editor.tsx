@@ -20,6 +20,8 @@ import { actionMessage } from "@/lib/action-error";
 import { normalizeHandle, normalizeSocialUrl, type SocialLink } from "@/lib/bio";
 import { blockName, toPublicBlock } from "@/lib/bio-blocks";
 import { bioStyleSchema } from "@/lib/bio-style";
+import { LIMITS } from "@/lib/constants";
+import type { ImportedPage } from "@/lib/page-import";
 import type { BioBlockDto, BioEditorDto, BioPageDto, BioProfileDto } from "@/server/services/bio.service";
 import { deleteBioPageAction, saveBioProfileAction, setBioPublishedAction } from "../actions";
 import { saveBioProfileSchema } from "../schemas";
@@ -31,12 +33,14 @@ import {
   BIO_TAB_LABELS,
   BIO_TABS,
   SERVER_TABS,
+  socialValue,
   tabOf,
   valuesFrom,
   type BioFormValues,
   type BioTab,
 } from "./form-values";
 import { PageQrDialog } from "./page-qr-dialog";
+import { ImportDialog } from "./import-dialog";
 import { ProfileCard, SocialsCard } from "./profile-fields";
 import { DeletePageCard, SettingsFields } from "./settings-fields";
 
@@ -168,6 +172,26 @@ function PageEditor({
         if (field) showTab(tabOf(field));
       },
     )(event);
+
+  /** What came along from another page goes only where there is nothing yet, and is not saved by itself. */
+  function fillIn(page: ImportedPage) {
+    const now = form.getValues();
+    const change = { shouldDirty: true, shouldValidate: true };
+    if (page.displayName && !now.displayName.trim()) form.setValue("displayName", page.displayName, change);
+    if (page.bio && !now.bio.trim()) form.setValue("bio", page.bio, change);
+    const rows = now.socials.filter((row) => row.value.trim());
+    const fresh = page.socials.filter(({ platform }) => !rows.some((row) => row.platform === platform));
+    if (fresh.length > 0) {
+      form.setValue(
+        "socials",
+        [...rows, ...fresh.map((s) => ({ platform: s.platform, value: socialValue(s) }))].slice(
+          0,
+          LIMITS.bioSocialsMax,
+        ),
+        change,
+      );
+    }
+  }
 
   // The preview follows the form as you type; the blocks come from the saved state.
   const preview = useMemo<BioPageDto>(() => {
@@ -304,7 +328,13 @@ function PageEditor({
             </TabsList>
             {/* All of them stay in the page, so half-written content survives a look at another tab. */}
             <TabsContent value="content" forceMount className="space-y-6 data-[state=inactive]:hidden">
-              <BlocksCard blocks={blocks} onChange={onBlocks} />
+              <BlocksCard blocks={blocks} onChange={onBlocks}>
+                <ImportDialog
+                  blocks={blocks}
+                  onAdded={(added) => onBlocks((current) => [...current, ...added])}
+                  onFill={fillIn}
+                />
+              </BlocksCard>
               {section(
                 <>
                   <ProfileCard form={form} />

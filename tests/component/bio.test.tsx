@@ -3,10 +3,12 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  bioSignUpAction,
   addBioBlockAction,
+  addImportedBlocksAction,
+  bioSignUpAction,
   checkBioHandleAction,
   deleteBioPageAction,
+  readLinktreeAction,
   removeBioBlockAction,
   reorderBioBlocksAction,
   saveBioProfileAction,
@@ -29,7 +31,9 @@ vi.mock("@/features/bio/actions", () => ({
   reorderBioBlocksAction: vi.fn(),
   saveBioProfileAction: vi.fn(),
   setBioPublishedAction: vi.fn(),
+  addImportedBlocksAction: vi.fn(),
   bioSignUpAction: vi.fn(),
+  readLinktreeAction: vi.fn(),
   removeBioSubscriberAction: vi.fn(),
   updateBioBlockAction: vi.fn(),
 }));
@@ -57,6 +61,8 @@ const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 const save = mocked(saveBioProfileAction);
 const publish = mocked(setBioPublishedAction);
 const signUp = mocked(bioSignUpAction);
+const readLinktree = mocked(readLinktreeAction);
+const addImported = mocked(addImportedBlocksAction);
 const check = mocked(checkBioHandleAction);
 const add = mocked(addBioBlockAction);
 const update = mocked(updateBioBlockAction);
@@ -152,7 +158,20 @@ const page: BioPageDto = {
 };
 
 beforeEach(() => {
-  for (const fn of [save, publish, signUp, check, add, update, remove, reorder, deletePage]) fn.mockReset();
+  for (const fn of [
+    save,
+    publish,
+    signUp,
+    readLinktree,
+    addImported,
+    check,
+    add,
+    update,
+    remove,
+    reorder,
+    deletePage,
+  ])
+    fn.mockReset();
 });
 
 describe("BioPageView", () => {
@@ -343,6 +362,103 @@ describe("the email sign-up on a page", () => {
     expect(screen.getByText("Join")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("bringing links over", () => {
+  const empty: BioEditorDto = {
+    profile: { ...profile, displayName: "Alice", bio: null, socials: [] },
+    blocks: [],
+  };
+  const added = (items: { label: string }[]) => items.map((item) => block(item.label, item.label));
+
+  it("shows what Linktree has, adds what was chosen and fills in only what is empty", async () => {
+    readLinktree.mockResolvedValue({
+      data: {
+        page: {
+          displayName: "Someone else",
+          bio: "From Linktree",
+          items: [
+            { kind: "heading", label: "Shop" },
+            { kind: "link", label: "First", url: "https://e.example/1" },
+            { kind: "link", label: "Second", url: "https://e.example/2" },
+          ],
+          socials: [{ platform: "github", url: "https://github.com/alice" }],
+          skipped: 1,
+        },
+      },
+    });
+    addImported.mockImplementation(async ({ items }) => ({ data: { added: added(items), refused: [] } }));
+    const user = renderEditor(empty);
+    await user.click(screen.getByRole("button", { name: "Import from Linktree" }));
+    await user.type(screen.getByLabelText("Your Linktree"), "linktr.ee/alice");
+    await user.click(screen.getByRole("button", { name: "Find links" }));
+    expect(readLinktree).toHaveBeenCalledWith({ address: "linktr.ee/alice" });
+    expect(await screen.findByText("3 of 3 chosen")).toBeInTheDocument();
+    expect(screen.getByText(/1 entry without a usable address/)).toBeInTheDocument();
+    expect(addImported).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("checkbox", { name: /First/ }));
+    await user.click(screen.getByRole("button", { name: "Add 2 items" }));
+    await waitFor(() => expect(screen.queryByTestId("bio-import")).not.toBeInTheDocument());
+    expect(addImported.mock.calls[0]?.[0].items.map((i: { label: string }) => i.label)).toEqual([
+      "Shop",
+      "Second",
+    ]);
+    expect(within(screen.getByTestId("bio-buttons")).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByLabelText("Name")).toHaveValue("Alice");
+    expect(screen.getByLabelText("Bio")).toHaveValue("From Linktree");
+    expect(screen.getByDisplayValue("https://github.com/alice")).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("adds a pasted list in batches, leaves out what is already there and says what was refused", async () => {
+    addImported.mockImplementation(async ({ items }) => ({
+      data: {
+        added: added(items.slice(1)),
+        refused: [{ index: 0, message: "This destination is blocked" }],
+      },
+    }));
+    const user = renderEditor({ ...empty, blocks: [block("b1", "Known")] });
+    await user.click(screen.getByRole("button", { name: "Import from Linktree" }));
+    const lines = Array.from({ length: 12 }, (_, i) => `Link ${i}, https://e.example/${i}`);
+    await user.click(screen.getByLabelText("Or paste a list"));
+    await user.paste(["Known, https://example.com/b1", ...lines].join("\n"));
+    await user.click(screen.getByRole("button", { name: "Use this list" }));
+    expect(await screen.findByText("12 of 13 chosen")).toBeInTheDocument();
+    expect(screen.getByText(/Already on your page/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add 12 items" }));
+    expect(await screen.findByText("2 items were not added")).toBeInTheDocument();
+    expect(screen.getByText("Link 10")).toBeInTheDocument();
+    expect(addImported.mock.calls.map((call) => call[0].items.length)).toEqual([10, 2]);
+  });
+
+  it("keeps the rest chosen when the connection breaks, so nothing is added twice", async () => {
+    addImported
+      .mockImplementationOnce(async ({ items }) => ({ data: { added: added(items), refused: [] } }))
+      .mockRejectedValueOnce(new Error(""));
+    const user = renderEditor(empty);
+    await user.click(screen.getByRole("button", { name: "Import from Linktree" }));
+    await user.click(screen.getByLabelText("Or paste a list"));
+    await user.paste(Array.from({ length: 12 }, (_, i) => `Link ${i}, https://e.example/${i}`).join("\n"));
+    await user.click(screen.getByRole("button", { name: "Use this list" }));
+    await user.click(await screen.findByRole("button", { name: "Add 12 items" }));
+    expect(await screen.findByText(/10 items added, then it stopped/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add 2 items" })).toBeEnabled();
+  });
+
+  it("explains what went wrong beside the field", async () => {
+    readLinktree.mockResolvedValue({
+      serverError: { message: "There is no Linktree page called “nobody”." },
+    });
+    const user = renderEditor(empty);
+    await user.click(screen.getByRole("button", { name: "Import from Linktree" }));
+    await user.type(screen.getByLabelText("Your Linktree"), "nobody");
+    await user.click(screen.getByRole("button", { name: "Find links" }));
+    expect(await screen.findByText(/There is no Linktree page/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Or paste a list"), "no address here");
+    await user.click(screen.getByRole("button", { name: "Use this list" }));
+    expect(await screen.findByText(/No web address found/)).toBeInTheDocument();
   });
 });
 

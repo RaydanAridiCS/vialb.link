@@ -243,6 +243,8 @@ export const RATE_LIMITS = {
   bioHandle: { limit: 5, windowMs: 24 * 60 * 60 * 1000 },
   /** Bio buttons are links underneath (each one is checked against the blocklist and Safe Browsing). */
   bioButtons: { limit: 150, windowMs: 60 * 60 * 1000 },
+  /** Reading a Linktree page for someone who is moving over. */
+  bioImport: { limit: 20, windowMs: 60 * 60 * 1000 },
   /** Leaving an email address on a bio page: per visitor address, and in total per page. */
   bioSignupIp: { limit: 10, windowMs: 60 * 60 * 1000 },
   bioSignupPage: { limit: 300, windowMs: 60 * 60 * 1000 },

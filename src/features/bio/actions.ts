@@ -6,8 +6,10 @@ import { getContainer } from "@/server/container";
 import { authActionClient, publicActionClient } from "@/server/http/safe-action";
 import {
   addBioBlockSchema,
+  addImportedBlocksSchema,
   bioSignUpSchema,
   checkBioHandleSchema,
+  readLinktreeSchema,
   removeBioBlockSchema,
   removeBioSubscriberSchema,
   reorderBioBlocksSchema,
@@ -104,6 +106,22 @@ export const deleteBioPageAction = authActionClient
     await getContainer().bio.deletePage(ctx.actor);
     revalidateBio();
     return { deleted: true };
+  });
+
+export const readLinktreeAction = authActionClient
+  .metadata({ name: "read-linktree" })
+  .inputSchema(readLinktreeSchema)
+  .action(async ({ parsedInput, ctx }) => ({
+    page: await getContainer().bioImport.readLinktree(ctx.actor, parsedInput.address),
+  }));
+
+export const addImportedBlocksAction = authActionClient
+  .metadata({ name: "add-imported-blocks" })
+  .inputSchema(addImportedBlocksSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const result = await getContainer().bioImport.addItems(ctx.actor, parsedInput.items);
+    revalidateBio();
+    return result;
   });
 
 /** For visitors: leaves an email address on a bio page. The answer is the same for a new and a known address. */

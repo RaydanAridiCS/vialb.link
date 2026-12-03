@@ -12,6 +12,7 @@ import {
   TurnstileVerifier,
 } from "@/server/adapters/external-checks";
 import { ChainGeoResolver, HeaderGeoResolver, MaxMindGeoResolver } from "@/server/adapters/geo";
+import { HttpLinktreeReader } from "@/server/adapters/linktree-reader";
 import { ConsoleMailer, SmtpMailer } from "@/server/adapters/mailers";
 import { SharpImageProcessor } from "@/server/adapters/sharp-image-processor";
 import { HttpUrlProbe } from "@/server/adapters/url-probe";
@@ -43,6 +44,7 @@ import { AdminGateService } from "@/server/services/admin-gate.service";
 import { AnalyticsService } from "@/server/services/analytics.service";
 import { BioService } from "@/server/services/bio.service";
 import { BioAudienceService } from "@/server/services/bio-audience.service";
+import { BioImportService } from "@/server/services/bio-import.service";
 import { BioInsightsService } from "@/server/services/bio-insights.service";
 import { FolderService } from "@/server/services/folder.service";
 import { HealthMonitorService } from "@/server/services/health-monitor.service";
@@ -331,6 +333,11 @@ function buildContainer() {
       subscribers: repos.bioSubscribers,
       abuse,
       clock,
+    }),
+    bioImport: new BioImportService({
+      reader: new HttpLinktreeReader({ userAgent: `${APP_NAME}-Import/1.0 (+${siteUrl})` }),
+      pages: bio,
+      abuse,
     }),
     bioInsights: new BioInsightsService({
       bio: repos.bio,

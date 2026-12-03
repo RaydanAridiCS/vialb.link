@@ -96,9 +96,12 @@ function summary(block: BioBlockDto): string {
 export function BlocksCard({
   blocks,
   onChange,
+  children,
 }: {
   blocks: BioBlockDto[];
   onChange: Dispatch<SetStateAction<BioBlockDto[]>>;
+  /** Shown beside "Add something else". */
+  children?: ReactNode;
 }) {
   const [label, setLabel] = useState("");
   const [url, setUrl] = useState("");
@@ -273,30 +276,33 @@ export function BlocksCard({
             />
           </div>
         ) : (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="sm" disabled={full}>
-                Add something else <ChevronDown className="size-4" aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              // The form that opens takes the focus, not the button that is gone by then.
-              onCloseAutoFocus={(event) => event.preventDefault()}
-            >
-              {BIO_BLOCK_KINDS.filter((kind) => kind !== "link").map((kind) => (
-                <DropdownMenuItem
-                  key={kind}
-                  onSelect={() => {
-                    closeForm();
-                    setNewKind(kind);
-                  }}
-                >
-                  {BIO_BLOCK_LABELS[kind]}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex flex-wrap gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" size="sm" disabled={full}>
+                  Add something else <ChevronDown className="size-4" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                // The form that opens takes the focus, not the button that is gone by then.
+                onCloseAutoFocus={(event) => event.preventDefault()}
+              >
+                {BIO_BLOCK_KINDS.filter((kind) => kind !== "link").map((kind) => (
+                  <DropdownMenuItem
+                    key={kind}
+                    onSelect={() => {
+                      closeForm();
+                      setNewKind(kind);
+                    }}
+                  >
+                    {BIO_BLOCK_LABELS[kind]}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {full ? null : children}
+          </div>
         )}
         {full ? (
           <p className="text-sm text-muted-foreground">
