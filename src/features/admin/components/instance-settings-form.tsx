@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { InstanceSettings, InstanceSettingsOverride } from "@/server/domain/types";
+import { actionMessage } from "@/lib/action-error";
 import { previewRetentionAction, updateInstanceSettingsAction } from "../actions";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
@@ -75,7 +76,7 @@ export function InstanceSettingsForm({
       toast.success("Instance settings saved");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Please check the values"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Please check the values")),
   });
 
   const onOff = (value: boolean) => (value ? "on" : "off");

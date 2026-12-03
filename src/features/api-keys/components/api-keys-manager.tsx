@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RelativeTime } from "@/components/relative-time";
+import { actionMessage } from "@/lib/action-error";
 import { formatDateTime } from "@/lib/format";
 import type { ApiKeyDto } from "@/server/services/dto";
 import { createApiKeyAction, revokeApiKeyAction } from "../actions";
@@ -41,14 +42,14 @@ export function ApiKeysManager({ keys, siteUrl }: { keys: ApiKeyDto[]; siteUrl: 
       router.refresh();
     },
     onError: ({ error }) =>
-      toast.error(error.serverError ?? error.validationErrors?.name?._errors?.[0] ?? "Could not create key"),
+      toast.error(error.serverError?.message ?? error.validationErrors?.name?._errors?.[0] ?? "Could not create key"),
   });
   const revoke = useAction(revokeApiKeyAction, {
     onSuccess: () => {
       toast.success("API key revoked");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not revoke key"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not revoke key")),
   });
 
   return (

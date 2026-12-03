@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { actionMessage, type ActionError } from "@/lib/action-error";
 import { LIMITS } from "@/lib/constants";
 import { createFolderAction, deleteFolderAction, renameFolderAction } from "../actions";
 
@@ -32,8 +33,8 @@ export function FoldersDialog({ folders }: { folders: FolderOption[] }) {
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
 
-  const onError = ({ error }: { error: { serverError?: string } }) =>
-    toast.error(error.serverError ?? "Something went wrong");
+  const onError = ({ error }: { error: { serverError?: ActionError } }) =>
+    toast.error(actionMessage(error, "Something went wrong"));
   const create = useAction(createFolderAction, {
     onSuccess: () => {
       setName("");

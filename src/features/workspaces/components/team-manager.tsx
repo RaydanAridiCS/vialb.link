@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { actionMessage, type ActionError } from "@/lib/action-error";
 import { formatDate } from "@/lib/format";
 import {
   assignableRoles,
@@ -65,10 +66,6 @@ export interface TeamManagerProps {
   currentUserId: string;
 }
 
-function messageOf(error: { serverError?: string }, fallback: string) {
-  return error.serverError ?? fallback;
-}
-
 /** Members, invitations and settings of the team being shown. What a person sees depends on their role. */
 export function TeamManager({ workspace, members, invites, currentUserId }: TeamManagerProps) {
   const router = useRouter();
@@ -78,8 +75,8 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
   };
   const failed =
     (fallback: string) =>
-    ({ error }: { error: { serverError?: string } }) =>
-      toast.error(messageOf(error, fallback));
+    ({ error }: { error: { serverError?: ActionError } }) =>
+      toast.error(actionMessage(error, fallback));
 
   const canInvite = can(workspace.role, "members:manage");
   const canRename = can(workspace.role, "workspace:update");
@@ -133,7 +130,7 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
     onError: ({ error }) => {
       setSent(null);
       setInviteError(
-        error.validationErrors?.email?._errors?.[0] ?? messageOf(error, "Could not send the invitation"),
+        error.validationErrors?.email?._errors?.[0] ?? actionMessage(error, "Could not send the invitation"),
       );
     },
   });

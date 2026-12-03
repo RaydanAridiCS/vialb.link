@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RelativeTime } from "@/components/relative-time";
+import { actionMessage } from "@/lib/action-error";
 import { describeHealthReason } from "@/lib/link-health";
 import type { LinkDto } from "@/server/services/dto";
 import { dismissLinkHealthAction, recheckLinkHealthAction } from "../actions";
@@ -26,14 +27,14 @@ export function LinkHealthCard({ link }: { link: LinkDto }) {
       else toast.success("The destination is reachable");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not check this link"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not check this link")),
   });
   const dismiss = useAction(dismissLinkHealthAction, {
     onSuccess: () => {
       toast.success("Warning dismissed");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not dismiss"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not dismiss")),
   });
 
   return (

@@ -181,7 +181,7 @@ describe("ImportFlow: review", () => {
   });
 
   it("still lets the user import when the code check fails, and says so", async () => {
-    checkAction.mockResolvedValue({ serverError: "boom" });
+    checkAction.mockResolvedValue({ serverError: { message: "boom" } });
     const { upload } = setup();
     await upload(csv("url,custom_code", "https://a.example/1,my-code"));
 
@@ -342,7 +342,7 @@ describe("ImportFlow: importing", () => {
       .mockImplementationOnce(async ({ rows }: { rows: Row[] }) => ({
         data: { results: rows.map((r) => ({ row: r.row, status: "created", code: "x" })) },
       }))
-      .mockResolvedValueOnce({ serverError: "Too many requests, try again in 12 minutes" });
+      .mockResolvedValueOnce({ serverError: { message: "Too many requests, try again in 12 minutes" } });
     const { user, upload } = setup();
     const count = LIMITS.importBatchSize + 3;
     await upload(csv("url", ...Array.from({ length: count }, (_, i) => `https://a.example/${i}`)));

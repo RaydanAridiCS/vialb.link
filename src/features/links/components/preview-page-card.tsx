@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { actionMessage } from "@/lib/action-error";
 import type { InstanceBranding } from "@/lib/branding";
 import type { LinkDto } from "@/server/services/dto";
 import { savePreviewPageAction, setPreviewPageAction } from "../actions";
@@ -31,14 +32,14 @@ export function PreviewPageCard({
       toast.success(data.enabled ? "Preview page is on" : "Preview page is off");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not change the preview page"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not change the preview page")),
   });
   const save = useAction(savePreviewPageAction, {
     onSuccess: () => {
       toast.success("Preview page saved");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not save the preview page"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not save the preview page")),
   });
   const hasPixels = pixelsEnabled && link.pixels !== null;
   return (

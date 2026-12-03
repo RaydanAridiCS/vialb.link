@@ -2,6 +2,9 @@ import { can, type Permission } from "@/lib/permissions";
 import type { Actor, Link } from "@/server/domain/types";
 import { ForbiddenError, UnauthorizedError } from "@/server/errors";
 
+const ROLE_TOO_LOW =
+  "Your role in this workspace doesn't allow that. Ask one of its owners or admins to change your role.";
+
 export type UserActor = Extract<Actor, { kind: "user" }>;
 
 export function requireUser(actor: Actor): UserActor {
@@ -33,7 +36,7 @@ export function assertCanManageLink(actor: Actor, link: Link, permission: Permis
     if (link.userId !== null && link.userId === user.userId) return;
   } else if (link.workspaceId !== null && link.workspaceId === user.workspace.id) {
     if (can(user.workspace.role, permission)) return;
-    throw new ForbiddenError("Your role in this workspace doesn't allow that");
+    throw new ForbiddenError(ROLE_TOO_LOW);
   }
   throw new ForbiddenError("You do not have access to this link");
 }
@@ -42,7 +45,7 @@ export function assertCanManageLink(actor: Actor, link: Link, permission: Permis
 export function requireLinkWriter(actor: Actor): UserActor {
   const user = requireUser(actor);
   if (user.role !== "admin" && !can(user.workspace.role, "link:write")) {
-    throw new ForbiddenError("Your role in this workspace doesn't allow that");
+    throw new ForbiddenError(ROLE_TOO_LOW);
   }
   return user;
 }

@@ -57,6 +57,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState } from "@/components/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { actionMessage } from "@/lib/action-error";
 import { csvField } from "@/lib/csv";
 import { downloadText } from "@/lib/download";
 import { RelativeTime } from "@/components/relative-time";
@@ -185,7 +186,7 @@ function LinksList({
       table.resetRowSelection();
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not delete"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not delete")),
   });
   const toggle = useAction(setLinksEnabledAction, {
     onSuccess: ({ input }) => {
@@ -193,7 +194,7 @@ function LinksList({
       table.resetRowSelection();
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not update"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not update")),
   });
 
   const move = useAction(moveToFolderAction, {
@@ -202,7 +203,7 @@ function LinksList({
       table.resetRowSelection();
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not move the links"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not move the links")),
   });
   const moveWorkspace = useAction(moveToWorkspaceAction, {
     onSuccess: ({ data }) => {
@@ -210,7 +211,7 @@ function LinksList({
       table.resetRowSelection();
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not move the links"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not move the links")),
   });
   const recheck = useAction(recheckLinkHealthAction, {
     onSuccess: ({ data }) => {
@@ -220,14 +221,14 @@ function LinksList({
       else toast.success("The destination is reachable");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not check this link"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not check this link")),
   });
   const dismiss = useAction(dismissLinkHealthAction, {
     onSuccess: () => {
       toast.success("Warning dismissed");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not dismiss"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not dismiss")),
   });
 
   const columns = useMemo(

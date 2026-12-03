@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { LinkDto } from "@/server/services/dto";
+import { actionMessage } from "@/lib/action-error";
 import { setPublicStatsAction } from "../actions";
 
 /** Opt-in public stats page for one link: turn it on or off, copy the address, or replace it. */
@@ -17,7 +18,7 @@ export function PublicStatsCard({ link }: { link: LinkDto }) {
   const router = useRouter();
   const run = useAction(setPublicStatsAction, {
     onSuccess: () => router.refresh(),
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not change the stats page"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not change the stats page")),
   });
   const on = link.statsUrl !== null;
 

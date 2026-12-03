@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { actionMessage, type ActionError } from "@/lib/action-error";
 import { formatDate } from "@/lib/format";
 import { banUserAction, setUserRoleAction, unbanUserAction } from "../actions";
 
@@ -50,8 +51,8 @@ export function UsersTable({
       toast.success("User updated");
       router.refresh();
     },
-    onError: ({ error }: { error: { serverError?: string } }) =>
-      toast.error(error.serverError ?? "Action failed"),
+    onError: ({ error }: { error: { serverError?: ActionError } }) =>
+      toast.error(actionMessage(error, "Action failed")),
   };
   const ban = useAction(banUserAction, callbacks);
   const unban = useAction(unbanUserAction, callbacks);

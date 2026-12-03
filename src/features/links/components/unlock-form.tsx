@@ -12,7 +12,7 @@ import { LeavePage } from "./leave-page";
 export function UnlockForm({ code, query }: { code: string; query: string }) {
   const [password, setPassword] = useState("");
   const { execute, result, isPending } = useAction(unlockLinkAction);
-  const error = result.serverError ?? result.validationErrors?.password?._errors?.[0];
+  const error = result.serverError?.message ?? result.validationErrors?.password?._errors?.[0];
 
   if (result.data) return <LeavePage destination={result.data.destination} page={result.data.page} />;
 

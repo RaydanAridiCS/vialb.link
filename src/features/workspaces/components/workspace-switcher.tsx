@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { actionMessage } from "@/lib/action-error";
 import { WORKSPACE_ROLE_LABELS, type WorkspaceRole } from "@/lib/permissions";
 import { switchWorkspaceAction } from "../actions";
 
@@ -39,7 +40,7 @@ export function WorkspaceSwitcher({
       router.push("/dashboard");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not switch workspace"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not switch workspace")),
   });
 
   const label = current.isPersonal ? "Personal" : current.name;

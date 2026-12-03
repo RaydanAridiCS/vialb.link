@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import { waitText, type ActionError } from "@/lib/action-error";
 import { logger } from "@/lib/logger";
 import { isDomainError, RateLimitedError, type DomainErrorCode } from "@/server/errors";
 
@@ -69,9 +70,18 @@ export function errorResponse(error: unknown, extraHeaders: Record<string, strin
   });
 }
 
-/** User-facing message for server actions (unexpected errors stay generic). */
-export function actionErrorMessage(error: unknown): string {
-  if (isDomainError(error)) return error.message;
+/** What server actions tell the browser (unexpected errors stay generic). */
+export function actionError(error: unknown): ActionError {
+  if (error instanceof RateLimitedError) {
+    return {
+      message: `${error.message.replace(/[,.]? (please )?try again later\.?$/i, "")}. Try again ${waitText(error.retryAfterSeconds)}.`,
+      retryAfterSeconds: error.retryAfterSeconds,
+    };
+  }
+  if (isDomainError(error)) {
+    const field = error.details?.field;
+    return { message: error.message, ...(typeof field === "string" ? { field } : {}) };
+  }
   logger.error({ err: error }, "Server action failed");
-  return "Something went wrong. Please try again.";
+  return { message: "Something went wrong on our side. Please try again." };
 }

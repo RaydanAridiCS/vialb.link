@@ -6,6 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { actionMessage } from "@/lib/action-error";
 import { LIMITS } from "@/lib/constants";
 import { downloadText } from "@/lib/download";
 import { formatNumber } from "@/lib/format";
@@ -268,8 +269,7 @@ export function ImportFlow({
       })),
     });
     if (response?.data) return response.data.results;
-    if (response?.serverError) return response.serverError;
-    return "the request was rejected";
+    return actionMessage(response, "the request was rejected");
   }
 
   if (stage === "pick") {

@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { actionMessage, type ActionError } from "@/lib/action-error";
 import type { InstanceBranding } from "@/lib/branding";
 import {
   ACCESS_LIMIT_PRESET_LABELS,
@@ -217,15 +218,11 @@ export function LinkForm({
   const [showPreview, setShowPreview] = useState(false);
   const [previewDraft, setPreviewDraft] = useState(EMPTY_PREVIEW_PAGE);
 
-  const onError = ({ error }: { error: { serverError?: string } }) => {
-    toast.error(error.serverError ?? "Please check the form for errors");
-    if (error.serverError && /^Rule \d+:/.test(error.serverError))
-      form.setError("routingRules", { message: error.serverError });
-    else if (error.serverError && /pixel/i.test(error.serverError))
-      form.setError("pixels", { message: error.serverError });
-    else if (error.serverError?.toLowerCase().includes("code"))
-      form.setError("customCode", { message: error.serverError });
-    else if (error.serverError) form.setError("destinationUrl", { message: error.serverError });
+  const onError = ({ error }: { error: { serverError?: ActionError } }) => {
+    toast.error(actionMessage(error, "Please check the form for errors"));
+    const { field, message } = error.serverError ?? {};
+    if (field && message && field in form.getValues())
+      form.setError(field as keyof LinkFormValues, { message }, { shouldFocus: true });
   };
   const create = useAction(createLinkAction, {
     onSuccess: ({ data }) => {

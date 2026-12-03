@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { actionMessage } from "@/lib/action-error";
 import { CLAIM_TOKENS_STORAGE_KEY } from "@/lib/constants";
 import { quickCreateLinkAction } from "../actions";
 import { destinationUrlSchema } from "../schemas";
@@ -53,8 +54,8 @@ export function QuickShorten({
       setShowQr(false);
     },
     onError: ({ error: e }) => {
-      setError(e.serverError ?? "Please enter a valid http(s) URL");
-      toast.error(e.serverError ?? "Could not shorten this URL");
+      setError(actionMessage(e, "Please enter a valid http(s) URL"));
+      toast.error(actionMessage(e, "Could not shorten this URL"));
     },
     onSettled: () => {
       if (needsCaptcha) setCaptchaReset((n) => n + 1);

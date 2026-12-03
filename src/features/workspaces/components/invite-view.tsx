@@ -7,6 +7,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { actionMessage } from "@/lib/action-error";
 import { PENDING_INVITE_EVENT, PENDING_INVITE_STORAGE_KEY } from "@/lib/constants";
 import { WORKSPACE_ROLE_DESCRIPTIONS, WORKSPACE_ROLE_LABELS, type WorkspaceRole } from "@/lib/permissions";
 import { acceptInviteAction } from "../actions";
@@ -34,7 +35,7 @@ export function AcceptInvite({
       router.push("/dashboard");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not accept the invitation"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not accept the invitation")),
   });
 
   return (

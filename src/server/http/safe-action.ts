@@ -5,7 +5,7 @@ import { getSession, actorFromSession } from "@/server/auth/session";
 import type { Actor } from "@/server/domain/types";
 import { getContainer } from "@/server/container";
 import { ForbiddenError, UnauthorizedError } from "@/server/errors";
-import { actionErrorMessage } from "./error-mapper";
+import { actionError } from "./error-mapper";
 import { getRequestIp } from "./request-context";
 
 /**
@@ -14,7 +14,7 @@ import { getRequestIp } from "./request-context";
  * same-origin requests (CSRF protection).
  */
 export const actionClient = createSafeActionClient({
-  handleServerError: (error) => actionErrorMessage(error),
+  handleServerError: (error) => actionError(error),
   defineMetadataSchema: () => z.object({ name: z.string() }),
 });
 

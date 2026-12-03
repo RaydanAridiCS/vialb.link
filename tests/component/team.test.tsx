@@ -1,3 +1,4 @@
+import type { ActionError } from "@/lib/action-error";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,10 +35,10 @@ vi.mock("@/features/workspaces/actions", () => ({
 // Runs the "action" and then the success or error callback, like the real hook does after the server replies.
 vi.mock("next-safe-action/hooks", () => ({
   useAction: (
-    fn: (input: unknown) => Promise<{ data?: unknown; serverError?: string }>,
+    fn: (input: unknown) => Promise<{ data?: unknown; serverError?: ActionError }>,
     options?: {
       onSuccess?: (arg: { data: unknown; input: unknown }) => void;
-      onError?: (arg: { error: { serverError?: string } }) => void;
+      onError?: (arg: { error: { serverError?: ActionError } }) => void;
     },
   ) => ({
     execute: (input: unknown) => {
@@ -185,7 +186,7 @@ describe("TeamManager as an owner", () => {
   });
 
   it("shows the reason an invitation was refused", async () => {
-    invite.mockResolvedValue({ serverError: "That person is already a member" });
+    invite.mockResolvedValue({ serverError: { message: "That person is already a member" } });
     const user = userEvent.setup();
     render(<TeamManager {...props("owner")} />);
     await user.type(screen.getByLabelText("Email address"), "bob@x.io");
@@ -221,7 +222,7 @@ describe("TeamManager as an owner", () => {
   });
 
   it("leaves after confirming, and shows the server's reason when that is not allowed", async () => {
-    leave.mockResolvedValue({ serverError: "You are the only owner." });
+    leave.mockResolvedValue({ serverError: { message: "You are the only owner." } });
     const user = userEvent.setup();
     render(<TeamManager {...props("owner")} />);
     await user.click(screen.getByRole("button", { name: "Leave team" }));

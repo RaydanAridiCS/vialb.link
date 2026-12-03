@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { actionMessage } from "@/lib/action-error";
 import { LIMITS } from "@/lib/constants";
 import { createWorkspaceAction } from "../actions";
 
@@ -23,7 +24,7 @@ export function CreateWorkspaceForm() {
     },
     onError: ({ error: failure }) => {
       setError(
-        failure.validationErrors?.name?._errors?.[0] ?? failure.serverError ?? "Could not create workspace",
+        failure.validationErrors?.name?._errors?.[0] ?? actionMessage(failure, "Could not create workspace"),
       );
     },
   });

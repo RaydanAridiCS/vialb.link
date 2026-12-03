@@ -1,3 +1,4 @@
+import type { ActionError } from "@/lib/action-error";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,10 +29,10 @@ vi.mock("@/features/bio/actions", () => ({
 // Runs the "action" and then the success or error callback, like the real hook does after the server replies.
 vi.mock("next-safe-action/hooks", () => ({
   useAction: (
-    fn: (input: unknown) => Promise<{ data?: unknown; serverError?: string }>,
+    fn: (input: unknown) => Promise<{ data?: unknown; serverError?: ActionError }>,
     options?: {
       onSuccess?: (arg: { data: unknown; input: unknown }) => void;
-      onError?: (arg: { error: { serverError?: string } }) => void;
+      onError?: (arg: { error: { serverError?: ActionError } }) => void;
     },
   ) => ({
     execute: (input: unknown) => {
@@ -258,7 +259,7 @@ describe("BioEditor before a page exists", () => {
   });
 
   it("shows a server-side handle error on the field", async () => {
-    save.mockResolvedValue({ serverError: "This handle is taken" });
+    save.mockResolvedValue({ serverError: { message: "This handle is taken", field: "handle" } });
     const user = renderEditor({ profile: null, buttons: [] });
     await user.click(screen.getByTestId("bio-save"));
     expect(await screen.findByText("This handle is taken")).toBeInTheDocument();
@@ -325,7 +326,7 @@ describe("BioEditor with a page and buttons", () => {
   });
 
   it("puts the order back and says so when the server refuses it", async () => {
-    reorder.mockResolvedValue({ serverError: "The order does not match your buttons." });
+    reorder.mockResolvedValue({ serverError: { message: "The order does not match your buttons." } });
     const user = renderEditor(initial);
     await user.click(screen.getByRole("button", { name: "Move Gamma up" }));
     await waitFor(() => {
@@ -365,7 +366,7 @@ describe("BioEditor with a page and buttons", () => {
   });
 
   it("shows the server's reason when an edit is refused", async () => {
-    update.mockResolvedValue({ serverError: "This domain is blocked" });
+    update.mockResolvedValue({ serverError: { message: "This domain is blocked" } });
     const user = renderEditor(initial);
     await user.click(screen.getByRole("button", { name: "Edit Alpha" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -404,7 +405,7 @@ describe("BioEditor with a page and buttons", () => {
   });
 
   it("shows why a button could not be added", async () => {
-    add.mockResolvedValue({ serverError: "A page can have at most 30 buttons" });
+    add.mockResolvedValue({ serverError: { message: "A page can have at most 30 buttons" } });
     const user = renderEditor(initial);
     await user.type(screen.getByLabelText("Button label"), "One more");
     await user.type(screen.getByLabelText("Button link"), "https://example.com/more");

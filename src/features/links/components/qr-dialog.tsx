@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { actionMessage } from "@/lib/action-error";
 import { HEX_COLOR_PATTERN } from "@/lib/constants";
 import { normalizeFrameText, qrWarnings } from "@/lib/qr-options";
 import type { LinkDto } from "@/server/services/dto";
@@ -58,7 +59,7 @@ function QrDialogBody({ link, onDone }: { link: QrLink; onDone: () => void }) {
       toast.success("QR design saved");
       onDone();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not save the QR design"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not save the QR design")),
   });
 
   /** The same options the preview uses, so a download matches what is on screen. */

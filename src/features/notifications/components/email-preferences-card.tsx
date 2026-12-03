@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { actionMessage } from "@/lib/action-error";
 import { sendReportPreviewAction, updateEmailPreferencesAction } from "../actions";
 
 export interface EmailPreferencesCardProps {
@@ -33,11 +34,11 @@ export function EmailPreferencesCard({
 
   const save = useAction(updateEmailPreferencesAction, {
     onSuccess: () => toast.success("Email preferences saved"),
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not save your preferences"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not save your preferences")),
   });
   const preview = useAction(sendReportPreviewAction, {
     onSuccess: () => toast.success("Preview sent to your address"),
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not send the preview"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not send the preview")),
   });
 
   return (

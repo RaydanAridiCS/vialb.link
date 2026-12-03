@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { LinkDto } from "@/server/services/dto";
+import { actionMessage } from "@/lib/action-error";
 import { setConversionsAction } from "../actions";
 
 /** Opt-in conversion tracking for one link: the switch, a plain statement of what it does, and the two ways to report. */
@@ -16,7 +17,7 @@ export function ConversionsCard({ link, siteUrl }: { link: LinkDto; siteUrl: str
   const router = useRouter();
   const run = useAction(setConversionsAction, {
     onSuccess: () => router.refresh(),
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not change conversion tracking"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not change conversion tracking")),
   });
   const on = link.conversionsEnabled;
   const snippet = `<script src="${siteUrl}/api/convert/snippet.js"></script>`;

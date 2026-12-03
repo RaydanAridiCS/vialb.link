@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RelativeTime } from "@/components/relative-time";
+import { actionMessage } from "@/lib/action-error";
 import { runJobNowAction } from "../actions";
 
 export interface JobRow {
@@ -35,7 +36,7 @@ export function JobsCard({ jobs }: { jobs: JobRow[] }) {
       else toast.info("The job is disabled, unknown or already running");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not run the job"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not run the job")),
   });
   return (
     <Card className="mt-6" data-testid="jobs-card">

@@ -57,6 +57,7 @@ import {
   type SocialLink,
   type SocialPlatform,
 } from "@/lib/bio";
+import { actionMessage } from "@/lib/action-error";
 import { LIMITS } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import type { PaletteKey } from "@/lib/palettes";
@@ -153,9 +154,10 @@ export function BioEditor({
       router.refresh();
     },
     onError: ({ error }) => {
-      toast.error(error.serverError ?? "Please check the form for errors");
-      if (error.serverError?.toLowerCase().includes("handle")) {
-        form.setError("handle", { message: error.serverError });
+      toast.error(actionMessage(error, "Please check the form for errors"));
+      const { field, message } = error.serverError ?? {};
+      if (field && message && field in form.getValues()) {
+        form.setError(field as keyof BioFormValues, { message }, { shouldFocus: true });
       }
     },
   });
@@ -168,7 +170,7 @@ export function BioEditor({
       form.reset(valuesFrom(null, suggestion));
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Could not delete the page"),
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not delete the page")),
   });
 
   function checkHandle(raw: string) {
@@ -546,7 +548,7 @@ function ButtonsCard({
       setError(null);
       toast.success("Button added");
     },
-    onError: ({ error: e }) => setError(e.serverError ?? "Could not add the button"),
+    onError: ({ error: e }) => setError(actionMessage(e, "Could not add the button")),
   });
   const update = useAction(updateBioButtonAction, {
     onSuccess: ({ data }) => {
@@ -556,8 +558,8 @@ function ButtonsCard({
       setDraftError(null);
     },
     onError: ({ error: e }) => {
-      if (editingId) setDraftError(e.serverError ?? "Could not save the button");
-      else toast.error(e.serverError ?? "Could not update the button");
+      if (editingId) setDraftError(actionMessage(e, "Could not save the button"));
+      else toast.error(actionMessage(e, "Could not update the button"));
     },
   });
   const remove = useAction(removeBioButtonAction, {
@@ -565,12 +567,12 @@ function ButtonsCard({
       onChange(buttons.filter((b) => b.id !== input.id));
       toast.success("Button removed");
     },
-    onError: ({ error: e }) => toast.error(e.serverError ?? "Could not remove the button"),
+    onError: ({ error: e }) => toast.error(actionMessage(e, "Could not remove the button")),
   });
   const reorder = useAction(reorderBioButtonsAction, {
     onError: ({ error: e }) => {
       onChange(previous.current);
-      toast.error(e.serverError ?? "Could not change the order");
+      toast.error(actionMessage(e, "Could not change the order"));
     },
   });
 
