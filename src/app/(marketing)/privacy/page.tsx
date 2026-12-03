@@ -15,7 +15,7 @@ export default async function PrivacyPage() {
     facts.captcha
       ? {
           name: "Cloudflare Turnstile",
-          use: "checks that a person, not a bot, is creating a link without an account.",
+          use: "checks that a person, not a bot, is creating a link without an account or leaving an email address on a bio page.",
         }
       : null,
     facts.safeBrowsing
@@ -42,6 +42,14 @@ export default async function PrivacyPage() {
           use: "run only on links whose owner added them, and only after the visitor accepts on the page shown first (see “Links with advertising pixels”).",
         }
       : null,
+    {
+      name: "YouTube, Vimeo, Spotify, SoundCloud and Apple Music",
+      use: "show a video or song on a bio page, and are contacted only after the visitor presses play (see “When someone opens a bio page”).",
+    },
+    {
+      name: "Linktree",
+      use: "is asked for a public Linktree page when a signed-in person enters its name to bring their links over. The request comes from our server and says nothing about who asked.",
+    },
   ].filter((item) => item !== null);
 
   const sections: LegalSection[] = [
@@ -74,6 +82,56 @@ export default async function PrivacyPage() {
             hashing value changes daily, the visitor ID cannot be used to follow the same person from one day
             to the next. Visiting a short link does not set any cookies
             {facts.pixels ? ", except on links with advertising pixels (see below)" : ""}.
+          </p>
+          {facts.retentionDays > 0 ? (
+            <p>Click records are deleted after {formatLifetime(facts.retentionDays * 24)}.</p>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      id: "bio-pages",
+      title: "When someone opens a bio page",
+      body: (
+        <>
+          <p>
+            A bio page is a public page at an address like <code>/@name</code>. So that its owner can see how
+            many people visit, each visit records the time, the country when it is available, the type of
+            device, the website the visitor came from, and the same daily-changing visitor ID as for clicks.
+            The IP address is not stored and no cookies are set.
+            {facts.retentionDays > 0
+              ? ` These records are deleted after ${formatLifetime(facts.retentionDays * 24)}.`
+              : ""}
+          </p>
+          <ul>
+            <li>
+              <strong>Videos and music.</strong> Nothing is loaded from the video or music service until the
+              visitor presses play. From then on that service receives the visitor&apos;s IP address and
+              browser, and may set its own cookies.
+            </li>
+            <li>
+              <strong>Pictures from elsewhere.</strong> An owner can use a profile picture that is stored on
+              another website. The visitor&apos;s browser then loads it from there, and that website can see
+              the IP address and browser.
+            </li>
+          </ul>
+        </>
+      ),
+    },
+    {
+      id: "sign-ups",
+      title: "When you leave your email address on a bio page",
+      body: (
+        <>
+          <p>
+            The owner of a bio page can put a form on it for your email address. We store the address, the
+            sentence you agreed to and the time, for that owner only. Your IP address is not stored with it.
+          </p>
+          <p>
+            The owner can see the address, download it and write to you with their own tools, and is
+            responsible for what they do with it. {APP_NAME} does not write to it. To be removed, ask the
+            owner, or the person or organization that runs this instance. The address is also deleted when the
+            owner removes it, or deletes the page or their account.
           </p>
         </>
       ),
@@ -121,6 +179,15 @@ export default async function PrivacyPage() {
             </li>
             <li>your two-factor authentication settings, if you turn that on;</li>
             <li>the links you create, their settings and their click statistics;</li>
+            <li>
+              your bio page, if you make one: what you put on it, its visit statistics, and the email
+              addresses people leave there;
+            </li>
+            <li>
+              the pictures you upload for links and bio pages. They are made smaller and saved without hidden
+              details such as the place where a photo was taken. Anyone who has a picture&apos;s address can
+              open it. Pictures that are not used anywhere are deleted automatically;
+            </li>
             <li>
               the teams you belong to and your role in them. Other members of a team can see your name, your
               email address and the team&apos;s links with their statistics, including links you made.
@@ -175,22 +242,19 @@ export default async function PrivacyPage() {
     {
       id: "third-parties",
       title: "Other services",
-      body:
-        thirdParties.length === 0 ? (
-          <p>This instance does not send your data to any other service.</p>
-        ) : (
-          <>
-            <p>This instance uses these services, and only for the purpose described:</p>
-            <ul>
-              {thirdParties.map((service) => (
-                <li key={service.name}>
-                  <strong>{service.name}</strong> {service.use}
-                </li>
-              ))}
-            </ul>
-            <p>Each of them handles data under its own privacy policy.</p>
-          </>
-        ),
+      body: (
+        <>
+          <p>This instance uses these services, and only for the purpose described:</p>
+          <ul>
+            {thirdParties.map((service) => (
+              <li key={service.name}>
+                <strong>{service.name}</strong> {service.use}
+              </li>
+            ))}
+          </ul>
+          <p>Each of them handles data under its own privacy policy.</p>
+        </>
+      ),
     },
     {
       id: "choices",
@@ -198,14 +262,15 @@ export default async function PrivacyPage() {
       body: (
         <ul>
           <li>
-            Download a copy of your account data and links at any time from{" "}
+            Download a copy of your account data, links and bio page at any time from{" "}
             <Link href="/dashboard/settings" className="underline underline-offset-4">
               Settings
             </Link>
             .
           </li>
           <li>
-            Delete your account from Settings. This removes your account, your links and their click records.
+            Delete your account from Settings. This removes your account, your links and their click records,
+            and your bio page with its statistics and the addresses people left on it.
           </li>
           <li>Disable or delete any link you own from your dashboard.</li>
         </ul>

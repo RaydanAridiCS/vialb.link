@@ -405,6 +405,15 @@ test.describe("link-in-bio", () => {
     expect(csv.headers()["content-type"]).toContain("text/csv");
     expect((await csv.text()).trim().split("\r\n")).toHaveLength(3);
 
+    const everything = await (await page.request.get("/api/app/me/export")).json();
+    expect(everything.bioPage.profile.handle).toBe(handle);
+    expect(everything.bioPage.blocks).toHaveLength(1);
+    expect(everything.bioPage.subscribers).toContainEqual({
+      email: "fan@example.com",
+      signedUpAt: expect.any(String),
+      agreedTo: "I agree that Alice Example keeps my address and may email me.",
+    });
+
     await audience.getByRole("button", { name: "Remove fan@example.com" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
     await expect(audience).toContainText("1 address");

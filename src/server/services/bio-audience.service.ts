@@ -103,15 +103,18 @@ export class BioAudienceService {
 
   /** The whole list, with when and to what each person agreed. */
   async exportCsv(actor: Actor): Promise<string> {
-    const { userId } = requireUser(actor);
-    const { items } = await this.deps.subscribers.list(userId, {
+    return [
+      csvRow(["email", "signed_up_at", "agreed_to"]),
+      ...(await this.exportForUser(actor)).map((s) => csvRow([s.email, s.signedUpAt, s.agreedTo])),
+    ].join("");
+  }
+
+  async exportForUser(actor: Actor): Promise<{ email: string; signedUpAt: Date; agreedTo: string }[]> {
+    const { items } = await this.deps.subscribers.list(requireUser(actor).userId, {
       query: "",
       offset: 0,
       limit: LIMITS.bioSubscribersMax,
     });
-    return [
-      csvRow(["email", "signed_up_at", "agreed_to"]),
-      ...items.map((s) => csvRow([s.email, s.createdAt, s.consentText])),
-    ].join("");
+    return items.map((s) => ({ email: s.email, signedUpAt: s.createdAt, agreedTo: s.consentText }));
   }
 }

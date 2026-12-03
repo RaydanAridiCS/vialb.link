@@ -173,6 +173,10 @@ time, clicks per link, and where visitors come from (site, country, device).
 - Uploaded pictures are served by this site. A picture **link** is loaded **from the address you give**. Whoever runs that server can see the IP address
   and browser of visitors who load your page, the same as any hot-linked image. Vialb sends no referrer
   with it. Prefer an image host you trust.
+- The account export (**Settings > Export my data**) contains the page, its blocks and the collected addresses. Visit
+  statistics are not in it.
+- The [privacy page](../src/app/%28marketing%29/privacy/page.tsx) describes visits, sign-ups, players, uploads and the Linktree
+  import. **Read it before you go live**: it describes what the software does, it is not legal advice.
 - A banned account's page answers `404`.
 - Pages are indexable (`robots.txt` allows `/@...`); drafts and unknown names are `404` and never listed.
   Vialb does not publish a sitemap of bio pages.

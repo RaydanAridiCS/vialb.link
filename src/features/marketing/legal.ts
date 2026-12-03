@@ -4,7 +4,7 @@ import { enabledSocialProviders } from "@/server/auth/auth";
 import { getContainer } from "@/server/container";
 
 /** Date shown on the legal pages. Update it whenever their text changes. */
-export const LEGAL_UPDATED_AT = "2026-10-26";
+export const LEGAL_UPDATED_AT = "2026-12-03";
 
 /**
  * Facts about how this instance is configured, so the legal pages only
@@ -24,6 +24,8 @@ export async function getLegalFacts() {
     google: enabledSocialProviders.includes("google"),
     cdnGeo: env.TRUST_PROXY_GEO_HEADERS,
     localGeo: !!env.GEOLITE2_DB_PATH,
+    /** 0 means clicks and page views are kept until their link or page is deleted. */
+    retentionDays: env.CLICK_RETENTION_DAYS,
   };
 }
 
