@@ -53,8 +53,8 @@ export default defineConfig({
       HEALTH_ALLOW_PRIVATE_TARGETS: "true",
       JOBS_ENABLED: "false",
       // Never send real email from a test run, whatever the developer's .env says.
-      SMTP_HOST: "",
-      SMTP_FROM: "",
+      RESEND_API_KEY: "",
+      EMAIL_FROM: "",
       LOG_LEVEL: "warn",
       NEXT_TELEMETRY_DISABLED: "1",
     },

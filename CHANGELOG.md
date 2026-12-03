@@ -26,7 +26,7 @@ is maintained automatically by
   high-res PNG downloads that match the live preview, contrast and inverted-colour warnings; `qrEcc`, `qrFrame`, `qrFrameText` on the REST API;
   migration `0002_qr_options`
 - Dashboard: searchable/filterable links table, bulk disable/delete/CSV export, edit page, QR dialog (PNG/SVG, custom colours)
-- Accounts: email + password, optional GitHub/Google OAuth, TOTP 2FA with backup codes, password reset (SMTP), data export, account deletion
+- Accounts: email + password, optional GitHub/Google OAuth, TOTP 2FA with backup codes, password reset (Resend), data export, account deletion
 - First user becomes admin; admin area with instance settings, user ban/role management and all links
 - Anonymous link creation (optional) with forced TTL, stricter rate limits, Cloudflare Turnstile and claim tokens
 - Domain blocklist and optional Google Safe Browsing checks
@@ -43,7 +43,7 @@ is maintained automatically by
   honours Global Privacy Control and Do Not Track, remembers the choice for 6 months), its own CSP, privacy and terms text that follows the
   switch, `pixels` on the REST API; migration `0006_retargeting_pixels`
 - Team workspaces: shared links, analytics and API keys with owner / admin / editor / viewer roles, invitations by email (7-day links tied to the
-  invited address, copyable when SMTP is off), a workspace switcher, a Teams page, read-only screens for viewers, and an account-deletion guard so a
+  invited address, copyable when email is off), a workspace switcher, a Teams page, read-only screens for viewers, and an account-deletion guard so a
   team is never left without an owner; everyone gets a personal workspace (migration `0007_workspaces` moves existing links and keys into it)
 - Short-code responses now keep the redirect route's own Content-Security-Policy (the proxy used to replace it, including the bot preview's)
 - Production hardening: `DATABASE_POOL_MAX` / `DATABASE_PREPARE` (PgBouncer), Redis rate limiter that fails open, startup warnings for

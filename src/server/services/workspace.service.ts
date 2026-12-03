@@ -129,7 +129,7 @@ export class WorkspaceService {
   }
 
   /**
-   * Invites someone by email. Returns the link as well as sending it, because instances without SMTP
+   * Invites someone by email. Returns the link as well as sending it, because instances without email
    * (and addresses that bounce) need a way to hand it over by chat.
    */
   async invite(

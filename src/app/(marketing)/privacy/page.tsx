@@ -32,8 +32,8 @@ export default async function PrivacyPage() {
       : null,
     facts.email
       ? {
-          name: "An email delivery provider",
-          use: "sends account emails such as password reset links to your email address.",
+          name: "Resend",
+          use: "delivers our emails, such as password reset links, so it receives your email address and the message.",
         }
       : null,
     facts.pixels

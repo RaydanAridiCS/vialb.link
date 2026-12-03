@@ -14,8 +14,8 @@ export interface ConfigSnapshot {
   CLICK_RETENTION_DAYS?: number;
   REQUIRE_ADMIN_2FA?: boolean;
   ADMIN_2FA_EMERGENCY_OFF?: boolean;
-  SMTP_HOST?: string;
-  SMTP_FROM?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
 }
 
 /**
@@ -50,9 +50,9 @@ export function collectConfigWarnings(config: ConfigSnapshot): string[] {
       "HEALTH_ALLOW_PRIVATE_TARGETS is on: the link health monitor can request private and internal addresses. Only use it on a private deployment where every user is trusted.",
     );
   }
-  if (config.WEEKLY_REPORT_ENABLED && !(config.SMTP_HOST && config.SMTP_FROM)) {
+  if (config.WEEKLY_REPORT_ENABLED && !(config.RESEND_API_KEY && config.EMAIL_FROM)) {
     warnings.push(
-      "WEEKLY_REPORT_ENABLED is on but SMTP_HOST / SMTP_FROM are not set: no report emails can be sent.",
+      "WEEKLY_REPORT_ENABLED is on but RESEND_API_KEY / EMAIL_FROM are not set: no report emails can be sent.",
     );
   }
 

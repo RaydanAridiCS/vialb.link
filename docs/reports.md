@@ -1,7 +1,7 @@
 # Weekly report and broken-links emails
 
 Owners and admins of each workspace can get a weekly summary by email. **Off by default**
-(`WEEKLY_REPORT_ENABLED`, or "Weekly report emails" in the admin page) and needs SMTP.
+(`WEEKLY_REPORT_ENABLED`, or "Weekly report emails" in the admin page) and needs Resend.
 
 ## Contents
 

@@ -187,7 +187,7 @@ export function InstanceSettingsForm({
             </Select>
             <p className="text-xs text-muted-foreground">
               Currently: {onOff(effective.weeklyReportEnabled)}. Workspace owners and admins get a summary of
-              the past week (and a list of broken links when the health monitor is on). Needs SMTP; each
+              the past week (and a list of broken links when the health monitor is on). Needs Resend; each
               person can opt out in their settings.
             </p>
           </div>

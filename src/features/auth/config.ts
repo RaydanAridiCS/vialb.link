@@ -17,7 +17,7 @@ export async function getAuthPageConfig() {
   ]);
   return {
     providers: enabledSocialProviders,
-    // Without SMTP, reset links only reach the server log, which is useful in development only.
+    // Without email delivery, reset links only reach the server log, which is useful in development only.
     showForgot: mailer.isConfigured || env.NODE_ENV !== "production",
     allowSignups: effective.allowSignups || userCount === 0,
     requireVerification: env.REQUIRE_EMAIL_VERIFICATION,

@@ -14,7 +14,7 @@ flowchart LR
     S --> P["Ports<br/>Clock · CodeGenerator · PasswordHasher · GeoResolver · RateLimiter · Mailer · UrlSafetyChecker · CaptchaVerifier"]
     I --> D["Drizzle repositories"]
     I -. tests .-> M["In-memory repositories"]
-    P --> A["Adapters<br/>nanoid · argon2 · MaxMind · Redis · nodemailer · Turnstile · Safe Browsing"]
+    P --> A["Adapters<br/>nanoid · argon2 · MaxMind · Redis · Resend · Turnstile · Safe Browsing"]
   end
   D --> PG[(PostgreSQL)]
   A -. optional .-> RD[(Redis)]

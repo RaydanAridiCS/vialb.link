@@ -89,7 +89,7 @@ describe("collectConfigWarnings: scheduled work", () => {
     expect(collectConfigWarnings({ ...healthy, HEALTH_ALLOW_PRIVATE_TARGETS: false })).toEqual([]);
   });
 
-  it("warns when report emails are on without SMTP", () => {
+  it("warns when report emails are on without Resend", () => {
     expect(collectConfigWarnings({ ...healthy, WEEKLY_REPORT_ENABLED: true })).toEqual([
       expect.stringContaining("WEEKLY_REPORT_ENABLED"),
     ]);
@@ -97,8 +97,8 @@ describe("collectConfigWarnings: scheduled work", () => {
       collectConfigWarnings({
         ...healthy,
         WEEKLY_REPORT_ENABLED: true,
-        SMTP_HOST: "smtp.x",
-        SMTP_FROM: "a@b.c",
+        RESEND_API_KEY: "re_x",
+        EMAIL_FROM: "a@b.c",
       }),
     ).toEqual([]);
     expect(collectConfigWarnings({ ...healthy, WEEKLY_REPORT_ENABLED: false })).toEqual([]);

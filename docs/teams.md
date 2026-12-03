@@ -37,7 +37,7 @@ for **7 days**.
 
 - The invitation is **tied to that email address**. The person must sign in (or sign up) with the same address,
   so a forwarded link is useless to anyone else.
-- With SMTP configured, the link is emailed. Without it (or if sending fails) the dashboard shows the link so
+- With Resend configured, the link is emailed. Without it (or if sending fails) the dashboard shows the link so
   the inviter can send it themselves. The link is always shown to the inviter either way.
 - Inviting an address again **replaces** the pending invitation, which stops the old link from working.
 - Pending invitations can be cancelled. A person who opens a link before they have an account is offered it

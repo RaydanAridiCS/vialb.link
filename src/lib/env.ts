@@ -30,12 +30,8 @@ export const env = createEnv({
     GOOGLE_CLIENT_SECRET: optionalString,
     REQUIRE_EMAIL_VERIFICATION: bool(false),
 
-    SMTP_HOST: optionalString,
-    SMTP_PORT: z.coerce.number().int().positive().default(587),
-    SMTP_SECURE: bool(false),
-    SMTP_USER: optionalString,
-    SMTP_PASS: optionalString,
-    SMTP_FROM: optionalString,
+    RESEND_API_KEY: optionalString,
+    EMAIL_FROM: optionalString,
 
     ALLOW_ANONYMOUS_LINKS: bool(false),
     ALLOW_SIGNUPS: bool(true),

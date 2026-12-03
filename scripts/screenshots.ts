@@ -91,8 +91,8 @@ async function main() {
     HEALTH_MONITOR_ENABLED: "true",
     JOBS_ENABLED: "false",
     // The demo must never send mail, whatever the developer's .env says.
-    SMTP_HOST: "",
-    SMTP_FROM: "",
+    RESEND_API_KEY: "",
+    EMAIL_FROM: "",
     LOG_LEVEL: "warn",
     NEXT_TELEMETRY_DISABLED: "1",
   };

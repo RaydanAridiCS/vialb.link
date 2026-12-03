@@ -13,7 +13,7 @@ import {
 } from "@/server/adapters/external-checks";
 import { ChainGeoResolver, HeaderGeoResolver, MaxMindGeoResolver } from "@/server/adapters/geo";
 import { HttpLinktreeReader } from "@/server/adapters/linktree-reader";
-import { ConsoleMailer, SmtpMailer } from "@/server/adapters/mailers";
+import { ConsoleMailer, ResendMailer } from "@/server/adapters/mailers";
 import { SharpImageProcessor } from "@/server/adapters/sharp-image-processor";
 import { HttpUrlProbe } from "@/server/adapters/url-probe";
 import { MemoryRateLimiter, RedisRateLimiter } from "@/server/adapters/rate-limiters";
@@ -116,15 +116,8 @@ function buildContainer() {
   const geo = new ChainGeoResolver(geoResolvers);
 
   const mailer: Mailer =
-    env.SMTP_HOST && env.SMTP_FROM
-      ? new SmtpMailer({
-          host: env.SMTP_HOST,
-          port: env.SMTP_PORT,
-          secure: env.SMTP_SECURE,
-          user: env.SMTP_USER,
-          pass: env.SMTP_PASS,
-          from: env.SMTP_FROM,
-        })
+    env.RESEND_API_KEY && env.EMAIL_FROM
+      ? new ResendMailer({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM })
       : new ConsoleMailer();
 
   const salts = new DailySaltProvider(repos.settings);

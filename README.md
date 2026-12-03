@@ -99,7 +99,7 @@ The most important variables (all of them are in [docs/configuration.md](docs/co
 | `TRUST_PROXY_GEO_HEADERS`                            | `false`       | Use CDN geo headers (Cloudflare, Vercel, CloudFront)          |
 | `REDIS_URL`                                          | —             | Shared rate limits across replicas                            |
 | `GITHUB_CLIENT_ID/SECRET`, `GOOGLE_CLIENT_ID/SECRET` | —             | Optional OAuth sign-in                                        |
-| `SMTP_*`                                             | —             | Password reset & verification emails                          |
+| `RESEND_API_KEY`, `EMAIL_FROM`                       | —             | Password reset & verification emails                          |
 | `TURNSTILE_SITE_KEY/SECRET_KEY`                      | —             | Captcha for anonymous links                                   |
 | `SAFE_BROWSING_API_KEY`                              | —             | Google Safe Browsing check on creation                        |
 
@@ -154,7 +154,7 @@ flowchart LR
   SV --> RI[Repository interfaces]
   SV --> PO[Ports<br/>Clock · Geo · RateLimiter · Mailer · …]
   RI --> DR[Drizzle repositories] --> PG[(PostgreSQL)]
-  PO --> AD[Adapters<br/>argon2 · MaxMind · Redis · SMTP · Turnstile]
+  PO --> AD[Adapters<br/>argon2 · MaxMind · Redis · Resend · Turnstile]
   RT -. "GET /{code}" .-> RS[RedirectService] -. "after()" .-> AN[AnalyticsService]
 ```
 

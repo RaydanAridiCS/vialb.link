@@ -1,4 +1,4 @@
-import type { Transporter } from "nodemailer";
+import type { Resend } from "resend";
 import { logger } from "@/lib/logger";
 import type { MailMessage, Mailer } from "@/server/ports/mailer";
 
@@ -11,35 +11,27 @@ export class ConsoleMailer implements Mailer {
   }
 }
 
-export interface SmtpConfig {
-  host: string;
-  port: number;
-  secure: boolean;
-  user?: string;
-  pass?: string;
+export interface ResendConfig {
+  apiKey: string;
   from: string;
 }
 
-export class SmtpMailer implements Mailer {
+export class ResendMailer implements Mailer {
   readonly isConfigured = true;
-  private transporter: Promise<Transporter> | null = null;
+  private client: Promise<Resend> | null = null;
 
-  constructor(private readonly config: SmtpConfig) {}
+  constructor(private readonly config: ResendConfig) {}
 
-  private getTransporter(): Promise<Transporter> {
-    this.transporter ??= import("nodemailer").then((nodemailer) =>
-      nodemailer.createTransport({
-        host: this.config.host,
-        port: this.config.port,
-        secure: this.config.secure,
-        auth: this.config.user ? { user: this.config.user, pass: this.config.pass } : undefined,
-      }),
-    );
-    return this.transporter;
+  private getClient(): Promise<Resend> {
+    this.client ??= import("resend").then(({ Resend }) => new Resend(this.config.apiKey));
+    return this.client;
   }
 
   async send(message: MailMessage): Promise<void> {
-    const transporter = await this.getTransporter();
-    await transporter.sendMail({ from: this.config.from, ...message });
+    const client = await this.getClient();
+    const { to, subject, text, html } = message;
+    const { error } = await client.emails.send({ from: this.config.from, to, subject, text, html });
+    // The SDK returns failures (even network ones) instead of throwing. Callers rely on a throw to retry or report.
+    if (error) throw new Error(`Resend could not send the email (${error.name}): ${error.message}`);
   }
 }

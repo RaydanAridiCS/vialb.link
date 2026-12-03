@@ -123,7 +123,7 @@ export class FakeMailer implements Mailer {
   async send(message: MailMessage): Promise<void> {
     if (this.failNext) {
       this.failNext = false;
-      throw new Error("SMTP down");
+      throw new Error("Email provider down");
     }
     this.sent.push(message);
   }
@@ -173,7 +173,7 @@ export interface FixtureOptions {
   healthFailureThreshold?: number;
   /** Batch size, concurrency and per-host pacing of the health monitor (defaults: no pacing). */
   healthPacing?: Partial<Pick<HealthMonitorDeps, "batchSize" | "concurrency" | "hostGapMs" | "sleep">>;
-  /** `false` behaves like an instance without SMTP. */
+  /** `false` behaves like an instance without email delivery. */
   mailConfigured?: boolean;
 }
 

@@ -6,7 +6,7 @@ export interface MailMessage {
 }
 
 export interface Mailer {
-  /** Whether real email delivery is configured (SMTP). */
+  /** Whether real email delivery is configured (Resend). */
   readonly isConfigured: boolean;
   send(message: MailMessage): Promise<void>;
 }
