@@ -1,42 +1,56 @@
 import { ChevronDown, Download } from "lucide-react";
 import type { CSSProperties } from "react";
-import type { Palette } from "@/lib/palettes";
 import { cn } from "@/lib/utils";
 import type { BioPublicBlock } from "@/lib/bio-blocks";
+import type { BioLook } from "@/lib/bio-style";
 import { EmbedBlock } from "./embed-block";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bio-ring)";
 
+/** The fill, border and corners of anything that can be pressed. */
+export function buttonStyle(
+  look: BioLook,
+  { shadow = true, highlight = false }: { shadow?: boolean; highlight?: boolean } = {},
+): CSSProperties {
+  const filled = highlight
+    ? { background: look.accent, color: look.accentFg }
+    : { background: look.button, color: look.buttonFg };
+  if (look.buttons === "outline" && !highlight) {
+    return { color: look.fg, border: `2px solid ${look.fg}` };
+  }
+  if (look.buttons === "shadow" && shadow)
+    return { ...filled, boxShadow: `4px 4px 0 0 ${highlight ? look.fg : look.shadow}` };
+  return filled;
+}
+
 /** Everything on a bio page under the name and the bio. With `inert`, nothing in it can be followed. */
 export function BioBlocksView({
   blocks,
-  palette,
+  look,
   inert,
 }: {
   blocks: readonly BioPublicBlock[];
-  palette: Palette;
+  look: BioLook;
   inert: boolean;
 }) {
   return (
     <ul className="mt-7 flex w-full flex-col gap-3">
       {blocks.map((block) => (
         <li key={block.id} className={block.kind === "heading" ? "mt-4 first:mt-0" : undefined}>
-          <Block block={block} palette={palette} inert={inert} />
+          <Block block={block} look={look} inert={inert} />
         </li>
       ))}
     </ul>
   );
 }
 
-function Block({ block, palette, inert }: { block: BioPublicBlock; palette: Palette; inert: boolean }) {
-  const filled: CSSProperties = { background: palette.button, color: palette.buttonFg };
-  const outlined: CSSProperties = { boxShadow: `inset 0 0 0 1px ${palette.muted}` };
+function Block({ block, look, inert }: { block: BioPublicBlock; look: BioLook; inert: boolean }) {
   // Inside the editor's preview these are not headings of the page around it.
   const Heading = inert ? "p" : "h2";
 
   switch (block.kind) {
     case "link":
-      return <LinkBlock block={block} palette={palette} inert={inert} />;
+      return <LinkBlock block={block} look={look} inert={inert} />;
 
     case "heading":
       return (
@@ -65,14 +79,15 @@ function Block({ block, palette, inert }: { block: BioPublicBlock; palette: Pale
           embed={block.embed}
           label={block.label}
           inert={inert}
-          className={cn("overflow-hidden rounded-lg", FOCUS)}
-          style={filled}
+          className={cn("overflow-hidden", FOCUS)}
+          radius={look.radius}
+          style={buttonStyle(look)}
         />
       );
 
     case "faq":
       return (
-        <div className="rounded-lg py-1 text-start" style={outlined}>
+        <div className="py-1 text-start" style={boxStyle(look)}>
           {block.label ? (
             <Heading className="px-4 pt-3 font-semibold" dir="auto">
               {block.label}
@@ -101,17 +116,21 @@ function Block({ block, palette, inert }: { block: BioPublicBlock; palette: Pale
       );
 
     case "contact":
-      return <ContactBlock block={block} palette={palette} inert={inert} />;
+      return <ContactBlock block={block} look={look} inert={inert} />;
   }
+}
+
+function boxStyle(look: BioLook): CSSProperties {
+  return { boxShadow: `inset 0 0 0 1px ${look.muted}`, borderRadius: look.radius };
 }
 
 function ContactBlock({
   block,
-  palette,
+  look,
   inert,
 }: {
   block: Extract<BioPublicBlock, { kind: "contact" }>;
-  palette: Palette;
+  look: BioLook;
   inert: boolean;
 }) {
   const { contact } = block;
@@ -127,11 +146,8 @@ function ContactBlock({
       href: contact.website,
     });
   }
-  const saveStyle: CSSProperties = { background: palette.button, color: palette.buttonFg };
-  const saveClass = cn(
-    "mt-3 inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium",
-    FOCUS,
-  );
+  const saveStyle: CSSProperties = { ...buttonStyle(look, { shadow: false }), borderRadius: look.radius };
+  const saveClass = cn("mt-3 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium", FOCUS);
   const save = (
     <>
       <Download className="size-4" aria-hidden />
@@ -139,12 +155,12 @@ function ContactBlock({
     </>
   );
   return (
-    <div className="rounded-lg p-4 text-start" style={{ boxShadow: `inset 0 0 0 1px ${palette.muted}` }}>
+    <div className="p-4 text-start" style={boxStyle(look)}>
       <p className="font-semibold" dir="auto">
         {contact.name}
       </p>
       {role ? (
-        <p className="text-sm" style={{ color: palette.muted }} dir="auto">
+        <p className="text-sm" style={{ color: look.muted }} dir="auto">
           {role}
         </p>
       ) : null}
@@ -182,19 +198,20 @@ function ContactBlock({
 
 function LinkBlock({
   block,
-  palette,
+  look,
   inert,
 }: {
   block: Extract<BioPublicBlock, { kind: "link" }>;
-  palette: Palette;
+  look: BioLook;
   inert: boolean;
 }) {
   const featured = block.layout === "featured" && block.imageUrl !== null;
-  const style: CSSProperties = block.highlight
-    ? { background: palette.accent, color: palette.bg }
-    : { background: palette.button, color: palette.buttonFg };
+  const style: CSSProperties = {
+    ...buttonStyle(look, { highlight: block.highlight }),
+    borderRadius: look.radius,
+  };
   const className = cn(
-    "relative block w-full overflow-hidden rounded-lg font-medium transition-opacity hover:opacity-90",
+    "relative block w-full overflow-hidden font-medium transition-opacity hover:opacity-90",
     !featured && "py-3.5",
     !featured && (block.imageUrl ? "px-16" : "px-5"),
     FOCUS,

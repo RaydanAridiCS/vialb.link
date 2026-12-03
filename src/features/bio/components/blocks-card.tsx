@@ -94,11 +94,9 @@ function summary(block: BioBlockDto): string {
 
 /** Everything on the page below the bio: links and the other kinds of content, in order. */
 export function BlocksCard({
-  enabled,
   blocks,
   onChange,
 }: {
-  enabled: boolean;
   blocks: BioBlockDto[];
   onChange: Dispatch<SetStateAction<BioBlockDto[]>>;
 }) {
@@ -220,9 +218,8 @@ export function BlocksCard({
       <CardHeader>
         <CardTitle className="font-display text-xl">Links and content</CardTitle>
         <CardDescription>
-          {enabled
-            ? "Each link is a short link of its own, so you see how often it is clicked. Changes here go live right away."
-            : "Create your page first, then add links and content here."}
+          Each link is a short link of its own, so you see how often it is clicked. Changes here go live right
+          away.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -237,7 +234,6 @@ export function BlocksCard({
             placeholder="Label, e.g. My shop"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            disabled={!enabled}
             autoComplete="off"
           />
           <Input
@@ -246,10 +242,9 @@ export function BlocksCard({
             placeholder="https://…"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            disabled={!enabled}
             autoComplete="off"
           />
-          <Button type="submit" disabled={!enabled || add.isPending || full} data-testid="bio-add-button">
+          <Button type="submit" disabled={add.isPending || full} data-testid="bio-add-button">
             {add.isPending && !newKind ? (
               <Loader2 className="size-4 animate-spin" aria-hidden />
             ) : (
@@ -280,7 +275,7 @@ export function BlocksCard({
         ) : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="sm" disabled={!enabled || full}>
+              <Button type="button" variant="outline" size="sm" disabled={full}>
                 Add something else <ChevronDown className="size-4" aria-hidden />
               </Button>
             </DropdownMenuTrigger>
@@ -367,9 +362,9 @@ export function BlocksCard({
               </ul>
             </SortableContext>
           </DndContext>
-        ) : enabled ? (
+        ) : (
           <p className="text-sm text-muted-foreground">Nothing here yet. Add your first link above.</p>
-        ) : null}
+        )}
       </CardContent>
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </Card>

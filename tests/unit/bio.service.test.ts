@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_BIO_STYLE } from "@/lib/bio-style";
 import { LIMITS } from "@/lib/constants";
 import type { Actor } from "@/server/domain/types";
 import {
@@ -498,5 +499,80 @@ describe("BioService.deletePage", () => {
   it("is a no-op when there is no page", async () => {
     const f = setup();
     await expect(f.bio.deletePage(users.alice)).resolves.toBeUndefined();
+  });
+
+  describe("look and publishing", () => {
+    const upload = async (f: ReturnType<typeof setup>, purpose: "avatar" | "background", owner = "alice") =>
+      f.mediaRepo.create({
+        workspaceId: `ws-${owner}`,
+        createdBy: owner,
+        purpose,
+        contentType: "image/webp",
+        width: 10,
+        height: 10,
+        byteSize: 1,
+        contentHash: "x",
+        data: new Uint8Array([1]),
+      });
+
+    it("stores a style, keeps it when it is not mentioned, and refuses an unreadable one", async () => {
+      const f = setup();
+      const style = { ...DEFAULT_BIO_STYLE, buttons: "outline" as const, font: "serif" as const };
+      await expect(f.bio.saveProfile(users.alice, profile({ style }))).resolves.toMatchObject({ style });
+      await expect(f.bio.saveProfile(users.alice, profile())).resolves.toMatchObject({ style });
+      expect((await f.bio.getPublic("alice"))?.style).toEqual(style);
+
+      const colors = {
+        background: "#FFFFFF",
+        text: "#EEEEEE",
+        button: "#000000",
+        buttonText: "#FFFFFF",
+        accent: "#000000",
+      };
+      await expect(
+        f.bio.saveProfile(users.alice, profile({ style: { ...style, colors } })),
+      ).rejects.toMatchObject({ details: { field: "style.colors.text" } });
+    });
+
+    it("shows an uploaded picture before a pasted one, and only the owner's own uploads", async () => {
+      const f = setup();
+      const [avatar, background] = [await upload(f, "avatar"), await upload(f, "background")];
+      const pasted = "https://img.example/a.png";
+      await f.bio.saveProfile(
+        users.alice,
+        profile({ avatarUrl: pasted, avatarId: avatar.id, backgroundId: background.id }),
+      );
+      expect(await f.bio.getPublic("alice")).toMatchObject({
+        avatarUrl: `/api/media/${avatar.id}`,
+        backgroundUrl: `/api/media/${background.id}`,
+      });
+      // Both are in use, so the clean-up leaves them alone.
+      expect(await f.mediaRepo.deleteUnused(new Date(Date.now() + 86_400_000 * 365 * 50))).toBe(0);
+
+      await f.bio.saveProfile(users.alice, profile({ avatarUrl: pasted, avatarId: null }));
+      expect(await f.bio.getPublic("alice")).toMatchObject({ avatarUrl: pasted });
+
+      const bobs = await upload(f, "avatar", "bob");
+      await expect(f.bio.saveProfile(users.alice, profile({ avatarId: bobs.id }))).rejects.toMatchObject({
+        details: { field: "avatar" },
+      });
+      // A background is not an avatar either.
+      await expect(
+        f.bio.saveProfile(users.alice, profile({ avatarId: background.id })),
+      ).rejects.toBeInstanceOf(ValidationError);
+    });
+
+    it("publishes and unpublishes without touching the rest", async () => {
+      const f = setup();
+      await expect(f.bio.setPublished(users.alice, true)).rejects.toBeInstanceOf(NotFoundError);
+      await f.bio.saveProfile(users.alice, profile({ isPublished: undefined }));
+      expect(await f.bio.getPublic("alice")).toBeNull();
+      await expect(f.bio.setPublished(users.alice, true)).resolves.toMatchObject({ isPublished: true });
+      expect(await f.bio.getPublic("alice")).not.toBeNull();
+      // Saving the form later does not take it offline again.
+      await f.bio.saveProfile(users.alice, profile({ isPublished: undefined, displayName: "New" }));
+      expect(await f.bio.getPublic("alice")).toMatchObject({ displayName: "New" });
+      await expect(f.bio.setPublished(users.anon, false)).rejects.toBeInstanceOf(UnauthorizedError);
+    });
   });
 });

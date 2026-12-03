@@ -40,6 +40,14 @@ export class InMemoryBioRepository implements IBioRepository {
     return { ...saved, socials: [...saved.socials] };
   }
 
+  async setPublished(userId: string, isPublished: boolean): Promise<BioProfile | null> {
+    const row = this.profiles.get(userId);
+    if (!row) return null;
+    row.isPublished = isPublished;
+    row.updatedAt = this.now();
+    return { ...row, socials: [...row.socials] };
+  }
+
   async deleteProfile(userId: string): Promise<BioBlock[]> {
     const removed = [...this.buttons.values()].filter((b) => b.userId === userId);
     for (const button of removed) this.buttons.delete(button.id);

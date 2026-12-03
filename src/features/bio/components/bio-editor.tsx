@@ -1,495 +1,321 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, Loader2, Plus, Trash2, X } from "lucide-react";
+import { ExternalLink, Eye, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useMemo, useState } from "react";
-import { useFieldArray, useForm, useWatch, type Resolver } from "react-hook-form";
+import { useMemo, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
+import { useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
+import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog";
 import { CopyButton } from "@/components/copy-button";
-import { PalettePicker } from "@/components/palette-picker";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  handleProblem,
-  normalizeHandle,
-  normalizeSocialUrl,
-  SOCIAL_PLATFORMS,
-  SOCIAL_RULES,
-  type SocialLink,
-  type SocialPlatform,
-} from "@/lib/bio";
+import { Form } from "@/components/ui/form";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UnsavedGuard } from "@/components/unsaved-guard";
 import { actionMessage } from "@/lib/action-error";
+import { normalizeHandle, normalizeSocialUrl, type SocialLink } from "@/lib/bio";
 import { toPublicBlock } from "@/lib/bio-blocks";
-import { LIMITS } from "@/lib/constants";
-import type { PaletteKey } from "@/lib/palettes";
-import { cn } from "@/lib/utils";
-import type { BioEditorDto, BioPageDto, BioProfileDto, HandleCheck } from "@/server/services/bio.service";
-import { checkBioHandleAction, deleteBioPageAction, saveBioProfileAction } from "../actions";
+import { bioStyleSchema } from "@/lib/bio-style";
+import type { BioBlockDto, BioEditorDto, BioPageDto, BioProfileDto } from "@/server/services/bio.service";
+import { deleteBioPageAction, saveBioProfileAction, setBioPublishedAction } from "../actions";
 import { saveBioProfileSchema } from "../schemas";
 import { BioPageView } from "./bio-page-view";
 import { BlocksCard } from "./blocks-card";
-
-interface BioFormValues {
-  handle: string;
-  displayName: string;
-  bio: string;
-  avatarUrl: string;
-  theme: PaletteKey;
-  socials: { platform: SocialPlatform; value: string }[];
-  showBadge: boolean;
-  isPublished: boolean;
-}
-
-interface Suggestion {
-  handle: string;
-  displayName: string;
-}
-
-/** Saved socials are stored as URLs; show an email without its mailto: prefix. */
-function socialValue(social: SocialLink): string {
-  return social.platform === "email" ? social.url.replace(/^mailto:/, "") : social.url;
-}
-
-function valuesFrom(profile: BioProfileDto | null, suggestion: Suggestion): BioFormValues {
-  return {
-    handle: profile?.handle ?? suggestion.handle,
-    displayName: profile ? (profile.displayName ?? "") : suggestion.displayName,
-    bio: profile?.bio ?? "",
-    avatarUrl: profile?.avatarUrl ?? "",
-    theme: profile?.theme ?? "paper",
-    socials: profile?.socials.map((s) => ({ platform: s.platform, value: socialValue(s) })) ?? [],
-    showBadge: profile?.showBadge ?? true,
-    isPublished: profile?.isPublished ?? false,
-  };
-}
+import { CreatePage } from "./create-page";
+import { DesignFields } from "./design-fields";
+import { BIO_TAB_LABELS, BIO_TABS, tabOf, valuesFrom, type BioFormValues, type BioTab } from "./form-values";
+import { ProfileCard, SocialsCard } from "./profile-fields";
+import { DeletePageCard, SettingsFields } from "./settings-fields";
 
 export function BioEditor({
   initial,
   siteUrl,
   suggestion,
+  initialTab = "content",
 }: {
   initial: BioEditorDto;
   siteUrl: string;
-  suggestion: Suggestion;
+  suggestion: { handle: string; displayName: string };
+  initialTab?: BioTab;
 }) {
-  const router = useRouter();
   const [profile, setProfile] = useState(initial.profile);
   const [blocks, setBlocks] = useState(initial.blocks);
-  const [handleStatus, setHandleStatus] = useState<HandleCheck | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
+  if (!profile) return <CreatePage siteUrl={siteUrl} suggestion={suggestion} onCreated={setProfile} />;
+  return (
+    <PageEditor
+      profile={profile}
+      blocks={blocks}
+      siteUrl={siteUrl}
+      initialTab={initialTab}
+      onProfile={setProfile}
+      onBlocks={setBlocks}
+    />
+  );
+}
+
+/** The first field with a problem, as a path like `socials.0.value`. */
+function firstError(errors: FieldErrors, prefix = ""): string | null {
+  for (const [key, error] of Object.entries(errors)) {
+    if (!error) continue;
+    const path = `${prefix}${key}`;
+    if (typeof error.message === "string") return path;
+    const inner = firstError(error as FieldErrors, `${path}.`);
+    if (inner) return inner;
+  }
+  return null;
+}
+
+function PageEditor({
+  profile,
+  blocks,
+  siteUrl,
+  initialTab,
+  onProfile,
+  onBlocks,
+}: {
+  profile: BioProfileDto;
+  blocks: BioBlockDto[];
+  siteUrl: string;
+  initialTab: BioTab;
+  onProfile: (profile: BioProfileDto | null) => void;
+  onBlocks: Dispatch<SetStateAction<BioBlockDto[]>>;
+}) {
+  const router = useRouter();
+  const [tab, setTab] = useState(initialTab);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const form = useForm<BioFormValues>({
     resolver: zodResolver(saveBioProfileSchema) as unknown as Resolver<BioFormValues>,
-    defaultValues: valuesFrom(profile, suggestion),
+    defaultValues: valuesFrom(profile),
   });
-  const socialRows = useFieldArray({ control: form.control, name: "socials" });
-  const values = useWatch({ control: form.control });
+  const values = useWatch({ control: form.control }) as BioFormValues;
+  const dirty = form.formState.isDirty;
+
+  function showTab(next: BioTab) {
+    setTab(next);
+    // So a reload or a shared address opens the same tab. Nothing has to be fetched for it.
+    window.history.replaceState(null, "", next === "content" ? location.pathname : `?tab=${next}`);
+  }
 
   const save = useAction(saveBioProfileAction, {
     onSuccess: ({ data }) => {
       if (!data) return;
-      setProfile(data.profile);
-      form.reset(valuesFrom(data.profile, suggestion));
-      setHandleStatus(null);
+      onProfile(data.profile);
+      form.reset(valuesFrom(data.profile));
       toast.success(data.profile.isPublished ? "Page saved and live" : "Page saved");
       router.refresh();
     },
     onError: ({ error }) => {
       toast.error(actionMessage(error, "Please check the form for errors"));
       const { field, message } = error.serverError ?? {};
-      if (field && message && field in form.getValues()) {
-        form.setError(field as keyof BioFormValues, { message }, { shouldFocus: true });
+      const name = field?.split(".")[0];
+      if (name && message && name in form.getValues()) {
+        showTab(tabOf(name));
+        form.setError(name as keyof BioFormValues, { message }, { shouldFocus: true });
       }
     },
   });
-  const check = useAction(checkBioHandleAction, { onSuccess: ({ data }) => setHandleStatus(data ?? null) });
+  const publish = useAction(setBioPublishedAction, {
+    onSuccess: ({ data }) => {
+      if (!data) return;
+      onProfile(data.profile);
+      toast.success(data.profile.isPublished ? "Your page is live" : "Your page is offline");
+      router.refresh();
+    },
+    onError: ({ error }) => toast.error(actionMessage(error, "Could not change this")),
+  });
   const removePage = useAction(deleteBioPageAction, {
     onSuccess: () => {
       toast.success("Bio page deleted");
-      setProfile(null);
-      setBlocks([]);
-      form.reset(valuesFrom(null, suggestion));
+      onBlocks([]);
+      onProfile(null);
       router.refresh();
     },
     onError: ({ error }) => toast.error(actionMessage(error, "Could not delete the page")),
   });
 
-  function checkHandle(raw: string) {
-    const handle = normalizeHandle(raw);
-    if (!handle || handle === profile?.handle || handleProblem(handle)) {
-      setHandleStatus(null);
-      return;
-    }
-    check.execute({ handle });
-  }
+  const submit = (event?: FormEvent) =>
+    void form.handleSubmit(
+      (next) => save.execute({ ...next, socials: next.socials.filter((row) => row.value.trim().length > 0) }),
+      (errors) => {
+        const field = firstError(errors);
+        if (field) showTab(tabOf(field));
+      },
+    )(event);
 
-  // The preview follows the form as you type; only the blocks come from the saved state.
+  // The preview follows the form as you type; the blocks come from the saved state.
   const preview = useMemo<BioPageDto>(() => {
     const socials: SocialLink[] = [];
-    for (const row of values.socials ?? []) {
-      if (!row?.platform || !row.value) continue;
+    for (const row of values.socials) {
+      if (!row.value) continue;
       const result = normalizeSocialUrl(row.platform, row.value);
       if (result.ok) socials.push({ platform: row.platform, url: result.url });
     }
-    const avatar = values.avatarUrl?.trim() ?? "";
-    const handle = normalizeHandle(values.handle ?? "") || "yourname";
+    const avatar = values.avatarUrl.trim();
+    const handle = normalizeHandle(values.handle) || profile.handle;
+    // Half-typed or unreadable colours keep the last saved ones until they are fine.
+    const colors = bioStyleSchema.shape.colors.safeParse(values.style.colors);
     return {
       handle,
-      displayName: values.displayName?.trim() || null,
-      bio: values.bio?.trim() || null,
-      avatarUrl: avatar.startsWith("https://") ? avatar : null,
-      theme: values.theme ?? "paper",
+      displayName: values.displayName.trim() || null,
+      bio: values.bio.trim() || null,
+      avatarUrl: values.avatar?.url ?? (avatar.startsWith("https://") ? avatar : null),
+      backgroundUrl: values.background?.url ?? null,
+      theme: values.theme,
+      style: { ...values.style, colors: colors.success ? colors.data : profile.style.colors },
       socials,
-      showBadge: values.showBadge ?? true,
+      showBadge: values.showBadge,
       blocks: blocks
         .filter((block) => block.state === "live")
         .flatMap(
           (block) => toPublicBlock({ ...block, imageUrl: block.thumbnail?.url ?? null }, "#", handle) ?? [],
         ),
     };
-  }, [values, blocks]);
+  }, [values, blocks, profile]);
 
-  function onSubmit(next: BioFormValues) {
-    save.execute({ ...next, socials: next.socials.filter((row) => row.value.trim().length > 0) });
-  }
+  const section = (children: ReactNode) => (
+    <form onSubmit={submit} noValidate className="space-y-6">
+      {children}
+    </form>
+  );
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      <div className="space-y-6">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display text-xl">Your page</CardTitle>
-                <CardDescription>
-                  {profile
-                    ? "Changes appear on your public page as soon as you save."
-                    : "Pick a handle and fill in a few details. You can publish when you are ready."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                <FormField
-                  control={form.control}
-                  name="handle"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Handle</FormLabel>
-                      <div className="flex items-center">
-                        <span className="flex h-9 items-center rounded-l-lg border border-r-0 border-input bg-muted px-3 font-mono text-sm text-muted-foreground">
-                          {siteUrl.replace(/^https?:\/\//, "")}/@
-                        </span>
-                        <FormControl>
-                          <Input
-                            className="rounded-l-none font-mono"
-                            autoComplete="off"
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            {...field}
-                            onBlur={(event) => {
-                              field.onBlur();
-                              checkHandle(event.target.value);
-                            }}
-                          />
-                        </FormControl>
-                      </div>
-                      <p
-                        aria-live="polite"
-                        className={cn(
-                          "min-h-4 text-xs",
-                          handleStatus?.available ? "text-success" : "text-destructive",
-                        )}
-                        data-testid="handle-status"
-                      >
-                        {check.isPending
-                          ? "Checking…"
-                          : handleStatus
-                            ? handleStatus.available
-                              ? "Available"
-                              : handleStatus.reason
-                            : ""}
-                      </p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="displayName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Alice Example" autoComplete="off" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="avatarUrl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Picture link (optional)</FormLabel>
-                        <FormControl>
-                          <Input type="url" placeholder="https://…/me.jpg" autoComplete="off" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
-                  control={form.control}
-                  name="bio"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Bio</FormLabel>
-                      <FormControl>
-                        <Textarea rows={3} placeholder="A line or two about you" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        {[...field.value].length}/{LIMITS.bioTextMax}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="theme"
-                  render={({ field }) => (
-                    <FormItem>
-                      <PalettePicker
-                        name="theme"
-                        legend="Look"
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display text-xl">Social links</CardTitle>
-                <CardDescription>
-                  Shown as round icons under your bio. Use a profile link, or just a handle for most networks.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {socialRows.fields.map((row, index) => (
-                  <div key={row.id} className="flex items-start gap-2">
-                    <FormField
-                      control={form.control}
-                      name={`socials.${index}.platform`}
-                      render={({ field }) => (
-                        <FormItem className="w-32 shrink-0 sm:w-40">
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <FormControl>
-                              <SelectTrigger aria-label={`Network for link ${index + 1}`}>
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {SOCIAL_PLATFORMS.map((platform) => (
-                                <SelectItem key={platform} value={platform}>
-                                  {SOCIAL_RULES[platform].label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`socials.${index}.value`}
-                      render={({ field }) => (
-                        <FormItem className="min-w-0 flex-1">
-                          <FormControl>
-                            <Input
-                              aria-label={`Link ${index + 1}`}
-                              placeholder="@handle or https://…"
-                              autoComplete="off"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => socialRows.remove(index)}
-                      aria-label={`Remove link ${index + 1}`}
-                    >
-                      <X className="size-4" aria-hidden />
-                    </Button>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={socialRows.fields.length >= LIMITS.bioSocialsMax}
-                  onClick={() => socialRows.append({ platform: "instagram", value: "" })}
-                >
-                  <Plus className="size-4" aria-hidden /> Add a social link
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="space-y-5 pt-6">
-                <FormField
-                  control={form.control}
-                  name="isPublished"
-                  render={({ field }) => (
-                    <FormItem className="flex items-center justify-between gap-4">
-                      <div className="space-y-0.5">
-                        <FormLabel>Published</FormLabel>
-                        <FormDescription>
-                          {field.value
-                            ? "Anyone with the link can see your page."
-                            : "Only you can see this draft."}
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch checked={field.value} onCheckedChange={field.onChange} />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="showBadge"
-                  render={({ field }) => (
-                    <FormItem className="flex items-center justify-between gap-4">
-                      <div className="space-y-0.5">
-                        <FormLabel>Show &ldquo;Powered by&rdquo; badge</FormLabel>
-                        <FormDescription>
-                          A small credit at the bottom of your page. Totally optional.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch checked={field.value} onCheckedChange={field.onChange} />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button type="submit" disabled={save.isPending} data-testid="bio-save">
-                    {save.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-                    {profile ? "Save changes" : "Create page"}
-                  </Button>
-                  {profile ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => setConfirmDelete(true)}
-                    >
-                      <Trash2 className="size-4" aria-hidden /> Delete page
-                    </Button>
-                  ) : null}
-                </div>
-              </CardContent>
-            </Card>
-          </form>
-        </Form>
-
-        <BlocksCard enabled={profile !== null} blocks={blocks} onChange={setBlocks} />
+    <div className="space-y-6">
+      <UnsavedGuard dirty={dirty} />
+      <div className="flex flex-wrap items-center gap-2 border-b pb-5">
+        <Badge variant={profile.isPublished ? "default" : "secondary"} className="mr-1">
+          {profile.isPublished ? "Published" : "Draft"}
+        </Badge>
+        <code className="min-w-0 truncate rounded-md bg-muted px-2 py-1.5 text-xs">{profile.pageUrl}</code>
+        <CopyButton value={profile.pageUrl} label="Copy link" />
+        {profile.isPublished ? (
+          <Button variant="outline" size="sm" asChild>
+            {/* A plain link: the page has its own security policy, which only a full load applies. */}
+            <a href={`/@${profile.handle}`} target="_blank" rel="noopener">
+              <ExternalLink className="size-4" aria-hidden /> Open
+            </a>
+          </Button>
+        ) : null}
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button type="button" variant="outline" size="sm" className="lg:hidden">
+              <Eye className="size-4" aria-hidden /> Preview
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="h-[92svh] gap-0 p-0" aria-describedby={undefined}>
+            <SheetTitle className="border-b p-4 text-base">Preview</SheetTitle>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <BioPageView page={preview} preview />
+            </div>
+          </SheetContent>
+        </Sheet>
+        <div className="ml-auto">
+          {profile.isPublished ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={publish.isPending}
+              onClick={() =>
+                setConfirmation({
+                  title: "Take your page offline?",
+                  description:
+                    "Visitors will see a “not found” page until you publish it again. Nothing is deleted.",
+                  action: "Take offline",
+                  destructive: true,
+                  onConfirm: () => publish.execute({ isPublished: false }),
+                })
+              }
+            >
+              Unpublish
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              disabled={publish.isPending || dirty}
+              onClick={() => publish.execute({ isPublished: true })}
+            >
+              {publish.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+              Publish page
+            </Button>
+          )}
+        </div>
+        {!profile.isPublished && dirty ? (
+          <p className="w-full text-right text-xs text-muted-foreground">Save your changes, then publish.</p>
+        ) : null}
       </div>
 
-      <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start" aria-label="Preview">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg">Preview</h2>
-          {profile ? (
-            <Badge variant={profile.isPublished ? "default" : "secondary"}>
-              {profile.isPublished ? "Published" : "Draft"}
-            </Badge>
-          ) : null}
-        </div>
-        <div
-          className="h-[34rem] overflow-y-auto overscroll-contain rounded-[2rem] border-4 border-foreground/80 shadow-sm"
-          data-testid="bio-preview"
-        >
-          <BioPageView page={preview} preview />
-        </div>
-        {profile ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1.5 text-xs">
-              {profile.pageUrl}
-            </code>
-            <CopyButton value={profile.pageUrl} label="Copy link" />
-            {profile.isPublished ? (
-              <Button variant="outline" size="sm" asChild>
-                {/* A plain link: the page has its own security policy, which only a full load applies. */}
-                <a href={`/@${profile.handle}`} target="_blank" rel="noopener">
-                  <ExternalLink className="size-4" aria-hidden /> Open
-                </a>
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </aside>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <Form {...form}>
+          <Tabs value={tab} onValueChange={(next) => showTab(next as BioTab)} className="min-w-0 gap-6">
+            <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
+              {BIO_TABS.map((key) => (
+                <TabsTrigger key={key} value={key} className="flex-none px-3">
+                  {BIO_TAB_LABELS[key]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {/* All of them stay in the page, so half-written content survives a look at another tab. */}
+            <TabsContent value="content" forceMount className="space-y-6 data-[state=inactive]:hidden">
+              <BlocksCard blocks={blocks} onChange={onBlocks} />
+              {section(
+                <>
+                  <ProfileCard form={form} />
+                  <SocialsCard form={form} />
+                </>,
+              )}
+            </TabsContent>
+            <TabsContent value="design" forceMount className="data-[state=inactive]:hidden">
+              {section(<DesignFields form={form} />)}
+            </TabsContent>
+            <TabsContent value="settings" forceMount className="space-y-6 data-[state=inactive]:hidden">
+              {section(<SettingsFields form={form} siteUrl={siteUrl} handle={profile.handle} />)}
+              <DeletePageCard
+                onDelete={() =>
+                  setConfirmation({
+                    title: "Delete your bio page?",
+                    description:
+                      "The page and everything on it stop working right away, and the short links behind its buttons are removed. Your handle becomes available to others.",
+                    action: "Delete",
+                    destructive: true,
+                    onConfirm: () => removePage.execute({}),
+                  })
+                }
+              />
+            </TabsContent>
+          </Tabs>
+        </Form>
 
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete your bio page?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The page and everything on it stop working right away, and the short links behind its buttons
-              are removed. Your handle becomes available to others.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={() => removePage.execute({})}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <aside className="max-lg:hidden lg:sticky lg:top-24 lg:self-start" aria-label="Preview">
+          <div
+            className="h-[34rem] overflow-y-auto overscroll-contain rounded-[2rem] border-4 border-foreground/80"
+            data-testid="bio-preview"
+          >
+            <BioPageView page={preview} preview />
+          </div>
+        </aside>
+      </div>
+
+      {dirty ? (
+        <div
+          data-save-bar
+          className="sticky bottom-0 z-30 -mx-4 flex items-center gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6"
+        >
+          <Button type="button" disabled={save.isPending} onClick={() => submit()} data-testid="bio-save">
+            {save.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+            Save changes
+          </Button>
+          <Button type="button" variant="outline" onClick={() => form.reset(valuesFrom(profile))}>
+            Discard
+          </Button>
+          <span className="text-sm text-muted-foreground max-sm:sr-only">Not saved yet</span>
+        </div>
+      ) : null}
+      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </div>
   );
 }

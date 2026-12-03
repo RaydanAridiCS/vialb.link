@@ -2,6 +2,7 @@ import { z } from "zod";
 import { charLimit } from "@/lib/char-limit";
 import { handleProblem, normalizeHandle, normalizeSocialUrl, SOCIAL_PLATFORMS } from "@/lib/bio";
 import { BIO_LAYOUTS, bioBlockSchema } from "@/lib/bio-blocks";
+import { bioStyleSchema } from "@/lib/bio-style";
 import { LIMITS } from "@/lib/constants";
 import { PALETTE_KEYS } from "@/lib/palettes";
 import { PREVIEW_WARNINGS } from "@/lib/preview-page";
@@ -48,6 +49,9 @@ const optionalHttpsUrl = z
     }
   }, "Use a link that starts with https://");
 
+/** The form keeps the address next to the id to show the picture; only the id counts. */
+const uploadSchema = z.object({ id: z.uuid(), url: z.string() }).nullable().optional();
+
 export const saveBioProfileSchema = z.object({
   handle: bioHandleSchema,
   displayName: z
@@ -64,10 +68,14 @@ export const saveBioProfileSchema = z.object({
     .trim()
     .refine(...charLimit(LIMITS.bioTextMax, `The bio can be at most ${LIMITS.bioTextMax} characters`)),
   avatarUrl: optionalHttpsUrl,
+  avatar: uploadSchema,
+  background: uploadSchema,
   theme: z.enum(PALETTE_KEYS),
+  style: bioStyleSchema.optional(),
   socials: z.array(socialRowSchema).max(LIMITS.bioSocialsMax, `At most ${LIMITS.bioSocialsMax} social links`),
   showBadge: z.boolean(),
-  isPublished: z.boolean(),
+  /** Left out by the editor, which publishes on its own; see `setBioPublishedAction`. */
+  isPublished: z.boolean().optional(),
 });
 export type SaveBioProfileInput = z.infer<typeof saveBioProfileSchema>;
 

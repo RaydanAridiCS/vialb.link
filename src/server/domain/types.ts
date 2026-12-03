@@ -3,6 +3,7 @@
  * routes never see Drizzle row types.
  */
 
+import type { BioStyle } from "@/lib/bio-style";
 import type { SocialLink } from "@/lib/bio";
 import type { BioBlockContent, BioBlockKind, BioLayout } from "@/lib/bio-blocks";
 import type { InstanceBranding } from "@/lib/branding";
@@ -428,7 +429,11 @@ export interface BioProfile {
   displayName: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  avatarMediaId: string | null;
+  backgroundMediaId: string | null;
   theme: PaletteKey;
+  /** `null` is the default style. */
+  style: BioStyle | null;
   socials: SocialLink[];
   showBadge: boolean;
   isPublished: boolean;

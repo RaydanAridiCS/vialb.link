@@ -40,6 +40,7 @@ export class InMemoryMediaRepository implements IMediaRepository {
     const used = new Set([
       ...[...this.linkRepo.rows.values()].filter((l) => !l.deletedAt).map((l) => l.previewMediaId),
       ...[...this.bioRepo.buttons.values()].map((b) => b.thumbnailMediaId),
+      ...[...this.bioRepo.profiles.values()].flatMap((p) => [p.avatarMediaId, p.backgroundMediaId]),
     ]);
     const doomed = [...this.rows.values()].filter((r) => r.createdAt < before && !used.has(r.id));
     for (const row of doomed) this.rows.delete(row.id);

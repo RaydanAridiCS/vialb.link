@@ -9,10 +9,12 @@ import {
   removeBioBlockAction,
   reorderBioBlocksAction,
   saveBioProfileAction,
+  setBioPublishedAction,
   updateBioBlockAction,
 } from "@/features/bio/actions";
 import { BioEditor } from "@/features/bio/components/bio-editor";
 import { BioPageView } from "@/features/bio/components/bio-page-view";
+import { DEFAULT_BIO_STYLE } from "@/lib/bio-style";
 import { parseEmbed } from "@/lib/embeds";
 import { PALETTES } from "@/lib/palettes";
 import type { BioBlockDto, BioEditorDto, BioPageDto, BioProfileDto } from "@/server/services/bio.service";
@@ -25,6 +27,7 @@ vi.mock("@/features/bio/actions", () => ({
   removeBioBlockAction: vi.fn(),
   reorderBioBlocksAction: vi.fn(),
   saveBioProfileAction: vi.fn(),
+  setBioPublishedAction: vi.fn(),
   updateBioBlockAction: vi.fn(),
 }));
 // Runs the "action" and then the success or error callback, like the real hook does after the server replies.
@@ -49,6 +52,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 const save = mocked(saveBioProfileAction);
+const publish = mocked(setBioPublishedAction);
 const check = mocked(checkBioHandleAction);
 const add = mocked(addBioBlockAction);
 const update = mocked(updateBioBlockAction);
@@ -61,7 +65,10 @@ const profile: BioProfileDto = {
   displayName: "Alice",
   bio: "Maker",
   avatarUrl: null,
+  avatar: null,
+  background: null,
   theme: "paper",
+  style: DEFAULT_BIO_STYLE,
   socials: [],
   showBadge: true,
   isPublished: true,
@@ -122,7 +129,9 @@ const page: BioPageDto = {
   displayName: "Alice Example",
   bio: "Line one\nLine two",
   avatarUrl: "https://img.example/a.png",
+  backgroundUrl: null,
   theme: "forest",
+  style: DEFAULT_BIO_STYLE,
   socials: [
     { platform: "github", url: "https://github.com/alice" },
     { platform: "email", url: "mailto:me@example.com" },
@@ -135,7 +144,7 @@ const page: BioPageDto = {
 };
 
 beforeEach(() => {
-  for (const fn of [save, check, add, update, remove, reorder, deletePage]) fn.mockReset();
+  for (const fn of [save, publish, check, add, update, remove, reorder, deletePage]) fn.mockReset();
 });
 
 describe("BioPageView", () => {
@@ -276,95 +285,199 @@ describe("BioBlocksView", () => {
   });
 });
 
-describe("BioEditor before a page exists", () => {
-  it("starts from the suggestion, previews it, and keeps buttons locked", () => {
-    renderEditor({ profile: null, blocks: [] });
-    expect(screen.getByLabelText("Handle")).toHaveValue("suggested");
-    expect(screen.getByLabelText("Name")).toHaveValue("Suggested Name");
-    expect(within(screen.getByTestId("bio-preview")).getByText("Suggested Name")).toBeInTheDocument();
-    expect(screen.getByText("Create your page first, then add links and content here.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Button label")).toBeDisabled();
-    expect(screen.getByTestId("bio-add-button")).toBeDisabled();
-    expect(screen.getByTestId("bio-save")).toHaveTextContent("Create page");
+describe("a page's own look", () => {
+  it("uses the owner's colours, shapes and order", () => {
+    const colors = {
+      background: "#FFFDF5",
+      text: "#23303A",
+      button: "#23303A",
+      buttonText: "#FFFDF5",
+      accent: "#F2C230",
+    };
+    const { rerender } = render(
+      <BioPageView page={{ ...page, style: { ...DEFAULT_BIO_STYLE, colors, corners: "square" } }} />,
+    );
+    expect(screen.getByTestId("bio-page")).toHaveStyle({ background: "#FFFDF5", color: "#23303A" });
+    const shop = screen.getByRole("link", { name: "My shop" });
+    expect(shop).toHaveStyle({ background: "#23303A", borderRadius: "0px" });
+    expect(
+      screen.getByRole("link", { name: "GitHub" }).compareDocumentPosition(shop) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    rerender(
+      <BioPageView
+        page={{ ...page, style: { ...DEFAULT_BIO_STYLE, buttons: "outline", socials: "bottom" } }}
+      />,
+    );
+    const outlined = screen.getByRole("link", { name: "My shop" });
+    expect(outlined).toHaveStyle({ color: PALETTES.forest.fg });
+    expect(
+      screen.getByRole("link", { name: "GitHub" }).compareDocumentPosition(outlined) &
+        Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
   });
 
-  it("previews edits as you type, including the theme and a social link", async () => {
-    const user = renderEditor({ profile: null, blocks: [] });
-    await user.clear(screen.getByLabelText("Name"));
-    await user.type(screen.getByLabelText("Name"), "Zed");
-    expect(within(screen.getByTestId("bio-preview")).getByText("Zed")).toBeInTheDocument();
+  it("puts a veil or a card between a background picture and the text", () => {
+    const withPicture = { ...page, avatarUrl: null, backgroundUrl: "/api/media/bg" };
+    const { rerender } = render(<BioPageView page={withPicture} />);
+    const picture = document.querySelector('img[src="/api/media/bg"]');
+    expect(picture?.nextElementSibling).toHaveStyle({ background: PALETTES.forest.bg });
 
-    await user.click(screen.getByText("Ocean", { exact: true }));
-    expect(within(screen.getByTestId("bio-preview")).getByTestId("bio-page")).toHaveStyle({
-      background: PALETTES.ocean.bg,
-    });
+    rerender(<BioPageView page={{ ...withPicture, style: { ...DEFAULT_BIO_STYLE, panel: "card" } }} />);
+    expect(document.querySelector('img[src="/api/media/bg"]')?.nextElementSibling).toBeNull();
+    expect(screen.getByRole("main")).toHaveStyle({ background: PALETTES.forest.bg });
+  });
+});
 
-    await user.click(screen.getByRole("button", { name: "Add a social link" }));
-    await user.type(screen.getByLabelText("Link 1"), "@zed");
-    expect(within(screen.getByTestId("bio-preview")).getByText("Instagram")).toBeInTheDocument();
+describe("BioEditor before a page exists", () => {
+  const empty: BioEditorDto = { profile: null, blocks: [] };
+
+  it("asks for an address and a name, starting from the suggestion", async () => {
+    save.mockResolvedValue({ data: { profile: { ...profile, handle: "suggested", isPublished: false } } });
+    const user = renderEditor(empty);
+    expect(screen.getByLabelText("Handle")).toHaveValue("suggested");
+    expect(screen.getByLabelText("Name")).toHaveValue("Suggested Name");
+    expect(screen.queryByTestId("bio-add-button")).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId("bio-create"));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[0]).toMatchObject({ handle: "suggested", displayName: "Suggested Name" });
+    expect(save.mock.calls[0]?.[0]).not.toHaveProperty("isPublished");
+    expect(await screen.findByTestId("bio-add-button")).toBeEnabled();
+    expect(screen.getByText("Draft")).toBeInTheDocument();
   });
 
   it("explains a bad handle instead of sending it", async () => {
-    const user = renderEditor({ profile: null, blocks: [] });
+    const user = renderEditor(empty);
     await user.clear(screen.getByLabelText("Handle"));
     await user.type(screen.getByLabelText("Handle"), "admin");
-    await user.click(screen.getByTestId("bio-save"));
+    await user.click(screen.getByTestId("bio-create"));
     expect(await screen.findByText("This handle is reserved, please choose another")).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("rejects a social link that points at the wrong site", async () => {
-    const user = renderEditor({ profile: null, blocks: [] });
-    await user.click(screen.getByRole("button", { name: "Add a social link" }));
-    await user.type(screen.getByLabelText("Link 1"), "https://evil.example/alice");
-    await user.click(screen.getByTestId("bio-save"));
-    expect(await screen.findByText("This does not look like a link to Instagram")).toBeInTheDocument();
-    expect(save).not.toHaveBeenCalled();
-  });
-
-  it("saves, drops blank social rows, and unlocks the buttons", async () => {
-    save.mockResolvedValue({ data: { profile: { ...profile, handle: "suggested", isPublished: false } } });
-    const user = renderEditor({ profile: null, blocks: [] });
-    await user.click(screen.getByRole("button", { name: "Add a social link" }));
-    await user.click(screen.getByTestId("bio-save"));
-
-    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0]?.[0]).toMatchObject({
-      handle: "suggested",
-      displayName: "Suggested Name",
-      theme: "paper",
-      socials: [],
-      isPublished: false,
-      showBadge: true,
-    });
-    await waitFor(() => expect(screen.getByLabelText("Button label")).toBeEnabled());
-    expect(router.refresh).toHaveBeenCalled();
-    expect(screen.getByTestId("bio-save")).toHaveTextContent("Save changes");
-  });
-
   it("shows a server-side handle error on the field", async () => {
     save.mockResolvedValue({ serverError: { message: "This handle is taken", field: "handle" } });
-    const user = renderEditor({ profile: null, blocks: [] });
-    await user.click(screen.getByTestId("bio-save"));
+    const user = renderEditor(empty);
+    await user.click(screen.getByTestId("bio-create"));
     expect(await screen.findByText("This handle is taken")).toBeInTheDocument();
   });
 
-  it("reports whether a handle is free when you leave the field", async () => {
+  it("reports whether a handle is free when you leave the field, and forgets it when you type on", async () => {
     check.mockResolvedValue({ data: { available: false, reason: "This handle is taken" } });
-    const user = renderEditor({ profile: null, blocks: [] });
+    const user = renderEditor(empty);
     await user.clear(screen.getByLabelText("Handle"));
     await user.type(screen.getByLabelText("Handle"), "taken_one");
     await user.tab();
     expect(await screen.findByText("This handle is taken")).toBeInTheDocument();
     expect(check).toHaveBeenCalledWith({ handle: "taken_one" });
+    await user.type(screen.getByLabelText("Handle"), "x");
+    expect(screen.queryByText("This handle is taken")).not.toBeInTheDocument();
   });
 
   it("does not ask the server about handles it can already reject", async () => {
-    const user = renderEditor({ profile: null, blocks: [] });
+    const user = renderEditor(empty);
     await user.clear(screen.getByLabelText("Handle"));
     await user.type(screen.getByLabelText("Handle"), "no");
     await user.tab();
     expect(check).not.toHaveBeenCalled();
+  });
+});
+
+describe("BioEditor with a page", () => {
+  const initial: BioEditorDto = { profile, blocks: [] };
+  const preview = () => within(screen.getByTestId("bio-preview"));
+  const openTab = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+    user.click(screen.getByRole("tab", { name }));
+
+  it("previews edits as you type, and offers to save only when something changed", async () => {
+    const user = renderEditor(initial);
+    expect(screen.queryByTestId("bio-save")).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText("Name"));
+    await user.type(screen.getByLabelText("Name"), "Zed");
+    expect(preview().getByText("Zed")).toBeInTheDocument();
+    expect(screen.getByTestId("bio-save")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Add a social link" }));
+    await user.type(screen.getByLabelText("Link 1"), "@zed");
+    expect(preview().getByText("Instagram")).toBeInTheDocument();
+
+    await openTab(user, "Design");
+    await user.click(screen.getByText("Ocean", { exact: true }));
+    expect(preview().getByTestId("bio-page")).toHaveStyle({ background: PALETTES.ocean.bg });
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(preview().getByText("Alice")).toBeInTheDocument();
+    expect(screen.queryByTestId("bio-save")).not.toBeInTheDocument();
+  });
+
+  it("saves, dropping blank social rows and leaving publishing alone", async () => {
+    save.mockResolvedValue({ data: { profile: { ...profile, displayName: "Zed" } } });
+    const user = renderEditor(initial);
+    await user.clear(screen.getByLabelText("Name"));
+    await user.type(screen.getByLabelText("Name"), "Zed");
+    await user.click(screen.getByRole("button", { name: "Add a social link" }));
+    await user.click(screen.getByTestId("bio-save"));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[0]).toMatchObject({
+      handle: "alice",
+      displayName: "Zed",
+      theme: "paper",
+      style: DEFAULT_BIO_STYLE,
+      socials: [],
+      showBadge: true,
+    });
+    expect(save.mock.calls[0]?.[0]).not.toHaveProperty("isPublished");
+    await waitFor(() => expect(screen.queryByTestId("bio-save")).not.toBeInTheDocument());
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("goes to the tab with the problem when saving is refused", async () => {
+    const user = renderEditor(initial);
+    await user.click(screen.getByRole("button", { name: "Add a social link" }));
+    await user.type(screen.getByLabelText("Link 1"), "https://evil.example/alice");
+    await openTab(user, "Design");
+    await user.click(screen.getByTestId("bio-save"));
+    expect(await screen.findByText("This does not look like a link to Instagram")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Content" })).toHaveAttribute("aria-selected", "true");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("starts own colours from the chosen look and says which one cannot be read", async () => {
+    const user = renderEditor(initial);
+    await openTab(user, "Design");
+    await user.click(screen.getByRole("switch", { name: "Use my own colours" }));
+    expect(screen.getByLabelText("Background")).toHaveValue(PALETTES.paper.bg);
+
+    await user.clear(screen.getByLabelText("Text"));
+    await user.type(screen.getByLabelText("Text"), "#EEEEEE");
+    expect(screen.getByText(/hard to read on the background/)).toBeInTheDocument();
+    // The preview keeps showing colours that work.
+    expect(preview().getByTestId("bio-page")).toHaveStyle({ color: PALETTES.paper.fg });
+    await user.click(screen.getByTestId("bio-save"));
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("publishes on its own, and asks before taking a page offline", async () => {
+    publish.mockResolvedValue({ data: { profile } });
+    const user = renderEditor({ ...initial, profile: { ...profile, isPublished: false } });
+    await user.click(screen.getByRole("button", { name: "Publish page" }));
+    expect(publish).toHaveBeenCalledWith({ isPublished: true });
+    expect(await screen.findByText("Published")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Unpublish" }));
+    expect(publish).toHaveBeenCalledTimes(1);
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Take offline" }));
+    expect(publish).toHaveBeenCalledWith({ isPublished: false });
+  });
+
+  it("does not publish over unsaved changes", async () => {
+    const user = renderEditor({ ...initial, profile: { ...profile, isPublished: false } });
+    await user.type(screen.getByLabelText("Name"), "x");
+    expect(screen.getByRole("button", { name: "Publish page" })).toBeDisabled();
+    expect(screen.getByText("Save your changes, then publish.")).toBeInTheDocument();
   });
 });
 
@@ -590,13 +703,12 @@ describe("BioEditor with a page and buttons", () => {
   it("deletes the whole page after confirmation", async () => {
     deletePage.mockResolvedValue({ data: { deleted: true } });
     const user = renderEditor(initial);
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
     await user.click(screen.getByRole("button", { name: "Delete page" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(deletePage).toHaveBeenCalled();
-    expect(
-      await screen.findByText("Create your page first, then add links and content here."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Create your page")).toBeInTheDocument();
   });
 
   it("offers the public link only while published", () => {

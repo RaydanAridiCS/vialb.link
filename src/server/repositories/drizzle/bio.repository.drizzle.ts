@@ -34,6 +34,15 @@ export class DrizzleBioRepository implements IBioRepository {
     }
   }
 
+  async setPublished(userId: string, isPublished: boolean): Promise<BioProfile | null> {
+    const [row] = await this.db
+      .update(bioProfiles)
+      .set({ isPublished })
+      .where(eq(bioProfiles.userId, userId))
+      .returning();
+    return row ?? null;
+  }
+
   async deleteProfile(userId: string): Promise<BioBlock[]> {
     return this.db.transaction(async (tx) => {
       const removed = await tx.delete(bioButtons).where(eq(bioButtons.userId, userId)).returning();

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { withDb } from "./db";
 import { BROWSER_UA } from "./helpers";
 
@@ -13,10 +14,21 @@ async function createPage(page: Page, handle: string, options: { publish?: boole
   await page.goto("/dashboard/bio");
   await page.getByLabel("Handle").fill(handle);
   await page.getByLabel("Name", { exact: true }).fill(options.name ?? "Alice Example");
+  await page.getByTestId("bio-create").click();
+  await expect(page.getByText(/Page created/)).toBeVisible();
   await page.getByLabel("Bio", { exact: true }).fill("Maker of small things");
-  if (options.publish ?? true) await page.getByRole("switch", { name: "Published" }).click();
+  await save(page);
+  if (options.publish ?? true) await publish(page);
+}
+
+async function save(page: Page) {
   await page.getByTestId("bio-save").click();
-  await expect(page.getByText(/Page saved/)).toBeVisible();
+  await expect(page.getByTestId("bio-save")).toHaveCount(0);
+}
+
+async function publish(page: Page) {
+  await page.getByRole("button", { name: "Publish page" }).click();
+  await expect(page.getByRole("button", { name: "Unpublish" })).toBeVisible();
 }
 
 async function addButton(page: Page, label: string, url: string) {
@@ -36,15 +48,16 @@ test.describe("link-in-bio", () => {
   test("build a page, publish it, and visitors can use it", async ({ page, browser }) => {
     const handle = uniqueHandle();
     await page.goto("/dashboard/bio");
-    await expect(page.getByText("Create your page first")).toBeVisible();
+    await expect(page.getByText("Create your page", { exact: true })).toBeVisible();
 
     await createPage(page, handle);
-    await page.getByText("Forest", { exact: true }).click();
     await page.getByRole("button", { name: "Add a social link" }).click();
     await page.getByLabel("Link 1", { exact: true }).fill("@alice");
     await expect(page.getByTestId("bio-preview")).toContainText("Alice Example");
-    await page.getByTestId("bio-save").click();
-    await expect(page.getByText(/Page saved/)).toBeVisible();
+    await page.getByRole("tab", { name: "Design" }).click();
+    await page.getByText("Forest", { exact: true }).click();
+    await save(page);
+    await page.getByRole("tab", { name: "Content" }).click();
 
     await addButton(page, "My shop", "https://example.com/shop");
     await addButton(page, "My blog", "https://example.com/blog");
@@ -88,9 +101,7 @@ test.describe("link-in-bio", () => {
 
     expect((await request.get(`/@${handle}`)).status()).toBe(404);
 
-    await page.getByRole("switch", { name: "Published" }).click();
-    await page.getByTestId("bio-save").click();
-    await expect(page.getByText("Page saved and live")).toBeVisible();
+    await publish(page);
     expect((await request.get(`/@${handle}`)).status()).toBe(200);
 
     const upper = await request.get(`/@${handle.toUpperCase()}`, { maxRedirects: 0 });
@@ -101,6 +112,11 @@ test.describe("link-in-bio", () => {
     expect(internal.status()).toBe(308);
     expect(new URL(internal.headers()["location"] ?? "", "http://localhost").pathname).toBe(`/@${handle}`);
 
+    await page.getByRole("button", { name: "Unpublish" }).click();
+    await page.getByRole("button", { name: "Take offline" }).click();
+    await expect(page.getByRole("button", { name: "Publish page" })).toBeVisible();
+    expect((await request.get(`/@${handle}`)).status()).toBe(404);
+
     // A short link that merely starts with "u" is not mistaken for a bio page.
     expect((await request.get("/ualice-nope", { maxRedirects: 0 })).status()).toBe(404);
   });
@@ -108,11 +124,11 @@ test.describe("link-in-bio", () => {
   test("refuses reserved handles and explains why", async ({ page }) => {
     await page.goto("/dashboard/bio");
     await page.getByLabel("Handle").fill("admin");
-    await page.getByTestId("bio-save").click();
+    await page.getByTestId("bio-create").click();
     await expect(page.getByText("This handle is reserved, please choose another")).toBeVisible();
 
     await page.getByLabel("Handle").fill("ab");
-    await page.getByTestId("bio-save").click();
+    await page.getByTestId("bio-create").click();
     await expect(page.getByText(/3-30 characters/)).toBeVisible();
   });
 
@@ -204,6 +220,37 @@ test.describe("link-in-bio", () => {
     }).toPass({ timeout: 10_000 });
   });
 
+  test("a page can have its own colours, shapes and pictures", async ({ page, request }) => {
+    const handle = uniqueHandle();
+    await createPage(page, handle);
+    await page.getByRole("tab", { name: "Design" }).click();
+    await page.getByRole("switch", { name: "Use my own colours" }).click();
+    await page.getByLabel("Text", { exact: true }).fill("#F0F0F0");
+    await expect(page.getByText(/hard to read on the background/)).toBeVisible();
+    await page.getByLabel("Text", { exact: true }).fill("#102A43");
+    await page.getByLabel("Background", { exact: true }).fill("#FFF8E1");
+    await page.getByText("Square", { exact: true }).click();
+
+    const picture = await sharp({ create: { width: 40, height: 40, channels: 3, background: "#0f7a55" } })
+      .png()
+      .toBuffer();
+    await page
+      .getByRole("tabpanel", { name: "Design" })
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "bg.png", mimeType: "image/png", buffer: picture });
+    await page.getByText("A card under the text").click();
+    await save(page);
+
+    await page.reload();
+    await expect(page.getByRole("tab", { name: "Design" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByLabel("Background", { exact: true })).toHaveValue("#FFF8E1");
+
+    const html = await (await request.get(`/@${handle}`)).text();
+    expect(html).toContain("#FFF8E1");
+    const src = /src="(\/api\/media\/[^"]+)"/.exec(html)?.[1];
+    expect((await request.get(src ?? "/missing")).headers()["content-type"]).toBe("image/webp");
+  });
+
   test("a page can hold more than links, and players may only load on it", async ({ page, browser }) => {
     const handle = uniqueHandle();
     await createPage(page, handle);
@@ -289,9 +336,10 @@ test.describe("link-in-bio", () => {
     const html = await (await request.get(`/@${handle}`)).text();
     const code = /href="\/([^"]+)" rel="nofollow"/.exec(html)?.[1];
 
+    await page.getByRole("tab", { name: "Settings" }).click();
     await page.getByRole("button", { name: "Delete page" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByText("Create your page first")).toBeVisible();
+    await expect(page.getByText("Create your page", { exact: true })).toBeVisible();
 
     expect((await request.get(`/@${handle}`)).status()).toBe(404);
     expect(

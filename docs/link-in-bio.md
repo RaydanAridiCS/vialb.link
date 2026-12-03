@@ -16,12 +16,12 @@ https://vialb.link/@alice
 | Handle       | 3-30 characters: lowercase letters, digits and `_`. `@Alice` and `alice` are the same page. See [Handles](#handles). |
 | Name         | Up to 60 characters. Without one, the page shows `@handle`.                                                          |
 | Bio          | Up to 160 characters, line breaks kept. Shown as plain text, never as markup.                                        |
-| Picture link | An `https://` link to an image. Without one, a circle with your initial is shown. Nothing is uploaded or stored.     |
-| Look         | One of six fixed palettes (Paper, Ink, Forest, Ocean, Plum, Rose). Text is readable on every one (tested).           |
+| Picture      | Upload one, or give an `https://` link to one. An upload wins. Without either, a circle with your initial is shown.  |
+| Look         | One of six fixed palettes (Paper, Ink, Forest, Ocean, Plum, Rose), or your own. See [Look](#look).                   |
 | Social links | Up to 20 round icons. See [Social links](#social-links).                                                             |
 | Content      | Up to 100 blocks, in the order you set. See [Content](#content) and [Links](#links).                                 |
 | Badge        | A small "Powered by Vialb" credit at the bottom. On by default, off with one switch.                                 |
-| Published    | A draft is only visible to you. Unpublished and unknown handles both answer `404`.                                   |
+| Published    | One button, separate from saving. A draft is only visible to you. Unpublished and unknown handles both answer `404`. |
 
 ## Handles
 
@@ -32,6 +32,21 @@ https://vialb.link/@alice
   people racing for a handle cannot both get it.
 - Changing the handle is limited to 5 times per day. The old handle is free for anyone as soon as you move.
 - A short code that merely starts with `u` (for example `/uxyz123`) is unaffected; only `/@name` is a bio page.
+
+## Look
+
+Under **Design**, next to a live preview:
+
+- **Colours.** A ready-made palette, or five colours of your own: background, text, buttons, text on buttons, and links
+  that stand out. Text that has less than 4.5 : 1 contrast is refused, in the editor and again on the server. Quieter text
+  and the text on links that stand out are worked out from your colours, with the same limit.
+- **Background picture.** It stays in place while the page scrolls. Text on it stays readable either way: a **veil** of your
+  background colour, exactly as strong as the worst possible pixel needs, or a solid **card** under the text.
+- **Buttons** filled, outlined or with a hard shadow; **corners** square, rounded or round.
+- **Font**: the site's own, or a serif, typewriter or device font. None of them makes visitors download anything extra.
+- **Your picture** round above the name or large across the top, and **social icons** under the bio or at the end.
+
+Pages made before there was a choice keep the look they had. The rules are in `src/lib/bio-style.ts`.
 
 ## Social links
 
@@ -95,7 +110,7 @@ link stays; the visitor meets the password page.
 - A contact card is public: anyone who opens the page can read what is on it.
 - All text is rendered as text. A bio or label like `<script>` is shown literally (tested).
 - Outbound social links open in a new tab with `rel="noopener noreferrer nofollow ugc"`.
-- The picture is loaded **from the address you give**. Whoever runs that server can see the IP address
+- Uploaded pictures are served by this site. A picture **link** is loaded **from the address you give**. Whoever runs that server can see the IP address
   and browser of visitors who load your page, the same as any hot-linked image. Vialb sends no referrer
   with it. Prefer an image host you trust.
 - A banned account's page answers `404`.
@@ -115,7 +130,7 @@ with a `308`, so each page has one address. `u` and `verify-email` are in the re
 - A REST API for bio pages (the dashboard is the only editor for now).
 - Page-view counts. A button click arrives from the instance's own address, so referrers cannot tell
   you which page it came from; use the per-button click counts.
-- Custom colours, a sitemap, custom domains, and admin moderation tools beyond disabling links or banning.
+- A sitemap, custom domains, and admin moderation tools beyond disabling links or banning.
 
 ## Implementation map
 

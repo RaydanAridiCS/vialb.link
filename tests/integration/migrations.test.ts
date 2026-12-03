@@ -464,6 +464,7 @@ describe("migrations", () => {
     const check = postgres(url, { max: 1, onnotice: () => {} });
     const rows =
       await check`select kind, label, content, layout, highlight, starts_at, ends_at, link_id is not null as linked from bio_buttons`;
+    const pages = await check`select theme, style, avatar_media_id, background_media_id from bio_profiles`;
     const add = (kind: string) =>
       check`insert into bio_buttons (id, user_id, label, position, kind) values (gen_random_uuid(), 'bio-owner', 'x', 1, ${kind})`.then(
         () => "added",
@@ -483,6 +484,9 @@ describe("migrations", () => {
         ends_at: null,
         linked: true,
       },
+    ]);
+    expect([...pages]).toEqual([
+      { theme: "paper", style: null, avatar_media_id: null, background_media_id: null },
     ]);
     expect(heading).toBe("added");
     expect(linkWithoutLink).toBe("23514");

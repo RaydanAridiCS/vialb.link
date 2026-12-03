@@ -11,8 +11,10 @@ const QUALITIES = [82, 70, 55, 40];
 const BOXES: Record<MediaPurpose, { width: number; height: number; fit: "cover" | "inside" }> = {
   preview: { width: 1200, height: 1200, fit: "inside" },
   background: { width: 1600, height: 1600, fit: "inside" },
-  avatar: { width: 400, height: 400, fit: "cover" },
-  thumbnail: { width: 320, height: 320, fit: "cover" },
+  // Also used as the large picture across the top of a bio page.
+  avatar: { width: 800, height: 800, fit: "cover" },
+  // Also used large, above the label of a link, so it keeps its shape.
+  thumbnail: { width: 800, height: 800, fit: "inside" },
 };
 
 const ascii = (bytes: Uint8Array, start: number, end: number) =>

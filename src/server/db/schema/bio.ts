@@ -14,6 +14,7 @@ import {
 import { v7 as uuidv7 } from "uuid";
 import type { SocialLink } from "@/lib/bio";
 import type { BioBlockContent, BioBlockKind, BioLayout } from "@/lib/bio-blocks";
+import type { BioStyle } from "@/lib/bio-style";
 import type { PaletteKey } from "@/lib/palettes";
 import { user } from "./auth";
 import { links } from "./links";
@@ -30,8 +31,13 @@ export const bioProfiles = pgTable(
     handle: text("handle").notNull(),
     displayName: text("display_name"),
     bio: text("bio"),
+    /** A picture somewhere else on the web. An uploaded one (`avatar_media_id`) wins. */
     avatarUrl: text("avatar_url"),
+    avatarMediaId: uuid("avatar_media_id").references(() => media.id, { onDelete: "set null" }),
+    backgroundMediaId: uuid("background_media_id").references(() => media.id, { onDelete: "set null" }),
     theme: text("theme").$type<PaletteKey>().notNull().default("paper"),
+    /** Own colours, shapes, font and layout; `null` is the look every page started with. */
+    style: jsonb("style").$type<BioStyle>(),
     socials: jsonb("socials")
       .$type<SocialLink[]>()
       .notNull()

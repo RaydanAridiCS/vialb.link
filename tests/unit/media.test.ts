@@ -27,7 +27,7 @@ describe("SharpImageProcessor", () => {
   it("crops avatars to a square and never enlarges previews", async () => {
     const small = bytes(await picture(90, 60).png().toBuffer());
     expect(await images.process(small, "preview")).toMatchObject({ width: 90, height: 60 });
-    expect(await images.process(small, "avatar")).toMatchObject({ width: 400, height: 400 });
+    expect(await images.process(small, "avatar")).toMatchObject({ width: 800, height: 800 });
   });
 
   it("turns the picture upright and drops camera and location data", async () => {

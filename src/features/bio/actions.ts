@@ -26,11 +26,23 @@ export const saveBioProfileAction = authActionClient
       displayName: input.displayName,
       bio: input.bio,
       avatarUrl: input.avatarUrl,
+      avatarId: input.avatar && input.avatar.id,
+      backgroundId: input.background && input.background.id,
       theme: input.theme,
+      style: input.style,
       socials: input.socials.filter((row) => row.value.length > 0),
       showBadge: input.showBadge,
       isPublished: input.isPublished,
     });
+    revalidateBio();
+    return { profile };
+  });
+
+export const setBioPublishedAction = authActionClient
+  .metadata({ name: "set-bio-published" })
+  .inputSchema(z.object({ isPublished: z.boolean() }))
+  .action(async ({ parsedInput, ctx }) => {
+    const profile = await getContainer().bio.setPublished(ctx.actor, parsedInput.isPublished);
     revalidateBio();
     return { profile };
   });

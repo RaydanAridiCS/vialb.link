@@ -15,6 +15,7 @@ import {
   type BioLayout,
   type BioPublicBlock,
 } from "@/lib/bio-blocks";
+import { bioStyleSchema, readBioStyle, type BioStyle } from "@/lib/bio-style";
 import { LIMITS, RATE_LIMITS } from "@/lib/constants";
 import { mediaUrl, type MediaPurpose } from "@/lib/media";
 import { isPaletteKey, type PaletteKey } from "@/lib/palettes";
@@ -36,11 +37,15 @@ export interface SaveBioProfileCommand {
   displayName?: string | null;
   bio?: string | null;
   avatarUrl?: string | null;
+  /** Uploaded pictures. `undefined` keeps what is there, like `style` and `isPublished`. */
+  avatarId?: string | null;
+  backgroundId?: string | null;
   theme: PaletteKey;
+  style?: unknown;
   /** What the owner typed per platform; normalized and validated here. */
   socials: readonly { platform: string; value: string }[];
   showBadge: boolean;
-  isPublished: boolean;
+  isPublished?: boolean;
 }
 
 /** Settings any block can have, except the last two, which are for links. `undefined` keeps what is there. */
@@ -74,7 +79,10 @@ export interface BioProfileDto {
   displayName: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  avatar: { id: string; url: string } | null;
+  background: { id: string; url: string } | null;
   theme: PaletteKey;
+  style: BioStyle;
   socials: SocialLink[];
   showBadge: boolean;
   isPublished: boolean;
@@ -121,7 +129,9 @@ export interface BioPageDto {
   displayName: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  backgroundUrl: string | null;
   theme: PaletteKey;
+  style: BioStyle;
   socials: SocialLink[];
   showBadge: boolean;
   blocks: BioPublicBlock[];
@@ -167,7 +177,10 @@ export class BioService {
       displayName: profile.displayName,
       bio: profile.bio,
       avatarUrl: profile.avatarUrl,
+      avatar: picture(profile.avatarMediaId),
+      background: picture(profile.backgroundMediaId),
       theme: profile.theme,
+      style: readBioStyle(profile.style),
       socials: profile.socials,
       showBadge: profile.showBadge,
       isPublished: profile.isPublished,
@@ -222,6 +235,27 @@ export class BioService {
 
     if (!isPaletteKey(cmd.theme)) throw new ValidationError("Unknown theme", { field: "theme" });
     const avatarUrl = this.cleanAvatar(cmd.avatarUrl);
+    const style = cmd.style === undefined ? (existing?.style ?? null) : this.cleanStyle(cmd.style);
+    const avatarMediaId =
+      cmd.avatarId === undefined
+        ? (existing?.avatarMediaId ?? null)
+        : await this.ownPicture(
+            user.userId,
+            cmd.avatarId,
+            "avatar",
+            existing?.avatarMediaId ?? null,
+            "avatar",
+          );
+    const backgroundMediaId =
+      cmd.backgroundId === undefined
+        ? (existing?.backgroundMediaId ?? null)
+        : await this.ownPicture(
+            user.userId,
+            cmd.backgroundId,
+            "background",
+            existing?.backgroundMediaId ?? null,
+            "background",
+          );
     const socials = await this.cleanSocials(cmd.socials);
     const displayName = cleanText(cmd.displayName, LIMITS.bioDisplayNameMax, "displayName", "The name");
     const bio = cleanText(cmd.bio, LIMITS.bioTextMax, "bio", "The bio");
@@ -238,10 +272,13 @@ export class BioService {
         displayName,
         bio,
         avatarUrl,
+        avatarMediaId,
+        backgroundMediaId,
         theme: cmd.theme,
+        style,
         socials,
         showBadge: cmd.showBadge,
-        isPublished: cmd.isPublished,
+        isPublished: cmd.isPublished ?? existing?.isPublished ?? false,
       });
       return this.profileDto(saved);
     } catch (error) {
@@ -250,6 +287,24 @@ export class BioService {
       }
       throw error;
     }
+  }
+
+  /** On its own, so a page can always be taken offline, whatever else is half-finished in the editor. */
+  async setPublished(actor: Actor, isPublished: boolean): Promise<BioProfileDto> {
+    const user = requireUser(actor);
+    const saved = await this.deps.bio.setPublished(user.userId, isPublished);
+    if (!saved) throw new NotFoundError("Create your page first");
+    return this.profileDto(saved);
+  }
+
+  private cleanStyle(raw: unknown): BioStyle | null {
+    if (raw === null) return null;
+    const result = bioStyleSchema.safeParse(raw);
+    if (result.success) return result.data;
+    const issue = result.error.issues[0];
+    throw new ValidationError(issue?.message ?? "Check the design", {
+      field: ["style", ...(issue?.path ?? [])].join("."),
+    });
   }
 
   private cleanAvatar(raw: string | null | undefined): string | null {
@@ -518,8 +573,10 @@ export class BioService {
       handle: profile.handle,
       displayName: profile.displayName,
       bio: profile.bio,
-      avatarUrl: profile.avatarUrl,
+      avatarUrl: picture(profile.avatarMediaId)?.url ?? profile.avatarUrl,
+      backgroundUrl: picture(profile.backgroundMediaId)?.url ?? null,
       theme: profile.theme,
+      style: readBioStyle(profile.style),
       socials: profile.socials,
       showBadge: profile.showBadge,
       blocks: blocks.flatMap(
@@ -554,9 +611,7 @@ export class BioService {
       content: block.content,
       layout: block.layout,
       highlight: block.highlight,
-      thumbnail: block.thumbnailMediaId
-        ? { id: block.thumbnailMediaId, url: mediaUrl(block.thumbnailMediaId) }
-        : null,
+      thumbnail: picture(block.thumbnailMediaId),
       startsAt: block.startsAt?.toISOString() ?? null,
       endsAt: block.endsAt?.toISOString() ?? null,
       isVisible: block.isVisible,
@@ -584,6 +639,10 @@ function warningOf(link: Link): PreviewWarning {
   return link.previewInterstitial ? (link.previewPage?.warning ?? "none") : "none";
 }
 
+function picture(id: string | null): { id: string; url: string } | null {
+  return id ? { id, url: mediaUrl(id) } : null;
+}
+
 function isOnPage(block: BioBlock, now: Date): boolean {
   return (
     block.isVisible && !(block.startsAt && block.startsAt > now) && !(block.endsAt && block.endsAt <= now)
@@ -609,6 +668,6 @@ function publicBlock(
   now: Date,
 ): BioPublicBlock | null {
   if (block.kind === "link" && (!link || linkStatus(link, now) !== "active")) return null;
-  const imageUrl = block.thumbnailMediaId ? mediaUrl(block.thumbnailMediaId) : null;
+  const imageUrl = picture(block.thumbnailMediaId)?.url ?? null;
   return toPublicBlock({ ...block, imageUrl }, link ? `/${encodeURIComponent(link.code)}` : "", handle);
 }

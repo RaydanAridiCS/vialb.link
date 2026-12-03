@@ -1,7 +1,7 @@
 /**
  * Fixed colour palettes shared by bio pages and social cards. Users pick a key, never a free colour,
  * so every combination is readable and the set stays on brand (no orange). Contrast is asserted in
- * tests/unit/palettes.test.ts.
+ * tests/unit/bio.test.ts.
  */
 export const PALETTE_KEYS = ["paper", "ink", "forest", "ocean", "plum", "rose"] as const;
 export type PaletteKey = (typeof PALETTE_KEYS)[number];
@@ -17,7 +17,7 @@ export interface Palette {
   /** Filled button background and its text colour. */
   button: string;
   buttonFg: string;
-  /** Decorative highlight (gradients, borders); never used for text. */
+  /** Highlight: borders, gradients, and the background of bio links that stand out (with `bg` as their text). */
   accent: string;
 }
 
