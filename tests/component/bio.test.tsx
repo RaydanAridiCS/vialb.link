@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  bioSignUpAction,
   addBioBlockAction,
   checkBioHandleAction,
   deleteBioPageAction,
@@ -28,6 +29,8 @@ vi.mock("@/features/bio/actions", () => ({
   reorderBioBlocksAction: vi.fn(),
   saveBioProfileAction: vi.fn(),
   setBioPublishedAction: vi.fn(),
+  bioSignUpAction: vi.fn(),
+  removeBioSubscriberAction: vi.fn(),
   updateBioBlockAction: vi.fn(),
 }));
 // Runs the "action" and then the success or error callback, like the real hook does after the server replies.
@@ -53,6 +56,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 const save = mocked(saveBioProfileAction);
 const publish = mocked(setBioPublishedAction);
+const signUp = mocked(bioSignUpAction);
 const check = mocked(checkBioHandleAction);
 const add = mocked(addBioBlockAction);
 const update = mocked(updateBioBlockAction);
@@ -148,7 +152,7 @@ const page: BioPageDto = {
 };
 
 beforeEach(() => {
-  for (const fn of [save, publish, check, add, update, remove, reorder, deletePage]) fn.mockReset();
+  for (const fn of [save, publish, signUp, check, add, update, remove, reorder, deletePage]) fn.mockReset();
 });
 
 describe("BioPageView", () => {
@@ -286,6 +290,59 @@ describe("BioBlocksView", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(0);
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(screen.queryAllByRole("heading")).toHaveLength(0);
+  });
+});
+
+describe("the email sign-up on a page", () => {
+  const form: BioPageDto["blocks"][number] = {
+    kind: "signup",
+    id: "s",
+    label: "Stay in touch",
+    text: "One email a month",
+    button: "Join",
+    consent: "I agree that Alice keeps my address and may email me.",
+    handle: "alice",
+  };
+
+  it("asks for an address and a tick, then says thank you", async () => {
+    signUp.mockResolvedValue({ data: { done: true } });
+    const user = userEvent.setup();
+    render(<BioPageView page={{ ...page, blocks: [form] }} />);
+    await user.click(screen.getByRole("button", { name: "Join" }));
+    expect(await screen.findByText("Enter your email address")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Email address"), "me@example.com");
+    await user.click(screen.getByRole("button", { name: "Join" }));
+    expect(await screen.findByText("Tick the box to agree first")).toBeInTheDocument();
+    expect(signUp).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("checkbox", { name: /Alice keeps my address/ }));
+    await user.click(screen.getByRole("button", { name: "Join" }));
+    expect(await screen.findByText("Thank you, you are on the list.")).toBeInTheDocument();
+    expect(signUp.mock.calls[0]?.[0]).toMatchObject({
+      handle: "alice",
+      blockId: "s",
+      email: "me@example.com",
+      consent: true,
+      website: "",
+    });
+  });
+
+  it("says why it did not work and keeps what was typed", async () => {
+    signUp.mockResolvedValue({ serverError: { message: "This list is full right now" } });
+    const user = userEvent.setup();
+    render(<BioPageView page={{ ...page, blocks: [form] }} />);
+    await user.type(screen.getByLabelText("Email address"), "me@example.com");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Join" }));
+    expect(await screen.findByText("This list is full right now")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email address")).toHaveValue("me@example.com");
+  });
+
+  it("cannot be filled in inside the preview", () => {
+    render(<BioPageView page={{ ...page, blocks: [form] }} preview />);
+    expect(screen.getByText("Join")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 

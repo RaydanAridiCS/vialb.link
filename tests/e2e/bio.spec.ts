@@ -339,6 +339,53 @@ test.describe("link-in-bio", () => {
     expect(html).toMatch(/<meta name="robots" content="noindex/);
   });
 
+  test("visitors can leave their email address, and only the owner gets the list", async ({
+    page,
+    browser,
+  }) => {
+    const handle = uniqueHandle();
+    await createPage(page, handle);
+    await page.getByRole("button", { name: "Add something else" }).click();
+    await page.getByRole("menuitem", { name: "Email sign-up" }).click();
+    const form = page.getByTestId("block-form");
+    await form.getByLabel("What people get (optional)").fill("One email a month");
+    await form.getByRole("button", { name: "Add to page" }).click();
+    await expect(form).toHaveCount(0);
+
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const v = await visitor.newPage();
+    const join = async (email: string) => {
+      await v.goto(`/@${handle}`);
+      await v.getByLabel("Email address").fill(email);
+      await v.getByRole("checkbox", { name: /Alice Example keeps my address/ }).check();
+      await v.getByRole("button", { name: "Sign up" }).click();
+      await expect(v.getByText("Thank you, you are on the list.")).toBeVisible();
+    };
+    await join("fan@example.com");
+    await join("FAN@example.com");
+    await join("other@example.com");
+    // Three visits to the page: sending the form is not one more.
+    await expect.poll(() => withDb(async (sql) => (await sql`select id from bio_views`).length)).toBe(3);
+    expect((await visitor.request.get("/api/app/bio/subscribers.csv")).status()).toBe(401);
+    await visitor.close();
+
+    await page.getByRole("tab", { name: "Audience" }).click();
+    const audience = page.getByTestId("bio-audience");
+    await expect(audience).toContainText("2 addresses");
+    await audience.getByLabel("Find an address").fill("fan");
+    await audience.getByRole("button", { name: "Find" }).click();
+    await expect(audience.getByRole("listitem")).toHaveCount(1);
+
+    const csv = await page.request.get("/api/app/bio/subscribers.csv");
+    expect(csv.headers()["content-type"]).toContain("text/csv");
+    expect((await csv.text()).trim().split("\r\n")).toHaveLength(3);
+
+    await audience.getByRole("button", { name: "Remove fan@example.com" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+    await expect(audience).toContainText("1 address");
+    await expect(audience).toContainText("No address matches");
+  });
+
   test("a page can hold more than links, and players may only load on it", async ({ page, browser }) => {
     const handle = uniqueHandle();
     await createPage(page, handle);

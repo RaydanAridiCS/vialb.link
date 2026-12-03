@@ -80,6 +80,7 @@ A page is a list of blocks. Drag them by their handle, or use the arrow buttons 
 | Link                  | A button. The only kind with a short link behind it, so the only kind with a click count. See [Links](#links).  |
 | Heading, Text         | A line that starts a section, or up to 600 characters with line breaks kept.                                    |
 | Video or music        | A player for YouTube, Vimeo, Spotify, SoundCloud or Apple Music.                                                |
+| Email sign-up         | A form for an email address. See [Email sign-up](#email-sign-up).                                               |
 | Questions and answers | Up to 12 questions that open one by one.                                                                        |
 | Contact card          | Name, job, phone, email and website, with a button that saves them to the visitor's address book (`.vcf` file). |
 
@@ -117,6 +118,20 @@ How the hidden links are treated:
 Visitors only see link blocks whose link is **working**: a button whose link was disabled, has expired or has
 used up its visit limit disappears from the public page (the editor marks it). A password-protected
 link stays; the visitor meets the password page.
+
+## Email sign-up
+
+Visitors type an address and tick a box: "I agree that Alice keeps my address and may email me." The sentence is fixed, so
+it always names who gets the address. The **Audience** tab lists the addresses, finds one, removes one and exports all of
+them as CSV with the date and the sentence that was agreed to.
+
+- Vialb **sends nothing** to these addresses, not even a confirmation. They are unconfirmed: anyone can type any address.
+  Move them to a newsletter tool and ask for confirmation there.
+- A new and a known address get the same answer, so nobody can test who is on a list.
+- Limits: 10 sign-ups an hour per visitor address, 300 an hour and 5,000 in total per page. A hidden field stops simple
+  bots, and the form asks for a captcha where the instance has one (loaded only when someone uses the form).
+- Only the address, the sentence and the time are stored. The IP address is not.
+- The list is deleted with the page, and the delete dialog says so.
 
 ## Insights
 
@@ -161,7 +176,7 @@ with a `308`, so each page has one address. `u` and `verify-email` are in the re
 | Part                       | Where                                                                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Handle, social-link rules  | `src/lib/bio.ts`, blocks in `src/lib/bio-blocks.ts`, players in `src/lib/embeds.ts`, palettes in `src/lib/palettes.ts`         |
-| Tables and migration       | `src/server/db/schema/bio.ts`, `links.kind`, `0003`, `0017` to `0020`                                                          |
+| Tables and migration       | `src/server/db/schema/bio.ts`, `links.kind`, `0003`, `0017` to `0021`                                                          |
 | Repository (+ in-memory)   | `src/server/repositories/{bio.repository.ts,drizzle/…,in-memory/…}`                                                            |
 | Service                    | `src/server/services/bio.service.ts`, `LinkService.createManaged`                                                              |
 | Server actions and schemas | `src/features/bio/{actions,schemas}.ts`                                                                                        |

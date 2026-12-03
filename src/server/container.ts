@@ -21,6 +21,7 @@ import type { GeoResolver } from "@/server/ports/geo-resolver";
 import type { Mailer } from "@/server/ports/mailer";
 import type { RateLimiter } from "@/server/ports/rate-limiter";
 import { DrizzleBioRepository } from "@/server/repositories/drizzle/bio.repository.drizzle";
+import { DrizzleBioSubscriberRepository } from "@/server/repositories/drizzle/bio-subscriber.repository.drizzle";
 import { DrizzleBioViewRepository } from "@/server/repositories/drizzle/bio-view.repository.drizzle";
 import { DrizzleApiKeyRepository } from "@/server/repositories/drizzle/api-key.repository.drizzle";
 import { DrizzleClickRepository } from "@/server/repositories/drizzle/click.repository.drizzle";
@@ -41,6 +42,7 @@ import { AdminService } from "@/server/services/admin.service";
 import { AdminGateService } from "@/server/services/admin-gate.service";
 import { AnalyticsService } from "@/server/services/analytics.service";
 import { BioService } from "@/server/services/bio.service";
+import { BioAudienceService } from "@/server/services/bio-audience.service";
 import { BioInsightsService } from "@/server/services/bio-insights.service";
 import { FolderService } from "@/server/services/folder.service";
 import { HealthMonitorService } from "@/server/services/health-monitor.service";
@@ -83,6 +85,7 @@ function buildContainer() {
     health: new DrizzleHealthRepository(db),
     bio: new DrizzleBioRepository(db),
     bioViews: new DrizzleBioViewRepository(db),
+    bioSubscribers: new DrizzleBioSubscriberRepository(db),
     workspaces: new DrizzleWorkspaceRepository(db),
     jobs: new DrizzleJobRepository(db),
     linkHealth: new DrizzleLinkHealthRepository(db),
@@ -259,6 +262,18 @@ function buildContainer() {
   ];
   const jobRunner = new JobRunner({ clock, repo: repos.jobs, jobs: jobList, logger });
 
+  const bio = new BioService({
+    bio: repos.bio,
+    media: repos.media,
+    links,
+    linkRepo: repos.links,
+    users: repos.users,
+    abuse,
+    clock,
+    siteUrl,
+    personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
+  });
+
   return {
     clock,
     limiter,
@@ -309,16 +324,13 @@ function buildContainer() {
       logger,
       windowDays: env.CONVERSION_WINDOW_DAYS,
     }),
-    bio: new BioService({
+    bio,
+    bioAudience: new BioAudienceService({
       bio: repos.bio,
-      media: repos.media,
-      links,
-      linkRepo: repos.links,
-      users: repos.users,
+      pages: bio,
+      subscribers: repos.bioSubscribers,
       abuse,
       clock,
-      siteUrl,
-      personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
     }),
     bioInsights: new BioInsightsService({
       bio: repos.bio,

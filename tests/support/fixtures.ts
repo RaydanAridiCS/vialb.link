@@ -21,6 +21,7 @@ import {
 } from "@/server/repositories/in-memory/reports.repositories.memory";
 import { InMemoryLinkHealthRepository } from "@/server/repositories/in-memory/link-health.repository.memory";
 import { InMemoryLinkRepository } from "@/server/repositories/in-memory/link.repository.memory";
+import { InMemoryBioSubscriberRepository } from "@/server/repositories/in-memory/bio-subscriber.repository.memory";
 import { InMemoryBioViewRepository } from "@/server/repositories/in-memory/bio-view.repository.memory";
 import { InMemoryMediaRepository } from "@/server/repositories/in-memory/media.repository.memory";
 import { InMemoryWorkspaceRepository } from "@/server/repositories/in-memory/workspace.repository.memory";
@@ -44,6 +45,7 @@ import { MediaService } from "@/server/services/media.service";
 import { QrService } from "@/server/services/qr.service";
 import { ConversionService } from "@/server/services/conversion.service";
 import { ReportService } from "@/server/services/report.service";
+import { BioAudienceService } from "@/server/services/bio-audience.service";
 import { BioInsightsService } from "@/server/services/bio-insights.service";
 import { RetentionService } from "@/server/services/retention.service";
 import { RedirectService } from "@/server/services/redirect.service";
@@ -327,6 +329,18 @@ export function buildFixture(options: FixtureOptions = {}) {
   /** A person acting in a workspace they belong to, resolved the way a request does it. */
   const actAs = async (userId: string, workspaceId?: string, role: "user" | "admin" = "user") =>
     userActor(userId, role, await workspaces.resolveAccess(userId, workspaceId));
+  const bio = new BioService({
+    bio: bioRepo,
+    media: mediaRepo,
+    links,
+    linkRepo,
+    users: userRepo,
+    abuse,
+    clock,
+    siteUrl: SITE_URL,
+    personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
+  });
+  const bioSubscriberRepo = new InMemoryBioSubscriberRepository();
   return {
     clock,
     workspaceRepo,
@@ -375,16 +389,14 @@ export function buildFixture(options: FixtureOptions = {}) {
     links,
     redirect,
     analytics,
-    bio: new BioService({
+    bio,
+    bioSubscriberRepo,
+    bioAudience: new BioAudienceService({
       bio: bioRepo,
-      media: mediaRepo,
-      links,
-      linkRepo,
-      users: userRepo,
+      pages: bio,
+      subscribers: bioSubscriberRepo,
       abuse,
       clock,
-      siteUrl: SITE_URL,
-      personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
     }),
     bioInsights: new BioInsightsService({
       bio: bioRepo,

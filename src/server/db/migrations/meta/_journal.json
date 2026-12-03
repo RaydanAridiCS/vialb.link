@@ -148,6 +148,13 @@
       "when": 1796301754921,
       "tag": "0020_bio_views",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796302895658,
+      "tag": "0021_bio_subscribers",
+      "breakpoints": true
     }
   ]
 }

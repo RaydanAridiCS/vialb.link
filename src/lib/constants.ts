@@ -123,6 +123,10 @@ export const LIMITS = {
   bioSeoTitleMax: 70,
   bioSeoDescriptionMax: 200,
   bioBlockTextMax: 600,
+  bioSignupTextMax: 300,
+  bioSignupButtonMax: 30,
+  /** Addresses on one page's list. */
+  bioSubscribersMax: 5000,
   bioQuestionsMax: 12,
   bioQuestionMax: 120,
   bioAnswerMax: 600,
@@ -239,6 +243,9 @@ export const RATE_LIMITS = {
   bioHandle: { limit: 5, windowMs: 24 * 60 * 60 * 1000 },
   /** Bio buttons are links underneath (each one is checked against the blocklist and Safe Browsing). */
   bioButtons: { limit: 150, windowMs: 60 * 60 * 1000 },
+  /** Leaving an email address on a bio page: per visitor address, and in total per page. */
+  bioSignupIp: { limit: 10, windowMs: 60 * 60 * 1000 },
+  bioSignupPage: { limit: 300, windowMs: 60 * 60 * 1000 },
   /** Uploading pictures. */
   mediaUpload: { limit: 60, windowMs: 60 * 60 * 1000 },
   /** Creating workspaces, inviting people, and trying invitation links. */

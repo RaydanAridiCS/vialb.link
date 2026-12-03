@@ -83,7 +83,7 @@ function summary(block: BioBlockDto): string {
     return `Shows from ${formatDateTime(block.startsAt)} UTC`;
   if (block.link) return block.link.destinationUrl;
   const { content } = block;
-  if (content && "text" in content) return content.text;
+  if (content && "text" in content && content.text) return content.text;
   if (content && "url" in content) return content.url;
   if (content && "items" in content) {
     return `${content.items.length} ${content.items.length === 1 ? "question" : "questions"}`;

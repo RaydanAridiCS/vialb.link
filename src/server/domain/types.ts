@@ -460,6 +460,17 @@ export interface NewBioView {
 
 export type BioViewDimension = "country" | "referrer_host" | "device_type";
 
+/** Someone who left their email address on a bio page. */
+export interface BioSubscriber {
+  id: string;
+  userId: string;
+  email: string;
+  consentText: string;
+  createdAt: Date;
+}
+
+export type NewBioSubscriber = Omit<BioSubscriber, "id">;
+
 /** One block of a bio page, in the `bio_buttons` table. */
 export interface BioBlock {
   id: string;

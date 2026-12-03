@@ -11,6 +11,7 @@ import {
   LoadingScreen,
   TableSkeleton,
 } from "./skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * The placeholder for whichever dashboard or admin page is loading. A `loading.tsx` also covers the pages below it, so
@@ -35,7 +36,11 @@ export function RouteLoading() {
       return (
         <LoadingScreen title="Bio page">
           <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-            <FormSkeleton fields={5} />
+            <div className="space-y-6">
+              <Skeleton className="h-8 w-full max-w-md" />
+              <ListSkeleton rows={4} />
+              <FormSkeleton fields={3} />
+            </div>
             <FormSkeleton fields={3} className="hidden lg:block" />
           </div>
         </LoadingScreen>

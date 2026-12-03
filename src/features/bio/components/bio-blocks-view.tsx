@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import type { BioPublicBlock } from "@/lib/bio-blocks";
 import type { BioLook } from "@/lib/bio-style";
 import { EmbedBlock } from "./embed-block";
+import { SignupBlock, type SignupCaptcha } from "./signup-block";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bio-ring)";
 
@@ -28,23 +29,35 @@ export function BioBlocksView({
   blocks,
   look,
   inert,
+  captcha = null,
 }: {
   blocks: readonly BioPublicBlock[];
   look: BioLook;
   inert: boolean;
+  captcha?: SignupCaptcha | null;
 }) {
   return (
     <ul className="mt-7 flex w-full flex-col gap-3">
       {blocks.map((block) => (
         <li key={block.id} className={block.kind === "heading" ? "mt-4 first:mt-0" : undefined}>
-          <Block block={block} look={look} inert={inert} />
+          <Block block={block} look={look} inert={inert} captcha={captcha} />
         </li>
       ))}
     </ul>
   );
 }
 
-function Block({ block, look, inert }: { block: BioPublicBlock; look: BioLook; inert: boolean }) {
+function Block({
+  block,
+  look,
+  inert,
+  captcha,
+}: {
+  block: BioPublicBlock;
+  look: BioLook;
+  inert: boolean;
+  captcha: SignupCaptcha | null;
+}) {
   // Inside the editor's preview these are not headings of the page around it.
   const Heading = inert ? "p" : "h2";
 
@@ -82,6 +95,19 @@ function Block({ block, look, inert }: { block: BioPublicBlock; look: BioLook; i
           className={cn("overflow-hidden", FOCUS)}
           radius={look.radius}
           style={buttonStyle(look)}
+        />
+      );
+
+    case "signup":
+      return (
+        <SignupBlock
+          block={block}
+          look={look}
+          inert={inert}
+          captcha={captcha}
+          boxStyle={boxStyle(look)}
+          buttonStyle={{ ...buttonStyle(look), borderRadius: look.radius }}
+          focusClass={FOCUS}
         />
       );
 

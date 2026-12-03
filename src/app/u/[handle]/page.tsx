@@ -47,5 +47,7 @@ export default async function PublicBioPage({ params }: PageProps<"/u/[handle]">
     headers: new Headers(requestHeaders),
   };
   after(() => getContainer().bioInsights.recordView(visit));
-  return <BioPageView page={page} />;
+  const siteKey = getContainer().abuse.captchaSiteKey;
+  const captcha = siteKey ? { siteKey, nonce: requestHeaders.get("x-nonce") ?? undefined } : null;
+  return <BioPageView page={page} captcha={captcha} />;
 }

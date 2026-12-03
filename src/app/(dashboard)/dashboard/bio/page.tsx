@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { PageHeader } from "@/components/app-shell";
-import { AnalyticsSkeleton } from "@/components/skeletons";
+import { AnalyticsSkeleton, ListSkeleton } from "@/components/skeletons";
+import { AudienceView } from "@/features/bio/components/audience-view";
 import { BioEditor } from "@/features/bio/components/bio-editor";
 import { BIO_TABS } from "@/features/bio/components/form-values";
 import { InsightsView } from "@/features/bio/components/insights-view";
@@ -24,7 +25,30 @@ function suggestHandle(name: string, email: string): string {
 
 export default async function BioPage({ searchParams }: PageProps<"/dashboard/bio">) {
   const { session, actor } = await requireSession();
-  const [initial, { tab, range }] = await Promise.all([getContainer().bio.getEditor(actor), searchParams]);
+  const [initial, params] = await Promise.all([getContainer().bio.getEditor(actor), searchParams]);
+  const tab = BIO_TABS.find((key) => key === params.tab);
+  const { profile, blocks } = initial;
+
+  let content: ReactNode;
+  if (profile && tab === "insights") {
+    content = (
+      <Suspense key={tab} fallback={<AnalyticsSkeleton />}>
+        <Insights actor={actor} range={params.range} isPublished={profile.isPublished} />
+      </Suspense>
+    );
+  } else if (profile && tab === "audience") {
+    content = (
+      <Suspense key={tab} fallback={<ListSkeleton />}>
+        <Audience
+          actor={actor}
+          query={params.q}
+          page={params.page}
+          hasForm={blocks.some((block) => block.kind === "signup")}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <>
       <PageHeader
@@ -33,14 +57,8 @@ export default async function BioPage({ searchParams }: PageProps<"/dashboard/bi
       />
       <BioEditor
         initial={initial}
-        initialTab={BIO_TABS.find((key) => key === tab)}
-        insights={
-          tab === "insights" && initial.profile ? (
-            <Suspense fallback={<AnalyticsSkeleton />}>
-              <Insights actor={actor} range={range} isPublished={initial.profile.isPublished} />
-            </Suspense>
-          ) : undefined
-        }
+        initialTab={tab}
+        panel={tab && content ? { tab, content } : undefined}
         siteUrl={env.SITE_URL}
         suggestion={{
           handle: suggestHandle(session.user.name, session.user.email),
@@ -57,10 +75,31 @@ async function Insights({
   isPublished,
 }: {
   actor: Actor;
-  range: string | string[] | undefined;
+  range: Param;
   isPublished: boolean;
 }) {
   const range = BIO_INSIGHTS_RANGES.find((key) => key === asked) ?? "30d";
   const insights = await getContainer().bioInsights.get(actor, range);
   return insights ? <InsightsView insights={insights} range={range} isPublished={isPublished} /> : null;
+}
+
+type Param = string | string[] | undefined;
+const first = (value: Param) => (Array.isArray(value) ? value[0] : value);
+
+async function Audience({
+  actor,
+  query,
+  page,
+  hasForm,
+}: {
+  actor: Actor;
+  query: Param;
+  page: Param;
+  hasForm: boolean;
+}) {
+  const audience = await getContainer().bioAudience.list(actor, {
+    query: first(query),
+    page: Number(first(page)) || 1,
+  });
+  return <AudienceView key={audience.query} audience={audience} hasForm={hasForm} />;
 }

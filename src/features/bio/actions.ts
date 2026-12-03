@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getContainer } from "@/server/container";
-import { authActionClient } from "@/server/http/safe-action";
+import { authActionClient, publicActionClient } from "@/server/http/safe-action";
 import {
   addBioBlockSchema,
+  bioSignUpSchema,
   checkBioHandleSchema,
   removeBioBlockSchema,
+  removeBioSubscriberSchema,
   reorderBioBlocksSchema,
   saveBioProfileSchema,
   updateBioBlockSchema,
@@ -102,4 +104,22 @@ export const deleteBioPageAction = authActionClient
     await getContainer().bio.deletePage(ctx.actor);
     revalidateBio();
     return { deleted: true };
+  });
+
+/** For visitors: leaves an email address on a bio page. The answer is the same for a new and a known address. */
+export const bioSignUpAction = publicActionClient
+  .metadata({ name: "bio-sign-up" })
+  .inputSchema(bioSignUpSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    await getContainer().bioAudience.signUp({ ...parsedInput, ip: ctx.ip });
+    return { done: true };
+  });
+
+export const removeBioSubscriberAction = authActionClient
+  .metadata({ name: "remove-bio-subscriber" })
+  .inputSchema(removeBioSubscriberSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    await getContainer().bioAudience.remove(ctx.actor, parsedInput.id);
+    revalidateBio();
+    return { removed: true };
   });

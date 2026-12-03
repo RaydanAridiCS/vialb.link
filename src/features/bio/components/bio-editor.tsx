@@ -9,7 +9,7 @@ import { useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-f
 import { toast } from "sonner";
 import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog";
 import { CopyButton } from "@/components/copy-button";
-import { AnalyticsSkeleton } from "@/components/skeletons";
+import { AnalyticsSkeleton, ListSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -27,7 +27,15 @@ import { BioPageView } from "./bio-page-view";
 import { BlocksCard } from "./blocks-card";
 import { CreatePage } from "./create-page";
 import { DesignFields } from "./design-fields";
-import { BIO_TAB_LABELS, BIO_TABS, tabOf, valuesFrom, type BioFormValues, type BioTab } from "./form-values";
+import {
+  BIO_TAB_LABELS,
+  BIO_TABS,
+  SERVER_TABS,
+  tabOf,
+  valuesFrom,
+  type BioFormValues,
+  type BioTab,
+} from "./form-values";
 import { PageQrDialog } from "./page-qr-dialog";
 import { ProfileCard, SocialsCard } from "./profile-fields";
 import { DeletePageCard, SettingsFields } from "./settings-fields";
@@ -37,14 +45,14 @@ export function BioEditor({
   siteUrl,
   suggestion,
   initialTab = "content",
-  insights,
+  panel,
 }: {
   initial: BioEditorDto;
   siteUrl: string;
   suggestion: { handle: string; displayName: string };
   initialTab?: BioTab;
-  /** Rendered on the server, and only while its tab is in the address. */
-  insights?: ReactNode;
+  /** What the tab in the address shows, for the tabs that are rendered on the server. */
+  panel?: { tab: BioTab; content: ReactNode };
 }) {
   const [profile, setProfile] = useState(initial.profile);
   const [blocks, setBlocks] = useState(initial.blocks);
@@ -58,7 +66,7 @@ export function BioEditor({
       initialTab={initialTab}
       onProfile={setProfile}
       onBlocks={setBlocks}
-      insights={insights}
+      panel={panel}
     />
   );
 }
@@ -82,7 +90,7 @@ function PageEditor({
   initialTab,
   onProfile,
   onBlocks,
-  insights,
+  panel,
 }: {
   profile: BioProfileDto;
   blocks: BioBlockDto[];
@@ -90,7 +98,7 @@ function PageEditor({
   initialTab: BioTab;
   onProfile: (profile: BioProfileDto | null) => void;
   onBlocks: Dispatch<SetStateAction<BioBlockDto[]>>;
-  insights: ReactNode;
+  panel: { tab: BioTab; content: ReactNode } | undefined;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState(initialTab);
@@ -104,7 +112,7 @@ function PageEditor({
 
   function showTab(next: BioTab) {
     setTab(next);
-    if (next === "insights") return router.replace("?tab=insights", { scroll: false });
+    if (SERVER_TABS.includes(next)) return router.replace(`?tab=${next}`, { scroll: false });
     // So a reload or a shared address opens the same tab. Nothing has to be fetched for it.
     window.history.replaceState(null, "", next === "content" ? location.pathname : `?tab=${next}`);
   }
@@ -171,11 +179,12 @@ function PageEditor({
     }
     const avatar = values.avatarUrl.trim();
     const handle = normalizeHandle(values.handle) || profile.handle;
+    const displayName = values.displayName.trim() || null;
     // Half-typed or unreadable colours keep the last saved ones until they are fine.
     const colors = bioStyleSchema.shape.colors.safeParse(values.style.colors);
     return {
       handle,
-      displayName: values.displayName.trim() || null,
+      displayName,
       bio: values.bio.trim() || null,
       avatarUrl: values.avatar?.url ?? (avatar.startsWith("https://") ? avatar : null),
       backgroundUrl: values.background?.url ?? null,
@@ -186,7 +195,11 @@ function PageEditor({
       blocks: blocks
         .filter((block) => block.state === "live")
         .flatMap(
-          (block) => toPublicBlock({ ...block, imageUrl: block.thumbnail?.url ?? null }, "#", handle) ?? [],
+          (block) =>
+            toPublicBlock({ ...block, imageUrl: block.thumbnail?.url ?? null }, "#", {
+              handle,
+              displayName,
+            }) ?? [],
         ),
     };
   }, [values, blocks, profile]);
@@ -302,7 +315,17 @@ function PageEditor({
             <TabsContent value="design" forceMount className="data-[state=inactive]:hidden">
               {section(<DesignFields form={form} />)}
             </TabsContent>
-            <TabsContent value="insights">{insights ?? <AnalyticsSkeleton />}</TabsContent>
+            {SERVER_TABS.map((key) => (
+              <TabsContent key={key} value={key}>
+                {panel?.tab === key ? (
+                  panel.content
+                ) : key === "insights" ? (
+                  <AnalyticsSkeleton />
+                ) : (
+                  <ListSkeleton />
+                )}
+              </TabsContent>
+            ))}
             <TabsContent value="settings" forceMount className="space-y-6 data-[state=inactive]:hidden">
               {section(
                 <SettingsFields form={form} siteUrl={siteUrl} handle={profile.handle} blocks={blocks} />,
@@ -312,7 +335,7 @@ function PageEditor({
                   setConfirmation({
                     title: "Delete your bio page?",
                     description:
-                      "The page and everything on it stop working right away, and the short links behind its buttons are removed. Your handle becomes available to others.",
+                      "The page and everything on it stop working right away, and the short links behind its buttons are removed. Its statistics and the email addresses people left on it are deleted: export the addresses first if you need them. Your handle becomes available to others.",
                     action: "Delete",
                     destructive: true,
                     onConfirm: () => removePage.execute({}),

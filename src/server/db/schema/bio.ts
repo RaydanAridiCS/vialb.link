@@ -121,3 +121,25 @@ export const bioViews = pgTable(
     index("bio_views_occurred_brin").using("brin", t.occurredAt),
   ],
 );
+
+/** An email address someone left on a bio page. Not confirmed: the site sends it nothing. Goes with the page. */
+export const bioSubscribers = pgTable(
+  "bio_subscribers",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => bioProfiles.userId, { onDelete: "cascade" }),
+    /** Lowercase, so one person cannot be on a list twice. */
+    email: text("email").notNull(),
+    /** Word for word what they agreed to. */
+    consentText: text("consent_text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("bio_subscribers_user_email_unique").on(t.userId, t.email),
+    index("bio_subscribers_user_created_idx").on(t.userId, t.createdAt),
+  ],
+);

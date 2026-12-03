@@ -615,7 +615,7 @@ export class BioService {
     const blocks = (await this.deps.bio.listBlocks(profile.userId)).filter((b) => isOnPage(b, now));
     const links = await this.linksOf(blocks);
     const shown = blocks.flatMap(
-      (block) => publicBlock(block, profile.handle, links.get(block.linkId ?? ""), now) ?? [],
+      (block) => publicBlock(block, profile, links.get(block.linkId ?? ""), now) ?? [],
     );
     const target = shown.find((block) => block.id === profile.redirectBlockId);
     const name = profile.displayName ?? `@${profile.handle}`;
@@ -717,11 +717,11 @@ function blockState(block: BioBlock, link: Link | undefined, now: Date): BioBloc
 
 function publicBlock(
   block: BioBlock,
-  handle: string,
+  page: BioProfile,
   link: Link | undefined,
   now: Date,
 ): BioPublicBlock | null {
   if (block.kind === "link" && (!link || linkStatus(link, now) !== "active")) return null;
   const imageUrl = picture(block.thumbnailMediaId)?.url ?? null;
-  return toPublicBlock({ ...block, imageUrl }, link ? `/${encodeURIComponent(link.code)}` : "", handle);
+  return toPublicBlock({ ...block, imageUrl }, link ? `/${encodeURIComponent(link.code)}` : "", page);
 }

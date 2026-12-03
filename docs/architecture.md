@@ -116,6 +116,8 @@ erDiagram
   user ||--o| two_factor : has
   user ||--o| bio_profiles : "has one page"
   user ||--o{ bio_buttons : owns
+  bio_profiles ||--o{ bio_views : "counts visits"
+  bio_profiles ||--o{ bio_subscribers : "email sign-ups"
   links ||--o| bio_buttons : "behind"
   workspaces ||--o{ folders : groups
   folders ||--o{ links : files
@@ -173,13 +175,30 @@ erDiagram
     text user_id PK "one page per user"
     text handle UK "lowercase, served at /@handle"
     text theme "fixed palette key"
+    jsonb style "own colours, background, shapes, fonts; null = the palette"
+    uuid avatar_media_id FK
+    uuid background_media_id FK
     jsonb socials "validated platform + url pairs"
+    text seo_title "and seo_description, noindex"
+    uuid redirect_block_id "one-link mode: send visitors straight there"
     bool is_published
+  }
+  bio_views {
+    bigint id PK
+    text user_id FK
+    timestamptz occurred_at
+    text visitor_hash "sha256(ip+ua+daily salt), like clicks"
+  }
+  bio_subscribers {
+    uuid id PK "uuidv7"
+    text user_id FK
+    text email "lowercase, once per page, unconfirmed"
+    text consent_text "word for word what they agreed to"
   }
   bio_buttons {
     uuid id PK
     text user_id FK
-    text kind "link, heading, text, embed, faq, contact"
+    text kind "link, heading, text, embed, signup, faq, contact"
     uuid link_id FK,UK "only for links: the hidden link behind it"
     text label
     jsonb content "what the other kinds hold"
@@ -207,7 +226,9 @@ and [Social card studio](social-cards.md).
 
 Bio pages (`/@handle`) are one `bio_profiles` row per user plus ordered `bio_buttons`, the blocks of the page. Each
 block of kind `link` owns a hidden `links` row (`kind = 'bio_button'`), which is why clicks, limits and analytics need no special
-casing; `kind` only keeps those rows out of the normal lists. See [Link-in-bio pages](link-in-bio.md).
+casing; `kind` only keeps those rows out of the normal lists. Visits are counted in `bio_views`, which follow the retention
+period of clicks; addresses left in a sign-up form are in `bio_subscribers`. Both are deleted with the page. See
+[Link-in-bio pages](link-in-bio.md).
 
 Links and API keys belong to a **workspace** (`workspaces`, `workspace_members(role)`, `workspace_invites`).
 Everyone has a personal workspace, created the first time they sign in; teams are extra workspaces. Who may touch

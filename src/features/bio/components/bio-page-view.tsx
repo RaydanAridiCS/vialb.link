@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { BioPageDto } from "@/server/services/bio.service";
 import { BioBlocksView, buttonStyle } from "./bio-blocks-view";
 import { ShareButton } from "./share-button";
+import type { SignupCaptcha } from "./signup-block";
 import { SocialIcon } from "./social-icon";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bio-ring)";
@@ -15,7 +16,15 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  * A link-in-bio page. Rendered on the server for visitors and, with `preview`, inside the editor.
  * Its look is applied inline, so the page keeps it whatever the app theme is.
  */
-export function BioPageView({ page, preview = false }: { page: BioPageDto; preview?: boolean }) {
+export function BioPageView({
+  page,
+  preview = false,
+  captcha = null,
+}: {
+  page: BioPageDto;
+  preview?: boolean;
+  captcha?: SignupCaptcha | null;
+}) {
   const look = resolveLook(page.theme, page.style, page.backgroundUrl !== null);
   const name = page.displayName ?? `@${page.handle}`;
   const style = {
@@ -103,7 +112,7 @@ export function BioPageView({ page, preview = false }: { page: BioPageDto; previ
 
         {look.socials === "top" ? socials : null}
         {page.blocks.length > 0 ? (
-          <BioBlocksView blocks={page.blocks} look={look} inert={preview} />
+          <BioBlocksView blocks={page.blocks} look={look} inert={preview} captcha={captcha} />
         ) : preview ? (
           <p className="mt-7 text-sm" style={{ color: look.muted }}>
             Your links will appear here.

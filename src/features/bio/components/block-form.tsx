@@ -27,6 +27,7 @@ interface Draft {
   label: string;
   url: string;
   text: string;
+  button: string;
   embedUrl: string;
   items: { question: string; answer: string }[];
   contact: BioContact;
@@ -62,12 +63,18 @@ const EMPTY_CONTACT: BioContact = {
   website: "",
 };
 
+const STARTING_LABELS: Partial<Record<BioBlockKind, string>> = {
+  contact: "Save contact",
+  signup: "Stay in touch",
+};
+
 function draftFrom(kind: BioBlockKind, block: BioBlockDto | null): Draft {
   const content = block?.content ?? null;
   return {
-    label: block?.label ?? (kind === "contact" ? "Save contact" : ""),
+    label: block?.label ?? STARTING_LABELS[kind] ?? "",
     url: block?.link?.destinationUrl ?? "",
     text: content && "text" in content ? content.text : "",
+    button: content && "button" in content && typeof content.button === "string" ? content.button : "Sign up",
     embedUrl: content && "url" in content ? content.url : "",
     items: content && "items" in content ? content.items : [{ question: "", answer: "" }],
     contact: content && "name" in content ? content : EMPTY_CONTACT,
@@ -86,6 +93,8 @@ function contentFrom(kind: BioBlockKind, draft: Draft): unknown {
   switch (kind) {
     case "text":
       return { text: draft.text };
+    case "signup":
+      return { text: draft.text, button: draft.button };
     case "embed":
       return { url: draft.embedUrl };
     case "faq":
@@ -128,6 +137,7 @@ const LABEL_NAMES: Record<BioBlockKind, string> = {
   heading: "Heading",
   text: "Title (optional)",
   embed: "Title (optional)",
+  signup: "Title",
   faq: "Title (optional)",
   contact: "Text on the button",
 };
@@ -206,6 +216,34 @@ export function BlockForm({
             {[...draft.text].length}/{LIMITS.bioBlockTextMax}
           </p>
         </div>
+      ) : null}
+
+      {kind === "signup" ? (
+        <>
+          <div className="space-y-1.5">
+            <Label htmlFor={`${id}-about`}>What people get (optional)</Label>
+            <Textarea
+              id={`${id}-about`}
+              rows={2}
+              placeholder="One email a month with new pieces."
+              value={draft.text}
+              onChange={(e) => set({ text: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`${id}-button`}>Text on the button</Label>
+            <Input
+              id={`${id}-button`}
+              value={draft.button}
+              onChange={(e) => set({ button: e.target.value })}
+              autoComplete="off"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            People tick a box to agree that you keep their address and may email them. You find the addresses
+            in the Audience tab. Vialb sends them nothing.
+          </p>
+        </>
       ) : null}
 
       {kind === "embed" ? (

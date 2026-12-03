@@ -9,7 +9,7 @@ import { cleanLine, cleanMultiline } from "@/lib/preview-page";
  * only kind with a short link behind it. These schemas are the rules: the editor, the server actions and `BioService`
  * all use them.
  */
-export const BIO_BLOCK_KINDS = ["link", "heading", "text", "embed", "faq", "contact"] as const;
+export const BIO_BLOCK_KINDS = ["link", "heading", "text", "embed", "signup", "faq", "contact"] as const;
 export type BioBlockKind = (typeof BIO_BLOCK_KINDS)[number];
 
 export const BIO_BLOCK_LABELS: Record<BioBlockKind, string> = {
@@ -17,6 +17,7 @@ export const BIO_BLOCK_LABELS: Record<BioBlockKind, string> = {
   heading: "Heading",
   text: "Text",
   embed: "Video or music",
+  signup: "Email sign-up",
   faq: "Questions and answers",
   contact: "Contact card",
 };
@@ -116,6 +117,16 @@ export const bioBlockSchema = z.discriminatedUnion("kind", [
       })
       .strict(),
   }),
+  z.object({
+    kind: z.literal("signup"),
+    label: requiredLine(L.bioButtonLabelMax, "Titles", "Give the form a title"),
+    content: z
+      .object({
+        text: paragraph(L.bioSignupTextMax, "The text"),
+        button: requiredLine(L.bioSignupButtonMax, "The button", "Write what the button says"),
+      })
+      .strict(),
+  }),
   z.object({ kind: z.literal("faq"), label: optionalLabel, content: faqSchema }),
   z.object({
     kind: z.literal("contact"),
@@ -155,8 +166,23 @@ export type BioPublicBlock =
   | { kind: "heading"; id: string; label: string }
   | { kind: "text"; id: string; label: string; text: string }
   | { kind: "embed"; id: string; label: string; url: string; embed: Embed }
+  | {
+      kind: "signup";
+      id: string;
+      label: string;
+      text: string;
+      button: string;
+      /** What people agree to, word for word as it is kept with their address. */
+      consent: string;
+      handle: string;
+    }
   | { kind: "faq"; id: string; label: string; items: { question: string; answer: string }[] }
   | { kind: "contact"; id: string; label: string; contact: BioContact; href: string };
+
+/** Not the owner's to write, so it always says who gets the address and what for. */
+export function signupConsent(page: { handle: string; displayName: string | null }): string {
+  return `I agree that ${page.displayName ?? `@${page.handle}`} keeps my address and may email me.`;
+}
 
 /** Shared by the public page and the editor's preview, so both show the same thing. */
 export function toPublicBlock(
@@ -171,7 +197,7 @@ export function toPublicBlock(
   },
   /** Address of a link block; the others do not use it. */
   linkHref: string,
-  handle: string,
+  page: { handle: string; displayName: string | null },
 ): BioPublicBlock | null {
   const value = readBlock(block);
   if (!value) return null;
@@ -196,10 +222,25 @@ export function toPublicBlock(
       const embed = parseEmbed(value.content.url);
       return embed ? { kind: "embed", id, label, url: value.content.url, embed } : null;
     }
+    case "signup":
+      return {
+        kind: "signup",
+        id,
+        label,
+        ...value.content,
+        consent: signupConsent(page),
+        handle: page.handle,
+      };
     case "faq":
       return { kind: "faq", id, label, items: value.content.items };
     case "contact":
-      return { kind: "contact", id, label, contact: value.content, href: `/api/bio/${handle}/contact/${id}` };
+      return {
+        kind: "contact",
+        id,
+        label,
+        contact: value.content,
+        href: `/api/bio/${page.handle}/contact/${id}`,
+      };
   }
 }
 

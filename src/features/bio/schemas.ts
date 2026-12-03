@@ -135,3 +135,18 @@ export const updateBioBlockSchema = z.object({
 export const reorderBioBlocksSchema = z.object({ ids: z.array(z.uuid()).max(LIMITS.bioBlocksMax) });
 
 export const removeBioBlockSchema = z.object({ id: z.uuid() });
+
+export const bioSignUpSchema = z.object({
+  handle: z.string().max(100),
+  blockId: z.uuid(),
+  email: z
+    .string()
+    .trim()
+    .max(254, "Enter a valid email address")
+    .pipe(z.email("Enter a valid email address")),
+  consent: z.boolean(),
+  website: z.string().max(500),
+  captchaToken: z.string().max(4096).optional(),
+});
+
+export const removeBioSubscriberSchema = z.object({ id: z.uuid() });
