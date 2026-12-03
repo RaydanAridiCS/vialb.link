@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -44,6 +45,14 @@ export const bioProfiles = pgTable(
       .default(sql`'[]'::jsonb`),
     showBadge: boolean("show_badge").notNull().default(true),
     isPublished: boolean("is_published").notNull().default(false),
+    /** For search engines and shared previews; `null` uses the name and the bio. */
+    seoTitle: text("seo_title"),
+    seoDescription: text("seo_description"),
+    noindex: boolean("noindex").notNull().default(false),
+    /** While set, and while its link works, visitors go straight to this link block. */
+    redirectBlockId: uuid("redirect_block_id").references((): AnyPgColumn => bioButtons.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

@@ -1,11 +1,28 @@
-import { Globe, Link2, Mail } from "lucide-react";
+import { Globe, Link2, Mail, Phone } from "lucide-react";
 import {
+  siApplemusic,
+  siBehance,
+  siBluesky,
+  siDiscord,
+  siDribbble,
   siFacebook,
   siGithub,
   siInstagram,
+  siKofi,
+  siMastodon,
+  siMedium,
+  siPatreon,
+  siPinterest,
+  siReddit,
+  siSnapchat,
+  siSoundcloud,
   siSpotify,
+  siSubstack,
+  siTelegram,
+  siThreads,
   siTiktok,
   siTwitch,
+  siWhatsapp,
   siX,
   siYoutube,
 } from "simple-icons";
@@ -21,6 +38,23 @@ const BRAND_PATHS: Partial<Record<SocialPlatform, string>> = {
   facebook: siFacebook.path,
   twitch: siTwitch.path,
   spotify: siSpotify.path,
+  whatsapp: siWhatsapp.path,
+  telegram: siTelegram.path,
+  threads: siThreads.path,
+  snapchat: siSnapchat.path,
+  discord: siDiscord.path,
+  pinterest: siPinterest.path,
+  reddit: siReddit.path,
+  bluesky: siBluesky.path,
+  mastodon: siMastodon.path,
+  soundcloud: siSoundcloud.path,
+  applemusic: siApplemusic.path,
+  patreon: siPatreon.path,
+  kofi: siKofi.path,
+  substack: siSubstack.path,
+  medium: siMedium.path,
+  behance: siBehance.path,
+  dribbble: siDribbble.path,
 };
 
 export function SocialIcon({ platform, className }: { platform: SocialPlatform; className?: string }) {
@@ -33,6 +67,7 @@ export function SocialIcon({ platform, className }: { platform: SocialPlatform; 
     );
   }
   if (platform === "email") return <Mail aria-hidden className={className} />;
+  if (platform === "phone") return <Phone aria-hidden className={className} />;
   if (platform === "website") return <Globe aria-hidden className={className} />;
   return <Link2 aria-hidden className={className} />;
 }

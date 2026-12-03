@@ -1,5 +1,6 @@
 import {
   handleProblem,
+  isOpenPlatform,
   isSocialPlatform,
   normalizeHandle,
   normalizeSocialUrl,
@@ -46,6 +47,10 @@ export interface SaveBioProfileCommand {
   socials: readonly { platform: string; value: string }[];
   showBadge: boolean;
   isPublished?: boolean;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  noindex?: boolean;
+  redirectBlockId?: string | null;
 }
 
 /** Settings any block can have, except the last two, which are for links. `undefined` keeps what is there. */
@@ -86,6 +91,10 @@ export interface BioProfileDto {
   socials: SocialLink[];
   showBadge: boolean;
   isPublished: boolean;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  noindex: boolean;
+  redirectBlockId: string | null;
   /** Absolute URL of the public page. */
   pageUrl: string;
 }
@@ -137,6 +146,13 @@ export interface BioPageDto {
   blocks: BioPublicBlock[];
 }
 
+/** The page plus what only the response around it needs. */
+export interface BioPublicDto extends BioPageDto {
+  seo: { title: string; description: string | null; noindex: boolean };
+  /** Where people are sent instead of seeing the page; bots and link previews still see it. */
+  redirectTo: string | null;
+}
+
 export interface HandleCheck {
   available: boolean;
   /** Why not, in words for the owner. */
@@ -184,6 +200,10 @@ export class BioService {
       socials: profile.socials,
       showBadge: profile.showBadge,
       isPublished: profile.isPublished,
+      seoTitle: profile.seoTitle,
+      seoDescription: profile.seoDescription,
+      noindex: profile.noindex,
+      redirectBlockId: profile.redirectBlockId,
       pageUrl: this.pageUrl(profile.handle),
     };
   }
@@ -259,6 +279,18 @@ export class BioService {
     const socials = await this.cleanSocials(cmd.socials);
     const displayName = cleanText(cmd.displayName, LIMITS.bioDisplayNameMax, "displayName", "The name");
     const bio = cleanText(cmd.bio, LIMITS.bioTextMax, "bio", "The bio");
+    const seoTitle =
+      cmd.seoTitle === undefined
+        ? (existing?.seoTitle ?? null)
+        : cleanText(cmd.seoTitle, LIMITS.bioSeoTitleMax, "seoTitle", "The title");
+    const seoDescription =
+      cmd.seoDescription === undefined
+        ? (existing?.seoDescription ?? null)
+        : cleanText(cmd.seoDescription, LIMITS.bioSeoDescriptionMax, "seoDescription", "The description");
+    const redirectBlockId =
+      cmd.redirectBlockId === undefined
+        ? (existing?.redirectBlockId ?? null)
+        : await this.cleanRedirect(user.userId, cmd.redirectBlockId);
 
     // Only a save that is otherwise valid spends the handle budget, so typos elsewhere never lock anyone out.
     if (handleChanged && !isAdmin(actor)) {
@@ -279,6 +311,10 @@ export class BioService {
         socials,
         showBadge: cmd.showBadge,
         isPublished: cmd.isPublished ?? existing?.isPublished ?? false,
+        seoTitle,
+        seoDescription,
+        noindex: cmd.noindex ?? existing?.noindex ?? false,
+        redirectBlockId,
       });
       return this.profileDto(saved);
     } catch (error) {
@@ -295,6 +331,15 @@ export class BioService {
     const saved = await this.deps.bio.setPublished(user.userId, isPublished);
     if (!saved) throw new NotFoundError("Create your page first");
     return this.profileDto(saved);
+  }
+
+  private async cleanRedirect(userId: string, blockId: string | null): Promise<string | null> {
+    if (blockId === null) return null;
+    const block = await this.deps.bio.findBlock(blockId);
+    if (block?.userId !== userId || block.kind !== "link") {
+      throw new ValidationError("Choose one of the links on your page", { field: "redirectBlockId" });
+    }
+    return blockId;
   }
 
   private cleanStyle(raw: unknown): BioStyle | null {
@@ -339,8 +384,8 @@ export class BioService {
       const key = `${item.platform}:${result.url}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      // A personal website is the one free-form link, so it gets the same checks as any destination.
-      if (item.platform === "website") await this.deps.abuse.assertDestinationAllowed(result.url);
+      // A network that lives on any site is a free-form link, so it gets the same checks as any destination.
+      if (isOpenPlatform(item.platform)) await this.deps.abuse.assertDestinationAllowed(result.url);
       socials.push({ platform: item.platform, url: result.url });
     }
     return socials;
@@ -558,7 +603,7 @@ export class BioService {
    * The public page for `/@handle`, or `null` when there is nothing to show: unknown, unpublished or
    * belonging to a banned account. Buttons whose link is disabled, expired or out of visits are left out.
    */
-  async getPublic(rawHandle: string): Promise<BioPageDto | null> {
+  async getPublic(rawHandle: string): Promise<BioPublicDto | null> {
     const handle = normalizeHandle(rawHandle);
     if (handleProblem(handle)) return null;
     const profile = await this.deps.bio.findProfileByHandle(handle);
@@ -569,7 +614,18 @@ export class BioService {
     const now = this.deps.clock.now();
     const blocks = (await this.deps.bio.listBlocks(profile.userId)).filter((b) => isOnPage(b, now));
     const links = await this.linksOf(blocks);
+    const shown = blocks.flatMap(
+      (block) => publicBlock(block, profile.handle, links.get(block.linkId ?? ""), now) ?? [],
+    );
+    const target = shown.find((block) => block.id === profile.redirectBlockId);
+    const name = profile.displayName ?? `@${profile.handle}`;
     return {
+      seo: {
+        title: profile.seoTitle ?? `${name} (@${profile.handle})`,
+        description: profile.seoDescription ?? profile.bio,
+        noindex: profile.noindex,
+      },
+      redirectTo: target?.kind === "link" ? target.href : null,
       handle: profile.handle,
       displayName: profile.displayName,
       bio: profile.bio,
@@ -579,9 +635,7 @@ export class BioService {
       style: readBioStyle(profile.style),
       socials: profile.socials,
       showBadge: profile.showBadge,
-      blocks: blocks.flatMap(
-        (block) => publicBlock(block, profile.handle, links.get(block.linkId ?? ""), now) ?? [],
-      ),
+      blocks: shown,
     };
   }
 

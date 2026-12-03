@@ -33,6 +33,10 @@ export const saveBioProfileAction = authActionClient
       socials: input.socials.filter((row) => row.value.length > 0),
       showBadge: input.showBadge,
       isPublished: input.isPublished,
+      seoTitle: input.seoTitle,
+      seoDescription: input.seoDescription,
+      noindex: input.noindex,
+      redirectBlockId: input.redirectBlockId,
     });
     revalidateBio();
     return { profile };

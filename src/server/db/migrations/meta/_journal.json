@@ -134,6 +134,13 @@
       "when": 1796299491613,
       "tag": "0018_bio_style",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796300668444,
+      "tag": "0019_bio_settings",
+      "breakpoints": true
     }
   ]
 }

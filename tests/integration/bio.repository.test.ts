@@ -28,6 +28,10 @@ function newProfile(userId: string, overrides: Partial<NewBioProfile> = {}): New
     socials: [],
     showBadge: true,
     isPublished: false,
+    seoTitle: null,
+    seoDescription: null,
+    noindex: false,
+    redirectBlockId: null,
     ...overrides,
   };
 }
@@ -201,6 +205,21 @@ describe("DrizzleBioRepository buttons", () => {
       bio.addBlock({ kind: "link", userId: user.id, linkId: link.id, label: "B" }),
     ).rejects.toThrow();
     expect(await db.select().from(bioButtons).where(eq(bioButtons.linkId, link.id))).toHaveLength(1);
+  });
+});
+
+describe("sending everyone to one link", () => {
+  it("shows the page again once that link is gone", async () => {
+    const user = await createUser(db);
+    await bio.saveProfile(newProfile(user.id));
+    const [row] = await db
+      .insert(bioButtons)
+      .values({ userId: user.id, kind: "heading", label: "Shop", position: 0, content: null })
+      .returning();
+    await bio.saveProfile(newProfile(user.id, { redirectBlockId: row?.id ?? null }));
+    expect((await bio.findProfileByUserId(user.id))?.redirectBlockId).toBe(row?.id);
+    await bio.deleteBlock(row?.id ?? "");
+    expect((await bio.findProfileByUserId(user.id))?.redirectBlockId).toBeNull();
   });
 });
 

@@ -120,6 +120,8 @@ export const LIMITS = {
   bioBlocksMax: 100,
   bioButtonLabelMax: 80,
   bioSocialsMax: 20,
+  bioSeoTitleMax: 70,
+  bioSeoDescriptionMax: 200,
   bioBlockTextMax: 600,
   bioQuestionsMax: 12,
   bioQuestionMax: 120,

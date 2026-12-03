@@ -96,6 +96,9 @@ export class InMemoryBioRepository implements IBioRepository {
 
   async deleteBlock(id: string): Promise<void> {
     this.buttons.delete(id);
+    for (const profile of this.profiles.values()) {
+      if (profile.redirectBlockId === id) profile.redirectBlockId = null;
+    }
   }
 
   async reorderBlocks(userId: string, orderedIds: readonly string[]): Promise<void> {

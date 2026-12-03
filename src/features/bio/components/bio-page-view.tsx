@@ -6,6 +6,7 @@ import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { BioPageDto } from "@/server/services/bio.service";
 import { BioBlocksView, buttonStyle } from "./bio-blocks-view";
+import { ShareButton } from "./share-button";
 import { SocialIcon } from "./social-icon";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bio-ring)";
@@ -41,6 +42,12 @@ export function BioPageView({ page, preview = false }: { page: BioPageDto; previ
       data-testid="bio-page"
     >
       {page.backgroundUrl ? <Background url={page.backgroundUrl} look={look} preview={preview} /> : null}
+      <ShareButton
+        inert={preview}
+        title={name}
+        style={buttonStyle(look, { shadow: false })}
+        className={cn("absolute end-4 top-4 z-10", FOCUS)}
+      />
       <Main
         className={cn(
           "flex w-full max-w-md flex-1 flex-col items-center text-center",
@@ -179,7 +186,8 @@ function Socials({ page, look, preview }: { page: BioPageDto; look: BioLook; pre
             ) : (
               <a
                 href={social.url}
-                target="_blank"
+                // Mail and phone links open an app, and would leave an empty tab behind.
+                target={social.url.startsWith("http") ? "_blank" : undefined}
                 rel="noopener noreferrer nofollow ugc"
                 className={cn(
                   "grid size-10 place-items-center rounded-full transition-opacity hover:opacity-85",

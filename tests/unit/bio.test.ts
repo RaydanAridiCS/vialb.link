@@ -60,6 +60,49 @@ describe("normalizeSocialUrl", () => {
     expect(normalizeSocialUrl("instagram", "@a.b")).toEqual({ ok: true, url: "https://instagram.com/a.b" });
   });
 
+  it.each([
+    ["whatsapp", "+961 (1) 234-567", "https://wa.me/9611234567"],
+    ["whatsapp", "00961 1 234 567", "https://wa.me/9611234567"],
+    ["whatsapp", "https://wa.me/9611234567", "https://wa.me/9611234567"],
+    ["whatsapp", "https://chat.whatsapp.com/abc", "https://chat.whatsapp.com/abc"],
+    ["phone", "+1 555 010 0000", "tel:+15550100000"],
+    ["phone", "tel:+15550100000", "tel:+15550100000"],
+    ["telegram", "@alice", "https://t.me/alice"],
+    ["bluesky", "alice", "https://bsky.app/profile/alice.bsky.social"],
+    ["bluesky", "alice.example.com", "https://bsky.app/profile/alice.example.com"],
+    ["bluesky", "https://bsky.app/profile/alice.example.com", "https://bsky.app/profile/alice.example.com"],
+    ["mastodon", "@alice@Mastodon.social", "https://mastodon.social/@alice"],
+    ["mastodon", "https://hachyderm.io/@alice", "https://hachyderm.io/@alice"],
+    ["threads", "alice", "https://www.threads.com/@alice"],
+    ["discord", "https://discord.gg/abc", "https://discord.gg/abc"],
+    ["applemusic", "https://music.apple.com/us/artist/x/1", "https://music.apple.com/us/artist/x/1"],
+  ] as const)("%s: %s becomes %s", (platform, value, url) => {
+    expect(normalizeSocialUrl(platform, value)).toEqual({ ok: true, url });
+  });
+
+  it.each([
+    ["phone", "01 234 567"],
+    ["phone", "123"],
+    ["phone", "1234567890123456"],
+    ["phone", "https://example.com"],
+    ["phone", "javascript:alert(1)"],
+    ["whatsapp", "071 234 5678"],
+    ["telegram", "https://t.me.evil.example/alice"],
+    ["discord", "alice"],
+    ["mastodon", "alice"],
+    ["mastodon", "@alice@localhost"],
+    ["kofi", "https://ko-fi.com.evil.example/alice"],
+  ] as const)("%s refuses %s", (platform, value) => {
+    expect(normalizeSocialUrl(platform, value)).toMatchObject({ ok: false });
+  });
+
+  it("gives back its own result unchanged, so saving twice changes nothing", () => {
+    for (const platform of SOCIAL_PLATFORMS) {
+      const first = normalizeSocialUrl(platform, platform === "email" ? "a@b.co" : "+961 1 234 567");
+      if (first.ok) expect(normalizeSocialUrl(platform, first.url)).toEqual(first);
+    }
+  });
+
   it("keeps a host such as github.com a host instead of a handle", () => {
     expect(normalizeSocialUrl("github", "github.com/alice")).toEqual({
       ok: true,

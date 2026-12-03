@@ -1,4 +1,5 @@
-import { cardVersion, composeCardSvg, parseCardDesign } from "@/lib/social-card";
+import type { PaletteKey } from "@/lib/palettes";
+import { cardVersion, composeCardSvg, parseCardDesign, type CardDesign } from "@/lib/social-card";
 import type { Clock } from "@/server/ports/clock";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
 import { linkStatus } from "./dto";
@@ -31,9 +32,29 @@ export class CardService {
     // Rows are validated on the way in, but never trust stored JSON blindly when drawing from it.
     const parsed = parseCardDesign(link.cardDesign);
     if (!parsed.ok) return null;
-    const { design } = parsed;
+    const body = await this.render(link.id, parsed.design);
+    return { body, contentType: "image/png", filename: `${link.code}-card.png` };
+  }
 
-    const key = `${link.id}:${cardVersion(design)}`;
+  /** What a bio page looks like when its address is shared: the name and the bio, in the page's palette. */
+  async forBioPage(page: {
+    handle: string;
+    displayName: string | null;
+    bio: string | null;
+    theme: PaletteKey;
+  }): Promise<CardImage> {
+    const body = await this.render(`@${page.handle}`, {
+      template: "plain",
+      palette: page.theme,
+      headline: page.displayName ?? `@${page.handle}`,
+      subline: page.bio?.replace(/\s+/g, " ") ?? "",
+      showHost: true,
+    });
+    return { body, contentType: "image/png", filename: `${page.handle}-card.png` };
+  }
+
+  private async render(owner: string, design: CardDesign): Promise<Uint8Array> {
+    const key = `${owner}:${cardVersion(design)}`;
     let body = this.cache.get(key);
     if (body) {
       // Refresh recency so the busiest cards are the last to be evicted.
@@ -49,6 +70,6 @@ export class CardService {
       }
     }
     this.cache.set(key, body);
-    return { body, contentType: "image/png", filename: `${link.code}-card.png` };
+    return body;
   }
 }

@@ -575,4 +575,61 @@ describe("BioService.deletePage", () => {
       await expect(f.bio.setPublished(users.anon, false)).rejects.toBeInstanceOf(UnauthorizedError);
     });
   });
+
+  describe("page settings", () => {
+    it("uses the name and bio for search engines unless told otherwise", async () => {
+      const f = setup();
+      await f.bio.saveProfile(users.alice, profile());
+      expect((await f.bio.getPublic("alice"))?.seo).toEqual({
+        title: "Alice (@alice)",
+        description: "Maker of things",
+        noindex: false,
+      });
+      const seo = { seoTitle: "Pottery by Alice", seoDescription: "Cups and bowls", noindex: true };
+      await f.bio.saveProfile(users.alice, profile(seo));
+      // Not mentioned is not the same as emptied.
+      await f.bio.saveProfile(users.alice, profile());
+      expect((await f.bio.getPublic("alice"))?.seo).toEqual({
+        title: "Pottery by Alice",
+        description: "Cups and bowls",
+        noindex: true,
+      });
+      await f.bio.saveProfile(users.alice, profile({ seoTitle: " ", seoDescription: "", noindex: false }));
+      expect((await f.bio.getPublic("alice"))?.seo.title).toBe("Alice (@alice)");
+      await expect(
+        f.bio.saveProfile(users.alice, profile({ seoTitle: "x".repeat(LIMITS.bioSeoTitleMax + 1) })),
+      ).rejects.toMatchObject({ details: { field: "seoTitle" } });
+    });
+
+    it("sends everyone to one link for as long as that link works", async () => {
+      const f = setup();
+      await withPage(f);
+      const shop = await addLink(f, { label: "Shop", url: "https://shop.example" });
+      const heading = await f.bio.addBlock(users.alice, { kind: "heading", label: "Hello" });
+      const to = async () => (await f.bio.getPublic("alice"))?.redirectTo;
+
+      expect(await to()).toBeNull();
+      await f.bio.saveProfile(users.alice, profile({ redirectBlockId: shop.id }));
+      expect(await to()).toBe(`/${shop.link.code}`);
+      await f.bio.updateBlock(users.alice, shop.id, { isVisible: false });
+      expect(await to()).toBeNull();
+      await f.bio.updateBlock(users.alice, shop.id, { isVisible: true });
+      expect(await to()).toBe(`/${shop.link.code}`);
+      await f.bio.removeBlock(users.alice, shop.id);
+      expect(await to()).toBeNull();
+
+      await expect(
+        f.bio.saveProfile(users.alice, profile({ redirectBlockId: heading.id })),
+      ).rejects.toMatchObject({ details: { field: "redirectBlockId" } });
+    });
+
+    it("cannot send people to a link on someone else's page", async () => {
+      const f = setup();
+      await withPage(f);
+      const shop = await addLink(f, { label: "Shop", url: "https://shop.example" });
+      await expect(
+        f.bio.saveProfile(users.bob, profile({ handle: "bobby", redirectBlockId: shop.id })),
+      ).rejects.toMatchObject({ details: { field: "redirectBlockId" } });
+    });
+  });
 });

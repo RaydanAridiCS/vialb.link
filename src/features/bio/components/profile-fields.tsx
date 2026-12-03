@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { SOCIAL_PLATFORMS, SOCIAL_RULES } from "@/lib/bio";
+import { SOCIAL_PLATFORMS, SOCIAL_RULES, type SocialPlatform } from "@/lib/bio";
 import { LIMITS } from "@/lib/constants";
 import type { BioFormValues } from "./form-values";
 
@@ -91,6 +91,11 @@ export function ProfileCard({ form }: { form: UseFormReturn<BioFormValues> }) {
   );
 }
 
+function placeholderOf(platform: SocialPlatform): string {
+  const rule = SOCIAL_RULES[platform];
+  return rule.placeholder ?? (rule.fromHandle ? "@handle or https://…" : "https://…");
+}
+
 export function SocialsCard({ form }: { form: UseFormReturn<BioFormValues> }) {
   const rows = useFieldArray({ control: form.control, name: "socials" });
   return (
@@ -134,7 +139,7 @@ export function SocialsCard({ form }: { form: UseFormReturn<BioFormValues> }) {
                   <FormControl>
                     <Input
                       aria-label={`Link ${index + 1}`}
-                      placeholder="@handle or https://…"
+                      placeholder={placeholderOf(form.watch(`socials.${index}.platform`))}
                       autoComplete="off"
                       {...field}
                     />

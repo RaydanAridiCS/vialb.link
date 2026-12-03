@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UnsavedGuard } from "@/components/unsaved-guard";
 import { actionMessage } from "@/lib/action-error";
 import { normalizeHandle, normalizeSocialUrl, type SocialLink } from "@/lib/bio";
-import { toPublicBlock } from "@/lib/bio-blocks";
+import { blockName, toPublicBlock } from "@/lib/bio-blocks";
 import { bioStyleSchema } from "@/lib/bio-style";
 import type { BioBlockDto, BioEditorDto, BioPageDto, BioProfileDto } from "@/server/services/bio.service";
 import { deleteBioPageAction, saveBioProfileAction, setBioPublishedAction } from "../actions";
@@ -27,6 +27,7 @@ import { BlocksCard } from "./blocks-card";
 import { CreatePage } from "./create-page";
 import { DesignFields } from "./design-fields";
 import { BIO_TAB_LABELS, BIO_TABS, tabOf, valuesFrom, type BioFormValues, type BioTab } from "./form-values";
+import { PageQrDialog } from "./page-qr-dialog";
 import { ProfileCard, SocialsCard } from "./profile-fields";
 import { DeletePageCard, SettingsFields } from "./settings-fields";
 
@@ -139,7 +140,13 @@ function PageEditor({
 
   const submit = (event?: FormEvent) =>
     void form.handleSubmit(
-      (next) => save.execute({ ...next, socials: next.socials.filter((row) => row.value.trim().length > 0) }),
+      (next) =>
+        save.execute({
+          ...next,
+          socials: next.socials.filter((row) => row.value.trim().length > 0),
+          // A link that was removed since cannot be where everyone goes.
+          redirectBlockId: blocks.some((b) => b.id === next.redirectBlockId) ? next.redirectBlockId : null,
+        }),
       (errors) => {
         const field = firstError(errors);
         if (field) showTab(tabOf(field));
@@ -176,6 +183,8 @@ function PageEditor({
     };
   }, [values, blocks, profile]);
 
+  const target = blocks.find((block) => block.id === profile.redirectBlockId && block.state === "live");
+
   const section = (children: ReactNode) => (
     <form onSubmit={submit} noValidate className="space-y-6">
       {children}
@@ -199,6 +208,7 @@ function PageEditor({
             </a>
           </Button>
         ) : null}
+        <PageQrDialog handle={profile.handle} />
         <Sheet>
           <SheetTrigger asChild>
             <Button type="button" variant="outline" size="sm" className="lg:hidden">
@@ -244,6 +254,18 @@ function PageEditor({
             </Button>
           )}
         </div>
+        {target && profile.isPublished ? (
+          <p className="w-full text-sm text-warning">
+            Visitors go straight to “{blockName(target)}” instead of seeing this page.{" "}
+            <button
+              type="button"
+              className="cursor-pointer underline underline-offset-4"
+              onClick={() => showTab("settings")}
+            >
+              Change
+            </button>
+          </p>
+        ) : null}
         {!profile.isPublished && dirty ? (
           <p className="w-full text-right text-xs text-muted-foreground">Save your changes, then publish.</p>
         ) : null}
@@ -273,7 +295,9 @@ function PageEditor({
               {section(<DesignFields form={form} />)}
             </TabsContent>
             <TabsContent value="settings" forceMount className="space-y-6 data-[state=inactive]:hidden">
-              {section(<SettingsFields form={form} siteUrl={siteUrl} handle={profile.handle} />)}
+              {section(
+                <SettingsFields form={form} siteUrl={siteUrl} handle={profile.handle} blocks={blocks} />,
+              )}
               <DeletePageCard
                 onDelete={() =>
                   setConfirmation({

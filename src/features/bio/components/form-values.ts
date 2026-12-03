@@ -16,11 +16,16 @@ export interface BioFormValues {
   style: BioStyle;
   socials: { platform: SocialPlatform; value: string }[];
   showBadge: boolean;
+  seoTitle: string;
+  seoDescription: string;
+  noindex: boolean;
+  /** The link block everyone is sent to, or `null` for showing the page. */
+  redirectBlockId: string | null;
 }
 
-/** Saved socials are stored as URLs; show an email without its mailto: prefix. */
+/** Saved socials are stored as URLs; show addresses and numbers without their prefix. */
 function socialValue(social: SocialLink): string {
-  return social.platform === "email" ? social.url.replace(/^mailto:/, "") : social.url;
+  return social.url.replace(/^(mailto|tel):/, "");
 }
 
 export function valuesFrom(profile: BioProfileDto): BioFormValues {
@@ -35,6 +40,10 @@ export function valuesFrom(profile: BioProfileDto): BioFormValues {
     style: profile.style,
     socials: profile.socials.map((s) => ({ platform: s.platform, value: socialValue(s) })),
     showBadge: profile.showBadge,
+    seoTitle: profile.seoTitle ?? "",
+    seoDescription: profile.seoDescription ?? "",
+    noindex: profile.noindex,
+    redirectBlockId: profile.redirectBlockId,
   };
 }
 
@@ -50,6 +59,6 @@ export const BIO_TAB_LABELS: Record<BioTab, string> = {
 export function tabOf(field: string): BioTab {
   const [name] = field.split(".");
   if (name === "style" || name === "theme" || name === "background") return "design";
-  if (name === "handle" || name === "showBadge") return "settings";
-  return "content";
+  if (["displayName", "bio", "avatar", "avatarUrl", "socials"].includes(name ?? "")) return "content";
+  return "settings";
 }

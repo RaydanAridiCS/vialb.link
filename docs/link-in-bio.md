@@ -50,13 +50,26 @@ Pages made before there was a choice keep the look they had. The rules are in `s
 
 ## Social links
 
-Pick a network and type a **handle** (`@alice`) or paste a **link**. Handles are turned into profile
-links for Instagram, TikTok, YouTube, X, GitHub, LinkedIn, Facebook and Twitch. Each network only
-accepts its own hosts, so an "Instagram" icon can never point somewhere else (`instagram.com.evil.example`
-is refused). Spotify needs a link. **Website** accepts any `http(s)` URL and **Email** a `mailto:` address.
+Up to 20 round icons, in the order you add them: the usual networks plus WhatsApp, Telegram, Threads, Snapchat, Discord,
+Pinterest, Reddit, Bluesky, Mastodon, SoundCloud, Apple Music, Patreon, Ko-fi, Substack, Medium, Behance, Dribbble, a
+website, an email address and a phone number. The list is in `src/lib/bio.ts`.
 
-A website is checked like any destination (domain blocklist, Safe Browsing). Brand icons come from
-[simple-icons](https://simpleicons.org) (CC0); it has no LinkedIn mark, so that network shows a plain link icon.
+- Paste a profile link, or just the handle where the network has a predictable address.
+- A link has to be on that network's own site, so a "Spotify" icon cannot lead somewhere else.
+- A website and a Mastodon server can be anywhere, so those go through the same checks as any destination.
+- Phone and WhatsApp numbers need their country code.
+- Brand icons come from [simple-icons](https://simpleicons.org) (CC0). It has no LinkedIn mark, so that network shows a
+  plain link icon.
+
+## Settings
+
+- **Send everyone to one link.** Visitors go straight to that link (and the click is counted) until you turn it off. It
+  stops by itself while the link is hidden, scheduled, expired or disabled, and for good when it is removed. Search engines
+  and link previews still see the page.
+- **Title and description** for search results and shared links. Empty uses the name and the bio.
+- **Hide from search engines** adds `noindex, nofollow`.
+- The picture in shared links is drawn from the name, the bio and the palette: `/api/bio/<handle>/card.png`.
+- **QR code** for the page, as PNG or SVG, next to the copy button. Visitors have a **share** button.
 
 ## Content
 
@@ -137,7 +150,7 @@ with a `308`, so each page has one address. `u` and `verify-email` are in the re
 | Part                       | Where                                                                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Handle, social-link rules  | `src/lib/bio.ts`, blocks in `src/lib/bio-blocks.ts`, players in `src/lib/embeds.ts`, palettes in `src/lib/palettes.ts`         |
-| Tables and migration       | `src/server/db/schema/bio.ts`, `links.kind`, `0003`, `0017`                                                                    |
+| Tables and migration       | `src/server/db/schema/bio.ts`, `links.kind`, `0003`, `0017` to `0019`                                                          |
 | Repository (+ in-memory)   | `src/server/repositories/{bio.repository.ts,drizzle/…,in-memory/…}`                                                            |
 | Service                    | `src/server/services/bio.service.ts`, `LinkService.createManaged`                                                              |
 | Server actions and schemas | `src/features/bio/{actions,schemas}.ts`                                                                                        |

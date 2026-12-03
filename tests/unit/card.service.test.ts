@@ -53,6 +53,15 @@ describe("CardService", () => {
     expect(meta).toMatchObject({ format: "png", width: CARD_WIDTH, height: CARD_HEIGHT });
   });
 
+  it("draws a card for a bio page, again when the page changes", async () => {
+    const { f } = await setup();
+    const page = { handle: "alice", displayName: null, bio: "Two\nlines <b>", theme: "ink" as const };
+    const first = await f.card.forBioPage(page);
+    expect(await sharp(first.body).metadata()).toMatchObject({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expect((await f.card.forBioPage(page)).body).toBe(first.body);
+    expect((await f.card.forBioPage({ ...page, displayName: "Alice" })).body).not.toBe(first.body);
+  });
+
   it("really draws the card: the background takes the palette colour and the text leaves marks", async () => {
     const { f, link } = await setup({ template: "plain", palette: "ink", headline: "Hello" });
     const image = await f.card.forCode(link.code);

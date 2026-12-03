@@ -76,6 +76,25 @@ export const saveBioProfileSchema = z.object({
   showBadge: z.boolean(),
   /** Left out by the editor, which publishes on its own; see `setBioPublishedAction`. */
   isPublished: z.boolean().optional(),
+  seoTitle: z
+    .string()
+    .trim()
+    .refine(
+      ...charLimit(LIMITS.bioSeoTitleMax, `The title can be at most ${LIMITS.bioSeoTitleMax} characters`),
+    )
+    .optional(),
+  seoDescription: z
+    .string()
+    .trim()
+    .refine(
+      ...charLimit(
+        LIMITS.bioSeoDescriptionMax,
+        `The description can be at most ${LIMITS.bioSeoDescriptionMax} characters`,
+      ),
+    )
+    .optional(),
+  noindex: z.boolean().optional(),
+  redirectBlockId: z.uuid().nullable().optional(),
 });
 export type SaveBioProfileInput = z.infer<typeof saveBioProfileSchema>;
 

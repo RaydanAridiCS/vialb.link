@@ -437,6 +437,12 @@ export interface BioProfile {
   socials: SocialLink[];
   showBadge: boolean;
   isPublished: boolean;
+  /** `null` uses the name and the bio. */
+  seoTitle: string | null;
+  seoDescription: string | null;
+  noindex: boolean;
+  /** The link block visitors are sent to instead of seeing the page. */
+  redirectBlockId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

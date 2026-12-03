@@ -72,6 +72,10 @@ const profile: BioProfileDto = {
   socials: [],
   showBadge: true,
   isPublished: true,
+  seoTitle: null,
+  seoDescription: null,
+  noindex: false,
+  redirectBlockId: null,
   pageUrl: "https://sho.rt/@alice",
 };
 
@@ -285,6 +289,22 @@ describe("BioBlocksView", () => {
   });
 });
 
+describe("sharing a page", () => {
+  it("copies the address where there is no share menu", async () => {
+    const user = userEvent.setup();
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    render(<BioPageView page={page} />);
+    await user.click(screen.getByRole("button", { name: "Share this page" }));
+    expect(write).toHaveBeenCalledWith(location.origin + location.pathname);
+    expect(await screen.findByText("Link copied")).toBeInTheDocument();
+  });
+
+  it("opens phone and mail links without an empty tab", () => {
+    render(<BioPageView page={{ ...page, socials: [{ platform: "phone", url: "tel:+9611234567" }] }} />);
+    expect(screen.getByRole("link", { name: "Phone" })).not.toHaveAttribute("target");
+  });
+});
+
 describe("a page's own look", () => {
   it("uses the owner's colours, shapes and order", () => {
     const colors = {
@@ -471,6 +491,14 @@ describe("BioEditor with a page", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Take offline" }));
     expect(publish).toHaveBeenCalledWith({ isPublished: false });
+  });
+
+  it("says so while everyone is sent to one link", async () => {
+    const shop = block("b1", "Shop");
+    const user = renderEditor({ profile: { ...profile, redirectBlockId: "b1" }, blocks: [shop] });
+    expect(screen.getByText(/Visitors go straight to “Shop”/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    expect(screen.getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("does not publish over unsaved changes", async () => {

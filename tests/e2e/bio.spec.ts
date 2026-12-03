@@ -10,6 +10,9 @@ function uniqueHandle() {
   return `bio${Date.now().toString(36)}${counter}`;
 }
 
+const BROWSER =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+
 async function createPage(page: Page, handle: string, options: { publish?: boolean; name?: string } = {}) {
   await page.goto("/dashboard/bio");
   await page.getByLabel("Handle").fill(handle);
@@ -36,6 +39,18 @@ async function addButton(page: Page, label: string, url: string) {
   await page.getByLabel("Button link").fill(url);
   await page.getByTestId("bio-add-button").click();
   await expect(page.getByTestId("bio-buttons").getByText(label, { exact: true })).toBeVisible();
+}
+
+/** The editor shows a new order before it is saved, and a reload would cancel a save that is still on its way. */
+async function expectSavedOrder(expected: string[]) {
+  await expect
+    .poll(() =>
+      withDb(async (sql) => {
+        const rows = await sql<{ label: string }[]>`select label from bio_buttons order by position`;
+        return rows.map((row) => row.label);
+      }),
+    )
+    .toEqual(expected);
 }
 
 test.describe("link-in-bio", () => {
@@ -164,6 +179,7 @@ test.describe("link-in-bio", () => {
 
     await page.getByRole("button", { name: "Move Three up" }).click();
     await expect(labels()).toHaveText(["One", "Three", "Two"]);
+    await expectSavedOrder(["One", "Three", "Two"]);
     await page.reload();
     await expect(labels()).toHaveText(["One", "Three", "Two"]);
 
@@ -214,10 +230,9 @@ test.describe("link-in-bio", () => {
     await page.keyboard.press("Space");
     await expect(labels()).toHaveText(["One", "Three", "Two"]);
 
-    await expect(async () => {
-      await page.reload();
-      await expect(labels()).toHaveText(["One", "Three", "Two"], { timeout: 1000 });
-    }).toPass({ timeout: 10_000 });
+    await expectSavedOrder(["One", "Three", "Two"]);
+    await page.reload();
+    await expect(labels()).toHaveText(["One", "Three", "Two"]);
   });
 
   test("a page can have its own colours, shapes and pictures", async ({ page, request }) => {
@@ -249,6 +264,46 @@ test.describe("link-in-bio", () => {
     expect(html).toContain("#FFF8E1");
     const src = /src="(\/api\/media\/[^"]+)"/.exec(html)?.[1];
     expect((await request.get(src ?? "/missing")).headers()["content-type"]).toBe("image/webp");
+  });
+
+  test("settings: search, sharing, a QR code and sending everyone to one link", async ({ page, request }) => {
+    const handle = uniqueHandle();
+    await createPage(page, handle);
+    await addButton(page, "Launch", "https://example.com/launch");
+
+    await page.getByRole("button", { name: "QR code" }).click();
+    const qr = page.getByRole("img", { name: `QR code that opens @${handle}` });
+    await expect.poll(() => qr.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await page.keyboard.press("Escape");
+
+    const card = await request.get(`/api/bio/${handle}/card.png`);
+    expect(card.headers()["content-type"]).toBe("image/png");
+    expect((await request.get("/api/bio/nobody_here_1/card.png")).status()).toBe(404);
+
+    await page.getByRole("tab", { name: "Settings" }).click();
+    await page.getByLabel("Title", { exact: true }).fill("Alice, live on Friday");
+    await page.getByRole("switch", { name: "Hide from search engines" }).click();
+    await page.getByRole("combobox", { name: "Visitors of your page see" }).click();
+    await page.getByRole("option", { name: "Launch" }).click();
+    await save(page);
+    await expect(page.getByText(/Visitors go straight to “Launch”/)).toBeVisible();
+
+    const people = await request.get(`/@${handle}`, { maxRedirects: 0, headers: { "user-agent": BROWSER } });
+    expect(people.status()).toBe(307);
+    const code = people.headers()["location"] ?? "";
+    const next = await request.get(code, { maxRedirects: 0, headers: { "user-agent": BROWSER } });
+    expect(next.headers()["location"]).toBe("https://example.com/launch");
+
+    // Link previews and search engines still get the page, with what the owner wrote.
+    const bot = await request.get(`/@${handle}`, {
+      maxRedirects: 0,
+      headers: { "user-agent": "facebookexternalhit/1.1" },
+    });
+    expect(bot.status()).toBe(200);
+    const html = await bot.text();
+    expect(html).toContain("<title>Alice, live on Friday");
+    expect(html).toContain(`/api/bio/${handle}/card.png`);
+    expect(html).toMatch(/<meta name="robots" content="noindex/);
   });
 
   test("a page can hold more than links, and players may only load on it", async ({ page, browser }) => {
