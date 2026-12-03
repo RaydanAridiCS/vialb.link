@@ -26,6 +26,7 @@ import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { withReturnPath } from "@/lib/return-path";
 import { forgotSchema, resetSchema, signInSchema, signUpSchema } from "../schemas";
 
 type Provider = "github" | "google";
@@ -246,7 +247,7 @@ export function SignUpForm({
       email: values.email,
       password: values.password,
       // Where the emailed verification link lands (only used when verification is required).
-      callbackURL: "/verify-email",
+      callbackURL: withReturnPath("/verify-email", next),
     });
     if (authError) {
       setError(authError.message ?? "Could not create your account");

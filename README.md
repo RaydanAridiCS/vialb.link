@@ -38,7 +38,7 @@
 - 🏷️ **Tags**: label links (`promo`, `client-work`) and filter the dashboard by tag, also via the API
 - 🎯 **UTM builder**: add `utm_*` campaign parameters to a destination with presets and a live preview
 - 📥 **CSV import**: bring hundreds of links over from Bitly, TinyURL or a spreadsheet with column detection, a preview, per-row errors and a downloadable error file ([details](docs/import-and-qr.md#csv-import))
-- 🧑‍🎤 **Link-in-bio pages**: a public page at `/@handle` with your picture, bio, social icons and buttons; every button click is counted like a link ([details](docs/link-in-bio.md))
+- 🧑‍🎤 **Link-in-bio pages**: a public page at `/@handle` with links, headings, text, videos and music, questions, a contact card and an email sign-up form; your own colours, background and fonts; scheduling, passwords and warnings per link; views and clicks; import from Linktree or a pasted list ([details](docs/link-in-bio.md))
 - 🧭 **Smart routing**: one link, different destinations by device (iPhone, Android, desktop) and country, with analytics on which rule fired ([details](docs/smart-routing.md))
 - 🖼️ **Social card studio**: design the preview image for shared links without uploading anything, and see mock-ups for WhatsApp, iMessage, Slack and X ([details](docs/social-cards.md))
 - 🎯 **Retargeting pixels**: send visitors through a consent page that runs your Meta Pixel or Google tag before forwarding them; off by default, honours Global Privacy Control ([details](docs/retargeting-pixels.md))
@@ -141,7 +141,7 @@ and more examples in [docs/api.md](docs/api.md). Tags and the UTM builder are de
 | Security & privacy | argon2id, nonce-based CSP, hashed visitor IDs, rate limiting (memory/Redis), Turnstile, Safe Browsing                          |
 | API docs           | OpenAPI 3.1 via zod-to-openapi, Scalar                                                                                         |
 | Testing            | Vitest (unit + Testcontainers integration), Playwright (E2E), Testing Library                                                  |
-| Tooling            | ESLint (flat, typescript-eslint strict), Prettier, lint-staged, commitlint, release-please                                    |
+| Tooling            | ESLint (flat, typescript-eslint strict), Prettier, lint-staged, commitlint, release-please                                     |
 | Delivery           | Multi-stage Docker image (non-root, standalone), Docker Compose, GHCR, GitHub Actions, CodeQL, Dependabot                      |
 
 ## Architecture

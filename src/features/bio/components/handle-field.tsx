@@ -15,13 +15,16 @@ export function HandleField<T extends FieldValues & { handle: string }>({
   control,
   siteUrl,
   current,
+  initial,
 }: {
   control: Control<T>;
   siteUrl: string;
   /** The handle this page already has, which needs no check. */
   current?: string;
+  /** An answer that is already known when the field appears. */
+  initial?: { handle: string; check: HandleCheck };
 }) {
-  const [status, setStatus] = useState<{ handle: string; check: HandleCheck } | null>(null);
+  const [status, setStatus] = useState(initial ?? null);
   const check = useAction(checkBioHandleAction, {
     onSuccess: ({ data, input }) => setStatus(data ? { handle: input.handle, check: data } : null),
   });

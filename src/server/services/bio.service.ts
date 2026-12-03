@@ -228,6 +228,12 @@ export class BioService {
     return new Map(links.map((link) => [link.id, link]));
   }
 
+  /** Whether there is a page, and whether visitors can see it. */
+  async status(actor: Actor): Promise<{ handle: string; isPublished: boolean } | null> {
+    const profile = await this.deps.bio.findProfileByUserId(requireUser(actor).userId);
+    return profile && { handle: profile.handle, isPublished: profile.isPublished };
+  }
+
   async checkHandle(actor: Actor, raw: string): Promise<HandleCheck> {
     const user = requireUser(actor);
     const handle = normalizeHandle(raw);

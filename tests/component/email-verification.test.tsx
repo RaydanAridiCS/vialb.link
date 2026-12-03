@@ -83,4 +83,12 @@ describe("VerifyEmailView", () => {
     expect(screen.getByText("Email verified!")).toBeInTheDocument();
     expect(sendVerificationEmail).not.toHaveBeenCalled();
   });
+
+  it("goes on to where the person wanted to be before signing up", () => {
+    render(<VerifyEmailView initialVerified next="/dashboard/bio?handle=ada" />);
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute(
+      "href",
+      "/dashboard/bio?handle=ada",
+    );
+  });
 });

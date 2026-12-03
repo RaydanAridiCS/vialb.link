@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { withReturnPath } from "@/lib/return-path";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { SignUpForm, SocialButtons } from "@/features/auth/components/auth-forms";
 import { EmailVerificationCard } from "./email-verification-card";
@@ -18,7 +19,13 @@ export function SignUpView({ providers, requireVerification, footer, next }: Sig
   const [verifyEmail, setVerifyEmail] = useState<string | null>(null);
 
   if (verifyEmail) {
-    return <EmailVerificationCard email={verifyEmail} onBack={() => setVerifyEmail(null)} />;
+    return (
+      <EmailVerificationCard
+        email={verifyEmail}
+        onBack={() => setVerifyEmail(null)}
+        callbackURL={withReturnPath("/verify-email", next)}
+      />
+    );
   }
 
   return (

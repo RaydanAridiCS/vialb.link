@@ -121,6 +121,10 @@ link stays; the visitor meets the password page.
 
 ## Moving from Linktree
 
+The front page has a **Pick your address** box. It takes the name to `/dashboard/bio?handle=<name>`, through sign-up and
+email verification when needed, where the create step starts with it and says whether it is free. The box itself does not say
+so, because the answer would also reveal unpublished pages.
+
 **Content > Import from Linktree** brings links over in two ways. Nothing is added before the owner has seen the list and
 chosen.
 

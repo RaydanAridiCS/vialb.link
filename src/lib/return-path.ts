@@ -22,7 +22,10 @@ export function safeReturnPath(value: unknown): string {
 }
 
 /** The address of a sign-in page that comes back to `path` afterwards. */
-export function withReturnPath(page: "/sign-in" | "/sign-up" | "/two-factor", path: string): string {
+export function withReturnPath(
+  page: "/sign-in" | "/sign-up" | "/two-factor" | "/verify-email",
+  path: string,
+): string {
   const safe = safeReturnPath(path);
   return safe === HOME ? page : `${page}?next=${encodeURIComponent(safe)}`;
 }

@@ -31,15 +31,17 @@ These were consciously left out of the first release or only partially done:
 - Real 410 for gone links, preview-before-redirect page, branding for the 404 / gone pages, enforced admin 2FA, README screenshots
 - Link health monitor, weekly report and broken-links emails, public stats pages, in-process job scheduler
 - Social card studio (designed preview cards and app mock-ups)
+- Uploaded pictures (stored in the database) for bio pages, link pictures and the preview-before-redirect page
+- Bio pages: more kinds of content, own colours and pictures, scheduling, views, email sign-up, Linktree import, share image, QR code
 - Launch hardening: pool settings, startup config warnings, Redis fail-open, Sentry (opt-in), encrypted backups
 
 ## Next
 
-- Centre logo on QR codes (needs a safe upload and storage story; error correction `H` is already the default)
+- Centre logo on QR codes (uploads exist now; error correction `H` is already the default)
 - Webhooks on click thresholds, expiry, limit reached
-- Bio pages: REST API, page-view counts, uploaded pictures (with the QR centre logo and image-upload story below), a sitemap, admin moderation tools
+- Bio pages: REST API, a sitemap, admin moderation tools, confirmation emails for sign-ups, copying pictures when importing
 - Smart routing: more conditions (language, time), CSV import columns
-- Social cards: uploaded images, free colours and logos, a designed preview image for bio pages
+- Social cards: uploaded images, free colours and logos
 - Sentry in the browser (needs a build-time public DSN that fits the prebuilt image), Turnstile on sign-up and sign-in
 
 ## Later

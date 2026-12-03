@@ -1,12 +1,16 @@
-import { ArrowRight, ArrowUpRight, Link2, MousePointerClick, Plus, TrendingUp } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Link2, MousePointerClick, TrendingUp } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/app-shell";
+import { EmptyState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { AnalyticsCard } from "@/features/analytics/components/analytics-view";
 import { ClicksChart } from "@/features/analytics/components/charts";
 import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { FirstSteps, showFirstSteps } from "@/features/links/components/first-steps";
+import { QuickShorten } from "@/features/links/components/quick-shorten";
 import { formatNumber } from "@/lib/format";
+import { can } from "@/lib/permissions";
 import { requireSession } from "@/server/auth/session";
 import { getContainer } from "@/server/container";
 
@@ -14,7 +18,11 @@ export const metadata: Metadata = { title: "Overview" };
 
 export default async function OverviewPage() {
   const { session, actor } = await requireSession();
-  const stats = await getContainer().links.overview(actor);
+  const { links, bio, clock } = getContainer();
+  const writer = can(actor.workspace.role, "link:write");
+  const [stats, page] = await Promise.all([links.overview(actor), writer ? bio.status(actor) : null]);
+  const steps = { hasLinks: stats.totalLinks > 0, bio: page, hasClicks: stats.clicks30d > 0 };
+  const first = showFirstSteps(steps, new Date(session.user.createdAt), clock.now()) ? steps : null;
   const daily = stats.daily.map((p) => ({ bucket: p.bucket.toISOString(), clicks: p.clicks }));
   const firstName = session.user.name.split(" ")[0] || "there";
   const topMax = Math.max(1, ...stats.topLinks.map((l) => l.clicks));
@@ -33,25 +41,17 @@ export default async function OverviewPage() {
         }
       />
 
-      {stats.totalLinks === 0 ? (
-        <section className="relative mb-6 overflow-hidden rounded-3xl border bg-card p-8 shadow-paper sm:p-10">
-          <div className="relative max-w-xl space-y-4">
-            <h2 className="font-display text-3xl leading-tight">Your first link is one paste away.</h2>
-            <p className="text-muted-foreground">
-              Shorten a URL, share it anywhere, and this page fills up with clicks, countries and sources.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Button size="lg" asChild>
-                <Link href="/dashboard/links/new">
-                  <Plus className="size-4" /> Create your first link
-                </Link>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link href="/demo">See a sample report</Link>
-              </Button>
-            </div>
-          </div>
-        </section>
+      {writer ? (
+        <div className="mb-6 grid gap-6">
+          <QuickShorten signedIn anonymousAllowed turnstileSiteKey={null} />
+          {first ? <FirstSteps state={first} /> : null}
+        </div>
+      ) : stats.totalLinks === 0 ? (
+        <EmptyState
+          className="mb-6"
+          title="No links in this team yet"
+          description="Your role is read-only. Links that an owner or editor adds show up here with their clicks."
+        />
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">

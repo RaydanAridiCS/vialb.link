@@ -7,7 +7,7 @@ import { BioEditor } from "@/features/bio/components/bio-editor";
 import { BIO_TABS } from "@/features/bio/components/form-values";
 import { InsightsView } from "@/features/bio/components/insights-view";
 import { normalizeHandle } from "@/lib/bio";
-import { BIO_INSIGHTS_RANGES } from "@/lib/constants";
+import { BIO_INSIGHTS_RANGES, LIMITS } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { requireSession } from "@/server/auth/session";
 import { getContainer } from "@/server/container";
@@ -28,6 +28,8 @@ export default async function BioPage({ searchParams }: PageProps<"/dashboard/bi
   const [initial, params] = await Promise.all([getContainer().bio.getEditor(actor), searchParams]);
   const tab = BIO_TABS.find((key) => key === params.tab);
   const { profile, blocks } = initial;
+  // The name someone picked on the front page before they had an account.
+  const wanted = profile ? "" : normalizeHandle(first(params.handle) ?? "").slice(0, LIMITS.bioHandleMax);
 
   let content: ReactNode;
   if (profile && tab === "insights") {
@@ -61,9 +63,10 @@ export default async function BioPage({ searchParams }: PageProps<"/dashboard/bi
         panel={tab && content ? { tab, content } : undefined}
         siteUrl={env.SITE_URL}
         suggestion={{
-          handle: suggestHandle(session.user.name, session.user.email),
+          handle: wanted || suggestHandle(session.user.name, session.user.email),
           displayName: session.user.name,
         }}
+        suggestionCheck={wanted ? await getContainer().bio.checkHandle(actor, wanted) : undefined}
       />
     </>
   );

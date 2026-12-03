@@ -22,7 +22,13 @@ import { blockName, toPublicBlock } from "@/lib/bio-blocks";
 import { bioStyleSchema } from "@/lib/bio-style";
 import { LIMITS } from "@/lib/constants";
 import type { ImportedPage } from "@/lib/page-import";
-import type { BioBlockDto, BioEditorDto, BioPageDto, BioProfileDto } from "@/server/services/bio.service";
+import type {
+  BioBlockDto,
+  BioEditorDto,
+  BioPageDto,
+  BioProfileDto,
+  HandleCheck,
+} from "@/server/services/bio.service";
 import { deleteBioPageAction, saveBioProfileAction, setBioPublishedAction } from "../actions";
 import { saveBioProfileSchema } from "../schemas";
 import { BioPageView } from "./bio-page-view";
@@ -48,12 +54,15 @@ export function BioEditor({
   initial,
   siteUrl,
   suggestion,
+  suggestionCheck,
   initialTab = "content",
   panel,
 }: {
   initial: BioEditorDto;
   siteUrl: string;
   suggestion: { handle: string; displayName: string };
+  /** Whether the suggested handle is free, when someone asked for it by name. */
+  suggestionCheck?: HandleCheck;
   initialTab?: BioTab;
   /** What the tab in the address shows, for the tabs that are rendered on the server. */
   panel?: { tab: BioTab; content: ReactNode };
@@ -61,7 +70,15 @@ export function BioEditor({
   const [profile, setProfile] = useState(initial.profile);
   const [blocks, setBlocks] = useState(initial.blocks);
 
-  if (!profile) return <CreatePage siteUrl={siteUrl} suggestion={suggestion} onCreated={setProfile} />;
+  if (!profile)
+    return (
+      <CreatePage
+        siteUrl={siteUrl}
+        suggestion={suggestion}
+        suggestionCheck={suggestionCheck}
+        onCreated={setProfile}
+      />
+    );
   return (
     <PageEditor
       profile={profile}

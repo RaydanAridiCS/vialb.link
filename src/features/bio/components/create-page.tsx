@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { actionMessage } from "@/lib/action-error";
-import type { BioProfileDto } from "@/server/services/bio.service";
+import type { BioProfileDto, HandleCheck } from "@/server/services/bio.service";
 import { saveBioProfileAction } from "../actions";
 import { saveBioProfileSchema } from "../schemas";
 import { HandleField } from "./handle-field";
@@ -23,10 +23,12 @@ type CreateValues = z.input<typeof createSchema>;
 export function CreatePage({
   siteUrl,
   suggestion,
+  suggestionCheck,
   onCreated,
 }: {
   siteUrl: string;
   suggestion: CreateValues;
+  suggestionCheck?: HandleCheck;
   onCreated: (profile: BioProfileDto) => void;
 }) {
   const form = useForm<CreateValues>({ resolver: zodResolver(createSchema), defaultValues: suggestion });
@@ -70,7 +72,11 @@ export function CreatePage({
               }),
             )}
           >
-            <HandleField control={form.control} siteUrl={siteUrl} />
+            <HandleField
+              control={form.control}
+              siteUrl={siteUrl}
+              initial={suggestionCheck && { handle: suggestion.handle, check: suggestionCheck }}
+            />
             <FormField
               control={form.control}
               name="displayName"

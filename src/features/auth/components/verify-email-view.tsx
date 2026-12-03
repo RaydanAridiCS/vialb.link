@@ -8,15 +8,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { withReturnPath } from "@/lib/return-path";
 import { EmailVerificationCard, VerificationSuccessCard } from "./email-verification-card";
 
 interface VerifyEmailViewProps {
   initialError?: string | null;
   initialVerified?: boolean;
   initialEmail?: string | null;
+  /** Where the person wanted to go before they signed up. */
+  next?: string;
 }
 
-export function VerifyEmailView({ initialError, initialVerified, initialEmail }: VerifyEmailViewProps) {
+export function VerifyEmailView({
+  initialError,
+  initialVerified,
+  initialEmail,
+  next = "/dashboard",
+}: VerifyEmailViewProps) {
   const [email, setEmail] = useState(initialEmail ?? "");
   const [sentEmail, setSentEmail] = useState<string | null>(initialEmail ?? null);
   const [loading, setLoading] = useState(false);
@@ -25,11 +33,17 @@ export function VerifyEmailView({ initialError, initialVerified, initialEmail }:
   const expired = errorCode === "TOKEN_EXPIRED";
 
   if (initialVerified) {
-    return <VerificationSuccessCard redirectTo="/dashboard" />;
+    return <VerificationSuccessCard redirectTo={next} />;
   }
 
   if (sentEmail && !errorCode) {
-    return <EmailVerificationCard email={sentEmail} onBack={() => setSentEmail(null)} />;
+    return (
+      <EmailVerificationCard
+        email={sentEmail}
+        onBack={() => setSentEmail(null)}
+        callbackURL={withReturnPath("/verify-email", next)}
+      />
+    );
   }
 
   async function handleSendLink(e: React.FormEvent) {
@@ -43,7 +57,7 @@ export function VerifyEmailView({ initialError, initialVerified, initialEmail }:
     try {
       const { error } = await authClient.sendVerificationEmail({
         email: email.trim(),
-        callbackURL: "/verify-email",
+        callbackURL: withReturnPath("/verify-email", next),
       });
       if (error) {
         toast.error(error.message ?? "Could not send verification email");

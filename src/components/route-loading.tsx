@@ -105,6 +105,7 @@ export function RouteLoading() {
   }
   return (
     <LoadingScreen>
+      {path === "/dashboard" ? <Skeleton className="mb-12 h-[3.75rem] w-full max-w-2xl" /> : null}
       <KpiSkeletons />
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <ChartSkeleton className="lg:col-span-2" />

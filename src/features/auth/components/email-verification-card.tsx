@@ -156,7 +156,7 @@ export function VerificationSuccessCard({ redirectTo = "/dashboard" }: { redirec
       <div className="pt-2">
         <Button asChild size="lg" className="w-full">
           <Link href={redirectTo}>
-            Go to dashboard
+            {redirectTo === "/dashboard" ? "Go to dashboard" : "Continue"}
             <ChevronRight className="ml-2 size-4" />
           </Link>
         </Button>

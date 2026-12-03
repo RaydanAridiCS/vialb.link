@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { VerifyEmailView } from "@/features/auth/components/verify-email-view";
+import { safeReturnPath } from "@/lib/return-path";
 import { getSession } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Verify your email" };
@@ -15,5 +16,12 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<"/veri
   const verified = !error && session?.user.emailVerified === true;
   const email = typeof params.email === "string" ? params.email : null;
 
-  return <VerifyEmailView initialError={error} initialVerified={verified} initialEmail={email} />;
+  return (
+    <VerifyEmailView
+      initialError={error}
+      initialVerified={verified}
+      initialEmail={email}
+      next={safeReturnPath(params.next)}
+    />
+  );
 }

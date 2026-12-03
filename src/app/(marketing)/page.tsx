@@ -11,6 +11,7 @@ import { buildDemoAnalytics } from "@/features/demo/generate";
 import { QrPreview } from "@/features/links/components/qr-preview";
 import { QuickShorten } from "@/features/links/components/quick-shorten";
 import { AnalyticsPreview } from "@/features/marketing/components/analytics-preview";
+import { ClaimHandle } from "@/features/marketing/components/claim-handle";
 import { FeatureList } from "@/features/marketing/components/feature-list";
 import { SAMPLE_BIO_PAGE } from "@/features/marketing/sample-bio";
 import { APP_NAME, GITHUB_URL } from "@/lib/constants";
@@ -36,6 +37,25 @@ const USE_CASES = [
     body: "Shared workspaces with roles, folders and tags, UTM tagging, A/B splits, and a weekly report by email.",
     href: "/demo?scenario=launch",
     link: "See a launch's report",
+  },
+] as const;
+
+const BIO_POINTS = [
+  {
+    title: "Everything on one page",
+    body: "Links with pictures, headings, text, videos and music, questions and answers, a contact card and an email sign-up form.",
+  },
+  {
+    title: "Your look",
+    body: "Your own colours, background, fonts and button shapes. Colours nobody could read are refused.",
+  },
+  {
+    title: "Control over each link",
+    body: "Show it only between two dates, put a password or a warning in front, or send everyone to one link for a while.",
+  },
+  {
+    title: "Not here",
+    body: "There is no shop, no tips and no payments. Pictures and colours are not copied from Linktree.",
   },
 ] as const;
 
@@ -94,6 +114,34 @@ export default async function HomePage() {
             {host}/@{SAMPLE_BIO_PAGE.handle}, an example page
           </figcaption>
         </figure>
+      </section>
+
+      {/* Bio page */}
+      <section id="bio" className="border-t" aria-labelledby="bio-title">
+        <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-2 lg:gap-20 [&>*]:min-w-0">
+          <div>
+            <h2 id="bio-title" className="font-display text-3xl leading-[1.08] sm:text-4xl">
+              Moving from Linktree?
+            </h2>
+            <p className="mt-4 mb-8 text-lg text-muted-foreground">
+              Create your page, press Import from Linktree, choose what to keep, and change the address in
+              your profiles. You can also paste a list from anywhere else.
+            </p>
+            {session || settings.allowSignups ? (
+              <ClaimHandle host={host} signedIn={!!session} />
+            ) : (
+              <p className="text-sm text-muted-foreground">Sign-ups are closed on this instance right now.</p>
+            )}
+          </div>
+          <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            {BIO_POINTS.map((point) => (
+              <div key={point.title} className="border-t border-foreground pt-4">
+                <dt className="font-medium">{point.title}</dt>
+                <dd className="mt-1.5 text-sm text-muted-foreground">{point.body}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
 
       {/* Analytics */}
