@@ -114,6 +114,10 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
   }
+  /* Keeps the field being reached with Tab out from under the bar. */
+  html:has([data-save-bar]) {
+    scroll-padding-bottom: 6rem;
+  }
   body {
     @apply bg-background text-foreground;
   }

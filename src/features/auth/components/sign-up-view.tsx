@@ -10,9 +10,11 @@ interface SignUpViewProps {
   providers: ("github" | "google")[];
   requireVerification: boolean;
   footer: ReactNode;
+  /** Where to go once the account exists. */
+  next: string;
 }
 
-export function SignUpView({ providers, requireVerification, footer }: SignUpViewProps) {
+export function SignUpView({ providers, requireVerification, footer, next }: SignUpViewProps) {
   const [verifyEmail, setVerifyEmail] = useState<string | null>(null);
 
   if (verifyEmail) {
@@ -21,9 +23,10 @@ export function SignUpView({ providers, requireVerification, footer }: SignUpVie
 
   return (
     <AuthCard title="Create your account" description="Shorten, track and manage your links." footer={footer}>
-      <SocialButtons providers={providers} />
+      <SocialButtons providers={providers} next={next} />
       <SignUpForm
         requireVerification={requireVerification}
+        next={next}
         onVerificationRequired={(email) => setVerifyEmail(email)}
       />
       <p className="text-xs text-muted-foreground">

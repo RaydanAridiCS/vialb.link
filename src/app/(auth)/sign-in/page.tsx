@@ -4,13 +4,16 @@ import { redirect } from "next/navigation";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { SignInForm, SocialButtons } from "@/features/auth/components/auth-forms";
 import { getAuthPageConfig } from "@/features/auth/config";
+import { safeReturnPath, withReturnPath } from "@/lib/return-path";
 import { getSession } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
-  if (await getSession()) redirect("/dashboard");
-  const [config, params] = await Promise.all([getAuthPageConfig(), searchParams]);
+  const params = await searchParams;
+  const next = safeReturnPath(params.next);
+  if (await getSession()) redirect(next);
+  const config = await getAuthPageConfig();
   return (
     <AuthCard
       title="Welcome back"
@@ -19,7 +22,10 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
         config.allowSignups ? (
           <span>
             No account?{" "}
-            <Link href="/sign-up" className="text-foreground underline underline-offset-4">
+            <Link
+              href={withReturnPath("/sign-up", next)}
+              className="text-foreground underline underline-offset-4"
+            >
               Sign up
             </Link>
           </span>
@@ -42,8 +48,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
           Email verified successfully. Sign in with your credentials.
         </p>
       ) : null}
-      <SocialButtons providers={config.providers} />
-      <SignInForm showForgot={config.showForgot} />
+      <SocialButtons providers={config.providers} next={next} />
+      <SignInForm showForgot={config.showForgot} next={next} />
     </AuthCard>
   );
 }

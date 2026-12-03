@@ -4,17 +4,19 @@ import { redirect } from "next/navigation";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { SignUpView } from "@/features/auth/components/sign-up-view";
 import { getAuthPageConfig } from "@/features/auth/config";
+import { safeReturnPath, withReturnPath } from "@/lib/return-path";
 import { getSession } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Create an account" };
 
-export default async function SignUpPage() {
-  if (await getSession()) redirect("/dashboard");
+export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
+  const next = safeReturnPath((await searchParams).next);
+  if (await getSession()) redirect(next);
   const config = await getAuthPageConfig();
   const footer = (
     <span>
       Already have an account?{" "}
-      <Link href="/sign-in" className="text-foreground underline underline-offset-4">
+      <Link href={withReturnPath("/sign-in", next)} className="text-foreground underline underline-offset-4">
         Sign in
       </Link>
     </span>
@@ -37,6 +39,7 @@ export default async function SignUpPage() {
       providers={config.providers}
       requireVerification={config.requireVerification}
       footer={footer}
+      next={next}
     />
   );
 }

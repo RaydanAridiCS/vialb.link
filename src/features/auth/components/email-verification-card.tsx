@@ -2,7 +2,7 @@
 
 import { CheckCircle2, ChevronRight, MailCheck, RefreshCw, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -21,6 +21,9 @@ export function EmailVerificationCard({
 }: EmailVerificationCardProps) {
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  // This card replaces the form that had the focus; without this, screen readers would not notice.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -56,7 +59,9 @@ export function EmailVerificationCard({
     <div className="space-y-6">
       <div className="space-y-2">
         <MailCheck className="size-7 text-primary" aria-hidden />
-        <h2 className="font-display text-2xl tracking-tight text-foreground">Check your inbox</h2>
+        <h2 ref={heading} tabIndex={-1} className="font-display text-2xl outline-none">
+          Check your inbox
+        </h2>
         <p className="text-sm text-muted-foreground">
           We sent an activation link to{" "}
           <strong className="font-medium break-all text-foreground">{email}</strong>

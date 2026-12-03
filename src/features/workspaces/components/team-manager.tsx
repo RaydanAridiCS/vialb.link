@@ -19,6 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog";
 import { CopyButton } from "@/components/copy-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -115,6 +116,7 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
     onError: failed("Could not delete the team"),
   });
 
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
   const [name, setName] = useState(workspace.name);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<WorkspaceRole>("editor");
@@ -139,6 +141,7 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
 
   return (
     <div className="space-y-6">
+      <ConfirmDialog confirmation={confirming} onClose={() => setConfirming(null)} />
       <Card>
         <CardHeader>
           <CardTitle className="font-display text-xl">{workspace.name}</CardTitle>
@@ -209,6 +212,7 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
                       {manageable ? (
                         <Select
                           value={member.role}
+                          disabled={changeRole.isPending}
                           onValueChange={(role) =>
                             changeRole.execute({
                               workspaceId: workspace.id,
@@ -242,7 +246,16 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
                           size="sm"
                           aria-label={`Remove ${member.email}`}
                           disabled={remove.isPending}
-                          onClick={() => remove.execute({ workspaceId: workspace.id, userId: member.userId })}
+                          onClick={() =>
+                            setConfirming({
+                              title: `Remove ${member.name}?`,
+                              description: `${member.email} loses access to this team at once. The links they made stay here. The only way back is a new invitation.`,
+                              action: "Remove",
+                              destructive: true,
+                              onConfirm: () =>
+                                remove.execute({ workspaceId: workspace.id, userId: member.userId }),
+                            })
+                          }
                         >
                           <Trash2 className="size-4" aria-hidden /> Remove
                         </Button>

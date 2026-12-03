@@ -17,7 +17,16 @@ import { setPublicStatsAction } from "../actions";
 export function PublicStatsCard({ link }: { link: LinkDto }) {
   const router = useRouter();
   const run = useAction(setPublicStatsAction, {
-    onSuccess: () => router.refresh(),
+    onSuccess: ({ input }) => {
+      toast.success(
+        {
+          enable: "The stats page is live",
+          disable: "The stats page is off",
+          rotate: "The stats page has a new address",
+        }[input.mode],
+      );
+      router.refresh();
+    },
     onError: ({ error }) => toast.error(actionMessage(error, "Could not change the stats page")),
   });
   const on = link.statsUrl !== null;

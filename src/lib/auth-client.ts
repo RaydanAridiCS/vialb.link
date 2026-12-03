@@ -2,6 +2,7 @@
 
 import { adminClient, twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
+import { withReturnPath } from "@/lib/return-path";
 
 /** Browser-side Better Auth client (same origin, cookie sessions). */
 export const authClient = createAuthClient({
@@ -9,8 +10,8 @@ export const authClient = createAuthClient({
     twoFactorClient({
       onTwoFactorRedirect() {
         // Called by Better Auth outside React, so no router is available here.
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.href = "/two-factor";
+        const next = new URLSearchParams(window.location.search).get("next") ?? "";
+        window.location.href = withReturnPath("/two-factor", next);
       },
     }),
     adminClient(),

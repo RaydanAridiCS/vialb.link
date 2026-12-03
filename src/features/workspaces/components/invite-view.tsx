@@ -4,12 +4,14 @@ import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { actionMessage } from "@/lib/action-error";
+import { signOut } from "@/lib/auth-client";
 import { PENDING_INVITE_EVENT, PENDING_INVITE_STORAGE_KEY } from "@/lib/constants";
 import { WORKSPACE_ROLE_DESCRIPTIONS, WORKSPACE_ROLE_LABELS, type WorkspaceRole } from "@/lib/permissions";
+import { withReturnPath } from "@/lib/return-path";
 import { acceptInviteAction } from "../actions";
 
 /** Signed-in visitor looking at an invitation addressed to them. */
@@ -61,6 +63,31 @@ export function AcceptInvite({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** The invitation is for another address: sign out and come back here with the right account. */
+export function SwitchAccount({ token }: { token: string }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  return (
+    <Button
+      disabled={pending}
+      onClick={async () => {
+        setPending(true);
+        const { error } = await signOut();
+        if (error) {
+          setPending(false);
+          toast.error("Could not sign you out. Try again.");
+          return;
+        }
+        router.push(withReturnPath("/sign-in", `/invite/${token}`));
+        router.refresh();
+      }}
+    >
+      {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+      Use another account
+    </Button>
   );
 }
 

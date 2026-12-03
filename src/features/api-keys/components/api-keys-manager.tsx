@@ -42,7 +42,9 @@ export function ApiKeysManager({ keys, siteUrl }: { keys: ApiKeyDto[]; siteUrl: 
       router.refresh();
     },
     onError: ({ error }) =>
-      toast.error(error.serverError?.message ?? error.validationErrors?.name?._errors?.[0] ?? "Could not create key"),
+      toast.error(
+        error.serverError?.message ?? error.validationErrors?.name?._errors?.[0] ?? "Could not create key",
+      ),
   });
   const revoke = useAction(revokeApiKeyAction, {
     onSuccess: () => {

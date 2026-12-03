@@ -3,8 +3,9 @@
 import { MoreHorizontal, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog, type Confirmation } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,6 +47,8 @@ export function UsersTable({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const [loading, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
   const callbacks = {
     onSuccess: () => {
       toast.success("User updated");
@@ -64,12 +67,13 @@ export function UsersTable({
       if (v) next.set(k, v);
       else next.delete(k);
     }
-    router.replace(`${pathname}?${next}`);
+    startTransition(() => router.replace(`${pathname}?${next}`));
   };
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <div className="space-y-4">
+      <ConfirmDialog confirmation={confirming} onClose={() => setConfirming(null)} />
       <form
         className="relative max-w-md"
         onSubmit={(e) => {
@@ -90,7 +94,10 @@ export function UsersTable({
           onChange={(e) => setQuery(e.target.value)}
         />
       </form>
-      <div className="relative overflow-x-auto rounded-2xl border bg-card shadow-paper">
+      <div
+        aria-busy={loading}
+        className="relative overflow-x-auto rounded-lg border bg-card transition-opacity aria-busy:opacity-60"
+      >
         <Table>
           <TableHeader>
             <TableRow>
@@ -144,13 +151,27 @@ export function UsersTable({
                         <DropdownMenuContent align="end">
                           {user.role === "admin" ? (
                             <DropdownMenuItem
-                              onSelect={() => setRole.execute({ userId: user.id, role: "user" })}
+                              onSelect={() =>
+                                setConfirming({
+                                  title: `Make ${user.name} a regular user?`,
+                                  description: `${user.email} keeps their links but can no longer open the admin area.`,
+                                  action: "Make regular user",
+                                  onConfirm: () => setRole.execute({ userId: user.id, role: "user" }),
+                                })
+                              }
                             >
                               Make regular user
                             </DropdownMenuItem>
                           ) : (
                             <DropdownMenuItem
-                              onSelect={() => setRole.execute({ userId: user.id, role: "admin" })}
+                              onSelect={() =>
+                                setConfirming({
+                                  title: `Make ${user.name} an administrator?`,
+                                  description: `${user.email} will be able to see and delete every link, ban people and change this instance's settings.`,
+                                  action: "Make admin",
+                                  onConfirm: () => setRole.execute({ userId: user.id, role: "admin" }),
+                                })
+                              }
                             >
                               Make admin
                             </DropdownMenuItem>
@@ -162,7 +183,15 @@ export function UsersTable({
                           ) : (
                             <DropdownMenuItem
                               variant="destructive"
-                              onSelect={() => ban.execute({ userId: user.id })}
+                              onSelect={() =>
+                                setConfirming({
+                                  title: `Ban ${user.name}?`,
+                                  description: `${user.email} is signed out everywhere and their API keys stop working. You can unban them later.`,
+                                  action: "Ban user",
+                                  destructive: true,
+                                  onConfirm: () => ban.execute({ userId: user.id }),
+                                })
+                              }
                             >
                               Ban user
                             </DropdownMenuItem>

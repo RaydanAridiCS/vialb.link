@@ -16,7 +16,10 @@ import { setConversionsAction } from "../actions";
 export function ConversionsCard({ link, siteUrl }: { link: LinkDto; siteUrl: string }) {
   const router = useRouter();
   const run = useAction(setConversionsAction, {
-    onSuccess: () => router.refresh(),
+    onSuccess: ({ input }) => {
+      toast.success(input.enabled ? "Conversion tracking is on" : "Conversion tracking is off");
+      router.refresh();
+    },
     onError: ({ error }) => toast.error(actionMessage(error, "Could not change conversion tracking")),
   });
   const on = link.conversionsEnabled;

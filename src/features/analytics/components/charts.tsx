@@ -48,8 +48,19 @@ export function ClicksChart({
   compact?: boolean;
 }) {
   const reducedMotion = useReducedMotion();
+  const total = data.reduce((sum, point) => sum + point.clicks, 0);
+  const peak = data.reduce<(typeof data)[number] | null>(
+    (best, point) => (point.clicks > (best?.clicks ?? 0) ? point : best),
+    null,
+  );
   return (
     <ChartContainer
+      role="img"
+      aria-label={
+        peak
+          ? `Clicks over time: ${formatNumber(total)} in total, most on ${formatBucket(peak.bucket, bucket)} with ${formatNumber(peak.clicks)}.`
+          : "Clicks over time: no clicks in this period."
+      }
       config={clicksConfig}
       className={cn("aspect-auto h-72 w-full", compact && "h-24", className)}
     >
@@ -57,12 +68,6 @@ export function ClicksChart({
         data={data}
         margin={{ left: compact ? 0 : -12, right: compact ? 4 : 20, top: 12, bottom: 0 }}
       >
-        <defs>
-          <linearGradient id="fillClicks" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-clicks)" stopOpacity={0.28} />
-            <stop offset="100%" stopColor="var(--color-clicks)" stopOpacity={0} />
-          </linearGradient>
-        </defs>
         {compact ? null : <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="var(--border)" />}
         <XAxis
           dataKey="bucket"
@@ -109,7 +114,8 @@ export function ClicksChart({
         <Area
           dataKey="clicks"
           type="monotone"
-          fill="url(#fillClicks)"
+          fill="var(--color-clicks)"
+          fillOpacity={0.12}
           stroke="var(--color-clicks)"
           strokeWidth={2}
           activeDot={{ r: 4.5, strokeWidth: 2, stroke: "var(--card)" }}

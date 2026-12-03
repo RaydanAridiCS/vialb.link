@@ -7,11 +7,11 @@ const PASSWORD = "correct-horse-battery";
  * Submits the (already filled) sign-up form. Better Auth allows only a few sign-ups per ten seconds from one
  * address, so when this suite signs people up back to back it waits out the limit and tries again.
  */
-async function submitSignUp(page: Page) {
+async function submitSignUp(page: Page, landsOn = "**/dashboard") {
   for (let attempt = 0; attempt < 4; attempt++) {
     await page.getByRole("button", { name: "Create account" }).click();
     const outcome = await Promise.race([
-      page.waitForURL("**/dashboard", { timeout: 8000 }).then(() => "done" as const),
+      page.waitForURL(landsOn, { timeout: 8000 }).then(() => "done" as const),
       page
         .getByText("Too many requests")
         .waitFor({ timeout: 8000 })
@@ -20,7 +20,7 @@ async function submitSignUp(page: Page) {
     if (outcome === "done") return;
     await page.waitForTimeout(11_000);
   }
-  await page.waitForURL("**/dashboard");
+  await page.waitForURL(landsOn);
 }
 
 /** A second person with their own browser: signs up and lands on their dashboard. */
@@ -129,6 +129,7 @@ test.describe("teams", () => {
     // Remove Bob: his next request is back in his own workspace, and the link is out of reach.
     await page.goto("/dashboard/team");
     await page.getByRole("button", { name: `Remove ${bobEmail}` }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
     await expect(page.getByTestId(`member-${bobEmail}`)).toHaveCount(0);
     await bob.page.goto("/dashboard/links");
     await expect(bob.page.getByTestId("workspace-switcher")).toHaveAccessibleName("Workspace: Personal");
@@ -153,7 +154,7 @@ test.describe("teams", () => {
     await closeAll(stranger.context);
   });
 
-  test("someone without an account is offered the invitation again after signing up", async ({
+  test("someone without an account comes back to the invitation after signing up", async ({
     page,
     browser,
   }) => {
@@ -171,11 +172,13 @@ test.describe("teams", () => {
     await v.getByLabel("Email").fill(email);
     await v.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await v.getByLabel("Confirm password").fill(PASSWORD);
-    await submitSignUp(v);
+    await submitSignUp(v, "**/invite/*");
+    await expect(v.getByRole("heading", { name: `Join ${team}` })).toBeVisible();
 
+    // Put off for now, it is offered again on the dashboard.
+    await v.getByRole("link", { name: "Not now" }).click();
     await expect(v.getByTestId("pending-invite")).toBeVisible();
     await v.getByRole("link", { name: "Review invitation" }).click();
-    await expect(v.getByRole("heading", { name: `Join ${team}` })).toBeVisible();
     await v.getByTestId("accept-invite").click();
     await v.waitForURL("**/dashboard");
     await expect(v.getByTestId("pending-invite")).toHaveCount(0);
@@ -193,6 +196,8 @@ test.describe("teams", () => {
     const late = await newPerson(browser, "Late", email);
     await late.page.goto(link);
     await expect(late.page.getByText("This invitation can't be used")).toBeVisible();
+    await late.page.getByRole("button", { name: "Use another account" }).click();
+    await late.page.waitForURL(/\/sign-in\?next=%2Finvite%2F/);
     await closeAll(late.context);
   });
 

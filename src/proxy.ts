@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { RESERVED_CODES } from "@/lib/constants";
+import { RETURN_PATH_HEADER } from "@/lib/return-path";
 
 /**
  * Per-request CSP nonce + security headers (Next 16 "proxy", formerly
@@ -52,6 +53,10 @@ export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
+  // So a page that needs a session can come back here after signing in.
+  const search = new URLSearchParams(request.nextUrl.search);
+  search.delete("_rsc");
+  requestHeaders.set(RETURN_PATH_HEADER, `${request.nextUrl.pathname}${search.size > 0 ? `?${search}` : ""}`);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);

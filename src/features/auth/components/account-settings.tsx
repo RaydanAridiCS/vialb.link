@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { PasswordInput } from "@/components/password-input";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
@@ -145,7 +146,7 @@ export function ChangePasswordCard() {
     <Card>
       <CardHeader>
         <CardTitle className="font-display text-xl">Password</CardTitle>
-        <CardDescription>Changing it signs out your other sessions.</CardDescription>
+        <CardDescription>At least 8 characters. Changing it signs out your other sessions.</CardDescription>
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
@@ -165,7 +166,7 @@ export function ChangePasswordCard() {
                   <FormItem>
                     <FormLabel>{label}</FormLabel>
                     <FormControl>
-                      <Input type="password" autoComplete={autoComplete} {...field} />
+                      <PasswordInput autoComplete={autoComplete} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -175,6 +176,7 @@ export function ChangePasswordCard() {
           </CardContent>
           <CardFooter className="mt-4">
             <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
               Change password
             </Button>
           </CardFooter>

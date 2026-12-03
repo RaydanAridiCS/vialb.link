@@ -35,11 +35,14 @@ export default async function EditLinkPage({ params }: PageProps<"/dashboard/lin
         tagSuggestions={tagSuggestions}
         folders={folders}
       />
-      <div className="mx-auto mt-6 max-w-3xl space-y-6">
-        {settings.healthMonitorEnabled ? <LinkHealthCard link={link} /> : null}
-        <PreviewPageCard link={link} pixelsEnabled={settings.pixelsEnabled} branding={settings.branding} />
-        <ConversionsCard link={link} siteUrl={env.SITE_URL} />
-        <PublicStatsCard link={link} />
+      {/* Same column as the form above. */}
+      <div className="mt-6 gap-6 lg:grid lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          {settings.healthMonitorEnabled ? <LinkHealthCard link={link} /> : null}
+          <PreviewPageCard link={link} pixelsEnabled={settings.pixelsEnabled} branding={settings.branding} />
+          <ConversionsCard link={link} siteUrl={env.SITE_URL} />
+          <PublicStatsCard link={link} />
+        </div>
       </div>
     </>
   );

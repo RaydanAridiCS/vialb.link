@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CenteredPage } from "@/components/centered-page";
 import { Button } from "@/components/ui/button";
-import { AcceptInvite, RememberInvite } from "@/features/workspaces/components/invite-view";
+import { AcceptInvite, RememberInvite, SwitchAccount } from "@/features/workspaces/components/invite-view";
+import { withReturnPath } from "@/lib/return-path";
 import { actorFromSession, getSession } from "@/server/auth/session";
 import { getContainer } from "@/server/container";
 import { DomainError } from "@/server/errors";
@@ -52,10 +53,10 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
           </p>
           <div className="flex gap-2">
             <Button asChild>
-              <Link href="/sign-in">Sign in</Link>
+              <Link href={withReturnPath("/sign-in", `/invite/${token}`)}>Sign in</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link href="/sign-up">Create account</Link>
+              <Link href={withReturnPath("/sign-up", `/invite/${token}`)}>Create account</Link>
             </Button>
           </div>
         </Message>
@@ -69,9 +70,15 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
       <CenteredPage>
         <Message title="This invitation can't be used">
           <p>{result.problem}</p>
-          <Button variant="outline" asChild>
-            <Link href="/dashboard">Go to your dashboard</Link>
-          </Button>
+          <p>
+            You are signed in as <strong className="break-all text-foreground">{session.user.email}</strong>.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <SwitchAccount token={token} />
+            <Button variant="outline" asChild>
+              <Link href="/dashboard">Go to your dashboard</Link>
+            </Button>
+          </div>
         </Message>
       </CenteredPage>
     );

@@ -1,16 +1,25 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, CheckCircle2, Loader2, Mail, MailCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { GithubIcon } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { PasswordInput } from "@/components/password-input";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Separator } from "@/components/ui/separator";
@@ -40,7 +49,7 @@ function GoogleIcon() {
   );
 }
 
-export function SocialButtons({ providers }: { providers: Provider[] }) {
+export function SocialButtons({ providers, next }: { providers: Provider[]; next: string }) {
   const [pending, setPending] = useState<Provider | null>(null);
   if (providers.length === 0) return null;
   return (
@@ -54,7 +63,7 @@ export function SocialButtons({ providers }: { providers: Provider[] }) {
             disabled={pending !== null}
             onClick={async () => {
               setPending(provider);
-              await authClient.signIn.social({ provider, callbackURL: "/dashboard" });
+              await authClient.signIn.social({ provider, callbackURL: next });
               setPending(null);
             }}
           >
@@ -76,7 +85,7 @@ export function SocialButtons({ providers }: { providers: Provider[] }) {
   );
 }
 
-export function SignInForm({ showForgot }: { showForgot: boolean }) {
+export function SignInForm({ showForgot, next }: { showForgot: boolean; next: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
@@ -95,7 +104,7 @@ export function SignInForm({ showForgot }: { showForgot: boolean }) {
 
     const { data, error: authError } = await authClient.signIn.email({
       ...values,
-      callbackURL: "/dashboard",
+      callbackURL: next,
     });
 
     if (authError) {
@@ -104,7 +113,7 @@ export function SignInForm({ showForgot }: { showForgot: boolean }) {
       return;
     }
     if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) return; // plugin redirects
-    router.push("/dashboard");
+    router.push(next);
     router.refresh();
   }
 
@@ -114,7 +123,7 @@ export function SignInForm({ showForgot }: { showForgot: boolean }) {
         <FormError message={error} />
 
         {unverifiedEmail ? (
-          <div className="animate-in space-y-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs fade-in-50">
+          <div className="space-y-2.5 rounded-lg border p-3.5 text-sm">
             <div className="flex items-center gap-2 font-medium text-primary">
               <AlertCircle className="size-4 shrink-0" />
               <span>Email verification required</span>
@@ -199,7 +208,7 @@ export function SignInForm({ showForgot }: { showForgot: boolean }) {
                 ) : null}
               </div>
               <FormControl>
-                <Input type="password" autoComplete="current-password" {...field} />
+                <PasswordInput autoComplete="current-password" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -216,9 +225,11 @@ export function SignInForm({ showForgot }: { showForgot: boolean }) {
 
 export function SignUpForm({
   requireVerification,
+  next,
   onVerificationRequired,
 }: {
   requireVerification: boolean;
+  next: string;
   onVerificationRequired: (email: string) => void;
 }) {
   const router = useRouter();
@@ -245,7 +256,7 @@ export function SignUpForm({
       onVerificationRequired(values.email);
       return;
     }
-    router.push("/dashboard");
+    router.push(next);
     router.refresh();
   }
 
@@ -286,8 +297,9 @@ export function SignUpForm({
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input type="password" autoComplete="new-password" {...field} />
+                <PasswordInput autoComplete="new-password" {...field} />
               </FormControl>
+              <FormDescription>At least 8 characters.</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -299,7 +311,7 @@ export function SignUpForm({
             <FormItem>
               <FormLabel>Confirm password</FormLabel>
               <FormControl>
-                <Input type="password" autoComplete="new-password" {...field} />
+                <PasswordInput autoComplete="new-password" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -316,6 +328,10 @@ export function SignUpForm({
 
 export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
+  const sentHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (sent) sentHeading.current?.focus();
+  }, [sent]);
   const form = useForm<z.input<typeof forgotSchema>>({
     resolver: zodResolver(forgotSchema),
     defaultValues: { email: "" },
@@ -329,18 +345,17 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <div className="animate-in space-y-4 text-center duration-300 fade-in-50" role="status">
-        <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/25">
-          <MailCheck className="size-6" />
-        </div>
+      <div className="space-y-4" role="status">
         <div className="space-y-1">
-          <h3 className="font-display text-lg font-semibold text-foreground">Check your email</h3>
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <h2 ref={sentHeading} tabIndex={-1} className="font-display text-lg outline-none">
+            Check your email
+          </h2>
+          <p className="text-sm text-muted-foreground">
             If an account exists for that address, we&apos;ve sent a password reset link. Please check your
             inbox and spam folder.
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => setSent(false)}>
+        <Button type="button" variant="outline" size="sm" onClick={() => setSent(false)}>
           Send to a different email
         </Button>
       </div>
@@ -363,6 +378,7 @@ export function ForgotPasswordForm() {
           )}
         />
         <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? <Loader2 className="size-4 animate-spin" /> : null}
           Send reset link
         </Button>
       </form>
@@ -370,18 +386,15 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm({ token }: { token: string | null }) {
+export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(
-    token ? null : "This reset link is invalid or has expired.",
-  );
+  const [error, setError] = useState<string | null>(null);
   const form = useForm<z.input<typeof resetSchema>>({
     resolver: zodResolver(resetSchema),
     defaultValues: { password: "", confirm: "" },
   });
 
   async function onSubmit(values: z.input<typeof resetSchema>) {
-    if (!token) return;
     const { error: authError } = await authClient.resetPassword({ newPassword: values.password, token });
     if (authError) {
       setError(authError.message ?? "This reset link is invalid or has expired.");
@@ -394,6 +407,13 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <FormError message={error} />
+        {error ? (
+          <p className="text-sm">
+            <Link href="/forgot-password" className="underline underline-offset-4">
+              Send me a new link
+            </Link>
+          </p>
+        ) : null}
         <FormField
           control={form.control}
           name="password"
@@ -401,8 +421,9 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
             <FormItem>
               <FormLabel>New password</FormLabel>
               <FormControl>
-                <Input type="password" autoComplete="new-password" {...field} />
+                <PasswordInput autoComplete="new-password" {...field} />
               </FormControl>
+              <FormDescription>At least 8 characters.</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -414,13 +435,14 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
             <FormItem>
               <FormLabel>Confirm password</FormLabel>
               <FormControl>
-                <Input type="password" autoComplete="new-password" {...field} />
+                <PasswordInput autoComplete="new-password" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button type="submit" size="lg" className="w-full" disabled={!token || form.formState.isSubmitting}>
+        <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? <Loader2 className="size-4 animate-spin" /> : null}
           Set new password
         </Button>
       </form>
@@ -428,7 +450,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   );
 }
 
-export function TwoFactorForm() {
+export function TwoFactorForm({ next }: { next: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<"totp" | "backup">("totp");
   const [code, setCode] = useState("");
@@ -449,7 +471,7 @@ export function TwoFactorForm() {
       setError(authError.message ?? "Invalid code");
       return;
     }
-    router.push("/dashboard");
+    router.push(next);
     router.refresh();
   }
 
@@ -485,6 +507,7 @@ export function TwoFactorForm() {
         </Label>
       </div>
       <Button type="submit" size="lg" className="w-full" disabled={pending || code.length < 6}>
+        {pending ? <Loader2 className="size-4 animate-spin" /> : null}
         Verify
       </Button>
       <Button

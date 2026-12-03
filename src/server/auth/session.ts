@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { ACTIVE_WORKSPACE_COOKIE } from "@/lib/constants";
+import { RETURN_PATH_HEADER, withReturnPath } from "@/lib/return-path";
 import { getContainer } from "@/server/container";
 import type { Actor, Role, WorkspaceAccess } from "@/server/domain/types";
 import { auth, type Session } from "./auth";
@@ -42,7 +43,7 @@ export async function requireSession(): Promise<{
   actor: Extract<Actor, { kind: "user" }>;
 }> {
   const session = await getSession();
-  if (!session) redirect("/sign-in");
+  if (!session) redirect(withReturnPath("/sign-in", (await headers()).get(RETURN_PATH_HEADER) ?? ""));
   return { session, actor: await actorFromSession(session) };
 }
 

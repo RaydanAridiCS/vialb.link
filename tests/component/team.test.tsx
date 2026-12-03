@@ -126,10 +126,14 @@ describe("TeamManager as an owner", () => {
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
   });
 
-  it("removes a member", async () => {
+  it("removes a member, after asking", async () => {
     const user = userEvent.setup();
     render(<TeamManager {...props("owner")} />);
     await user.click(screen.getByRole("button", { name: "Remove carol@x.io" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("carol@x.io");
+    expect(removeMember).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
     await waitFor(() =>
       expect(removeMember).toHaveBeenCalledWith({
         workspaceId: "00000000-0000-4000-8000-000000000001",
