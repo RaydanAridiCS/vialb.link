@@ -48,17 +48,12 @@ export function ProfileCard({
         <div className="flex items-center justify-between">
           <CardTitle className="font-display text-xl">Profile</CardTitle>
           {emailVerified ? (
-            <Badge
-              variant="outline"
-              className="gap-1 border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-600 dark:text-emerald-400"
-            >
+            <Badge variant="success">
               <ShieldCheck className="size-3" />
               Verified
             </Badge>
           ) : (
-            <Badge variant="outline" className="gap-1 text-xs text-muted-foreground">
-              Unverified
-            </Badge>
+            <Badge variant="secondary">Unverified</Badge>
           )}
         </div>
         <CardDescription>Signed in as {email}</CardDescription>

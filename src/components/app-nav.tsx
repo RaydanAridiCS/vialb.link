@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 export interface NavItem {
@@ -11,10 +12,37 @@ export interface NavItem {
   exact?: boolean;
 }
 
+/** The underline doubles as the "on its way" signal while the next page loads. */
+function NavLabel({ label, active }: { label: string; active: boolean }) {
+  const { pending } = useLinkStatus();
+  return (
+    <>
+      {label}
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-x-0 bottom-0 h-0.5",
+          active ? "bg-primary" : "bg-transparent group-hover:bg-border",
+          pending && "animate-pulse bg-primary/60",
+        )}
+      />
+    </>
+  );
+}
+
 export function AppNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+
+  // On phones the list scrolls sideways: keep the current section in view.
+  useEffect(() => {
+    const bar = nav.current;
+    const current = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (bar && current) bar.scrollLeft = current.offsetLeft - (bar.clientWidth - current.clientWidth) / 2;
+  }, [pathname]);
+
   return (
-    <nav aria-label="Sections" className="flex gap-1 overflow-x-auto">
+    <nav ref={nav} aria-label="Sections" className="relative flex gap-5 overflow-x-auto">
       {items.map((item) => {
         const active = item.exact
           ? pathname === item.href
@@ -25,13 +53,11 @@ export function AppNav({ items }: { items: NavItem[] }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-full px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
-              active
-                ? "bg-ink font-medium text-ink-foreground dark:bg-foreground dark:text-background"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              "group relative py-2.5 text-sm whitespace-nowrap transition-colors outline-none focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4 lg:flex lg:h-16 lg:items-center lg:py-0",
+              active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {item.label}
+            <NavLabel label={item.label} active={active} />
           </Link>
         );
       })}

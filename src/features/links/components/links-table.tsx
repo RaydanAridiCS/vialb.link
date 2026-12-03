@@ -49,7 +49,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { csvField } from "@/lib/csv";
 import { downloadText } from "@/lib/download";
-import { formatDate, formatNumber, formatRelative } from "@/lib/format";
+import { RelativeTime } from "@/components/relative-time";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { describeHealthReason } from "@/lib/link-health";
 import type { LinkDto, LinkStatus } from "@/server/services/dto";
 import {
@@ -240,7 +241,7 @@ export function LinksTable({
                   href={link.shortUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-block max-w-full truncate rounded-md bg-accent px-1.5 py-0.5 font-mono text-xs text-accent-foreground hover:underline"
+                  className="block w-fit max-w-full truncate font-mono text-xs text-primary hover:underline"
                 >
                   {link.shortUrl.replace(/^https?:\/\//, "")}
                 </a>
@@ -281,13 +282,18 @@ export function LinksTable({
                         health.failingTarget && health.failingTarget !== row.original.destinationUrl
                           ? ` (${health.failingTarget})`
                           : ""
-                      }${health.lastCheckedAt ? `. Last checked ${formatRelative(health.lastCheckedAt)}.` : ""}`}
+                      }${health.lastCheckedAt ? `. Last checked ${formatDateTime(health.lastCheckedAt)} UTC.` : ""}`}
                     >
                       <TriangleAlert aria-hidden /> Needs attention
                     </Badge>
                     <span className="max-w-[12rem] text-xs text-muted-foreground">
                       {describeHealthReason(health.reason)}
-                      {health.lastCheckedAt ? ` · checked ${formatRelative(health.lastCheckedAt)}` : ""}
+                      {health.lastCheckedAt ? (
+                        <>
+                          {" "}
+                          · checked <RelativeTime value={health.lastCheckedAt} />
+                        </>
+                      ) : null}
                     </span>
                   </>
                 ) : null}
@@ -701,19 +707,23 @@ function TagList({ tags }: { tags: string[] }) {
   const { searchParams, set } = useUrlParams();
   const active = searchParams.get("tag");
   return (
-    <ul className="flex flex-wrap gap-1 pt-0.5" aria-label="Tags">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5" aria-label="Tags">
       {tags.map((tag) => (
         <li key={tag}>
           <button
             type="button"
             aria-label={`Filter by tag ${tag}`}
             aria-pressed={active === tag}
-            className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             onClick={() => set({ tag: active === tag ? null : tag })}
           >
             <TagBadge
               tag={tag}
-              className={active === tag ? "ring-1 ring-primary" : "hover:bg-secondary/70"}
+              className={
+                active === tag
+                  ? "text-foreground underline decoration-primary decoration-2 underline-offset-4"
+                  : "hover:text-foreground hover:underline hover:underline-offset-4"
+              }
             />
           </button>
         </li>

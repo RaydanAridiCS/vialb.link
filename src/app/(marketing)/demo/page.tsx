@@ -1,7 +1,6 @@
 import { ArrowRight, CornerDownRight, Megaphone, Mic, UtensilsCrossed } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { AnalyticsView } from "@/features/analytics/components/analytics-view";
 import { buildDemoAnalytics, DEMO_RANGES, isDemoRange } from "@/features/demo/generate";
@@ -32,28 +31,14 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-dots [mask-image:linear-gradient(to_bottom,black,transparent)] opacity-50"
-        />
-        <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-10 sm:px-6 sm:pt-20">
-          <p className="animate-rise inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground shadow-xs">
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-            Sample data, no account needed
-          </p>
-          <h1
-            className="animate-rise mt-5 max-w-3xl font-display text-4xl leading-[1.05] text-balance sm:text-6xl"
-            style={{ "--rise-delay": "80ms" } as CSSProperties}
-          >
-            See what a single link <em className="text-primary">can tell you</em>.
+      <section className="border-b">
+        <div className="mx-auto max-w-6xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16">
+          <h1 className="max-w-3xl font-display text-4xl leading-[1.05] text-balance sm:text-5xl">
+            See what a single link can tell you
           </h1>
-          <p
-            className="animate-rise mt-5 max-w-2xl text-lg text-muted-foreground"
-            style={{ "--rise-delay": "160ms" } as CSSProperties}
-          >
-            Pick one of three real-world uses below. Everything on this page is the same report you get for
-            your own links, filled with realistic sample traffic.
+          <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
+            Pick one of three uses below. This is the same report you get for your own links, filled with
+            sample traffic. No account needed.
           </p>
 
           <nav aria-label="Example links" className="mt-10 grid gap-3 md:grid-cols-3">
@@ -68,21 +53,15 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
                   scroll={false}
                   aria-current={active ? "true" : undefined}
                   className={cn(
-                    "group relative flex flex-col gap-3 rounded-2xl border bg-card p-5 text-left shadow-paper transition-all outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
-                    active
-                      ? "border-primary/50 ring-1 ring-primary/40"
-                      : "hover:-translate-y-0.5 hover:border-foreground/20",
+                    "flex flex-col gap-3 rounded-lg border bg-card p-5 text-left transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
+                    active ? "border-primary ring-1 ring-primary" : "hover:border-foreground/30",
                   )}
                 >
                   <span className="flex items-center justify-between">
-                    <span
-                      className={cn(
-                        "grid size-9 place-items-center rounded-xl transition-colors",
-                        active ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
-                      )}
-                    >
-                      <Icon className="size-4" aria-hidden />
-                    </span>
+                    <Icon
+                      className={cn("size-5", active ? "text-primary" : "text-muted-foreground")}
+                      aria-hidden
+                    />
                     <span className="font-mono text-xs text-muted-foreground">
                       {host}/{item.code}
                     </span>
@@ -97,13 +76,13 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6" aria-labelledby="report-title">
-        <div className="mb-8 flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-paper sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-2">
             <h2 id="report-title" className="font-display text-2xl leading-tight">
               {scenario.title}
             </h2>
             <div className="flex min-w-0 flex-col gap-1.5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-3">
-              <span className="w-fit rounded-md bg-accent px-2 py-0.5 font-mono text-accent-foreground">
+              <span className="w-fit font-mono text-primary">
                 {host}/{scenario.code}
               </span>
               <span className="flex min-w-0 items-center gap-1.5">
@@ -132,11 +111,10 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between">
           <div className="max-w-xl space-y-3">
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">
-              Your links deserve this report.
+              Get this report for your own links
             </h2>
             <p className="text-muted-foreground">
-              Create a free account in seconds. Every link you create gets instant analytics, custom QR codes,
-              and privacy protection from its first click.
+              Every link you create is counted from its first click, and comes with its own QR code.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

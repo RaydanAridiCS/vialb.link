@@ -59,17 +59,13 @@ export function VerifyEmailView({ initialError, initialVerified, initialEmail }:
   }
 
   return (
-    <div className="animate-in space-y-6 duration-300 fade-in-50">
+    <div className="space-y-6">
       <div className="flex flex-col items-center space-y-3 text-center">
-        <div
-          className={`flex size-14 items-center justify-center rounded-2xl shadow-sm ring-1 ${
-            errorCode
-              ? "bg-destructive/10 text-destructive ring-destructive/25"
-              : "bg-primary/10 text-primary ring-primary/25"
-          }`}
-        >
-          {errorCode ? <AlertCircle className="size-7" /> : <Mail className="size-7" />}
-        </div>
+        {errorCode ? (
+          <AlertCircle className="size-7 text-destructive" aria-hidden />
+        ) : (
+          <Mail className="size-7 text-primary" aria-hidden />
+        )}
         <div className="space-y-1">
           <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
             {expired

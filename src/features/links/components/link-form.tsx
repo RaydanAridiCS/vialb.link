@@ -444,7 +444,8 @@ export function LinkForm({
                       <SelectContent>
                         {mode === "edit" ? (
                           <SelectItem value="keep">
-                            Keep current ({link?.expiresAt ? formatDateTime(link.expiresAt) : "never"})
+                            Keep current (
+                            {link?.expiresAt ? `${formatDateTime(link.expiresAt)} UTC` : "never"})
                           </SelectItem>
                         ) : null}
                         {EXPIRATION_PRESETS.map((preset) => (
@@ -616,7 +617,7 @@ export function LinkForm({
             <div className="space-y-2 border-b bg-muted/50 px-6 py-5">
               <p className="text-xs text-muted-foreground">Live preview</p>
               <p className="truncate font-medium">{title || "Untitled link"}</p>
-              <p className="w-fit max-w-full truncate rounded-md bg-accent px-2 py-0.5 font-mono text-sm text-accent-foreground">
+              <p className="w-fit max-w-full truncate font-mono text-sm text-primary">
                 {previewUrl.replace(/^https?:\/\//, "")}
               </p>
               <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">

@@ -68,7 +68,7 @@ export default async function LinkAnalyticsPage({
                 href={link.shortUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="w-fit rounded-md bg-accent px-2 py-0.5 font-mono text-sm text-accent-foreground hover:underline"
+                className="w-fit font-mono text-sm text-primary hover:underline"
               >
                 {link.shortUrl.replace(/^https?:\/\//, "")}
               </a>
@@ -77,7 +77,7 @@ export default async function LinkAnalyticsPage({
                 <span className="truncate">{link.destinationUrl}</span>
               </p>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
               <Badge variant={link.status === "active" ? "success" : "secondary"} className="capitalize">
                 <span
                   aria-hidden
@@ -95,7 +95,7 @@ export default async function LinkAnalyticsPage({
                 </Badge>
               ) : null}
               {link.expiresAt ? (
-                <Badge variant="outline">Expires {formatDateTime(link.expiresAt)}</Badge>
+                <Badge variant="outline">Expires {formatDateTime(link.expiresAt)} UTC</Badge>
               ) : null}
               {link.maxClicks !== null ? (
                 <Badge variant="outline">

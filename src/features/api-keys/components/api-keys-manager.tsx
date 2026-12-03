@@ -22,7 +22,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDateTime, formatRelative } from "@/lib/format";
+import { RelativeTime } from "@/components/relative-time";
+import { formatDateTime } from "@/lib/format";
 import type { ApiKeyDto } from "@/server/services/dto";
 import { createApiKeyAction, revokeApiKeyAction } from "../actions";
 
@@ -144,12 +145,10 @@ export function ApiKeysManager({ keys, siteUrl }: { keys: ApiKeyDto[]; siteUrl: 
                         {key.name} {key.revokedAt ? <Badge variant="outline">revoked</Badge> : null}
                       </TableCell>
                       <TableCell>
-                        <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs">
-                          {key.prefix}…
-                        </span>
+                        <span className="font-mono text-xs">{key.prefix}…</span>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {key.lastUsedAt ? formatRelative(key.lastUsedAt) : "Never"}
+                        {key.lastUsedAt ? <RelativeTime value={key.lastUsedAt} /> : "Never"}
                       </TableCell>
                       <TableCell className="text-muted-foreground">{formatDateTime(key.createdAt)}</TableCell>
                       <TableCell className="text-right">

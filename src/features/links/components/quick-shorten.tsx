@@ -95,7 +95,7 @@ export function QuickShorten({
         <Label htmlFor="quick-url" className="sr-only">
           Paste a long URL
         </Label>
-        <div className="flex flex-col gap-2 rounded-2xl border bg-card p-2 shadow-lifted transition-shadow focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-ring/20 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 rounded-lg border border-input bg-card p-1.5 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-ring/20 sm:flex-row sm:items-center">
           <Link2 className="ml-3 hidden size-5 shrink-0 text-muted-foreground sm:block" aria-hidden />
           <Input
             id="quick-url"
@@ -112,13 +112,13 @@ export function QuickShorten({
             disabled={!canCreate}
           />
           {canCreate ? (
-            <Button type="submit" size="lg" disabled={isPending} className="h-12 rounded-xl px-6">
+            <Button type="submit" size="lg" disabled={isPending} className="h-12 px-6">
               {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
               Shorten
               <ArrowRight className="size-4" />
             </Button>
           ) : (
-            <Button size="lg" asChild className="h-12 rounded-xl px-6">
+            <Button size="lg" asChild className="h-12 px-6">
               <Link href="/sign-up">Sign up to shorten</Link>
             </Button>
           )}
@@ -137,10 +137,7 @@ export function QuickShorten({
       </form>
 
       {created ? (
-        <Card
-          data-testid="quick-result"
-          className="animate-in gap-4 py-5 text-left duration-500 fade-in slide-in-from-bottom-2"
-        >
+        <Card data-testid="quick-result" className="gap-4 py-5 text-left">
           <CardContent className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">

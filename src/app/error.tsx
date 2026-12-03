@@ -12,12 +12,8 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   const digest = error instanceof Error && "digest" in error ? String(error.digest) : null;
 
   return (
-    <main id="main" className="relative flex min-h-svh flex-1 items-center justify-center px-4 py-16">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-dots [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)] opacity-60"
-      />
-      <div className="relative max-w-md space-y-5 text-center">
+    <main id="main" className="flex min-h-svh flex-1 items-center justify-center px-4 py-16">
+      <div className="max-w-md space-y-5 text-center">
         <LogoMark className="mx-auto size-10" />
         <p aria-hidden className="font-display text-[6rem] leading-none text-primary">
           500

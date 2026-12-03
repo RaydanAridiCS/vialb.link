@@ -121,7 +121,7 @@ export function UsersTable({
                       {user.role ?? "user"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="space-x-1">
+                  <TableCell className="space-x-3">
                     {user.banned ? (
                       <Badge variant="destructive">banned</Badge>
                     ) : (

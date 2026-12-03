@@ -1,10 +1,11 @@
-import { Bot, Globe2, Lightbulb, Monitor, MousePointerClick, Smartphone, Tablet, Users } from "lucide-react";
+import { Bot, Globe2, Monitor, MousePointerClick, Smartphone, Tablet, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AnalyticsRange } from "@/lib/constants";
 import { CountryCode } from "@/components/country-code";
-import { countryName, formatDateTime, formatNumber, formatRelative } from "@/lib/format";
+import { RelativeTime } from "@/components/relative-time";
+import { countryName, formatNumber } from "@/lib/format";
 import { describeRoute, type RoutingRule } from "@/lib/routing";
 import { cn } from "@/lib/utils";
 import type { LinkAnalytics } from "@/server/services/analytics.service";
@@ -56,22 +57,16 @@ export function InsightCards({ insights, className }: { insights: Insight[]; cla
     <section
       aria-label="Insights"
       className={cn(
-        "grid gap-3 sm:grid-cols-2",
+        "grid gap-x-8 gap-y-5 border-y py-5 sm:grid-cols-2",
         insights.length === 3 && "xl:grid-cols-3",
         insights.length >= 4 && "xl:grid-cols-4",
         className,
       )}
     >
       {insights.map((insight) => (
-        <div
-          key={insight.id}
-          className="relative overflow-hidden rounded-2xl border border-primary/15 bg-accent/60 p-5 dark:bg-accent/40"
-        >
-          <p className="flex items-center gap-1.5 text-xs text-accent-foreground">
-            <Lightbulb className="size-3.5" aria-hidden />
-            {insight.label}
-          </p>
-          <p className="mt-2 truncate font-display text-2xl leading-tight">{insight.value}</p>
+        <div key={insight.id} className="min-w-0">
+          <p className="text-sm text-muted-foreground">{insight.label}</p>
+          <p className="mt-1 truncate font-display text-2xl leading-tight">{insight.value}</p>
           <p className="mt-1 text-sm text-muted-foreground">{insight.detail}</p>
         </div>
       ))}
@@ -361,11 +356,8 @@ export function AnalyticsView({
                   const DeviceIcon = DEVICE_ICONS[click.deviceType] ?? Monitor;
                   return (
                     <TableRow key={`${click.occurredAt}-${i}`}>
-                      <TableCell
-                        className="font-mono text-xs whitespace-nowrap text-muted-foreground"
-                        title={formatDateTime(click.occurredAt)}
-                      >
-                        {formatRelative(click.occurredAt)}
+                      <TableCell className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+                        <RelativeTime value={click.occurredAt} />
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
                         {click.country ? (
@@ -390,7 +382,7 @@ export function AnalyticsView({
                       </TableCell>
                       <TableCell>
                         {click.referrerHost ? (
-                          <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs">
+                          <span className="font-mono text-xs">
                             {click.referrerHost.replace(/^www\./, "")}
                           </span>
                         ) : (

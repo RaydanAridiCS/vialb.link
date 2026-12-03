@@ -35,10 +35,6 @@ export default async function OverviewPage() {
 
       {stats.totalLinks === 0 ? (
         <section className="relative mb-6 overflow-hidden rounded-3xl border bg-card p-8 shadow-paper sm:p-10">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-primary/15 blur-3xl"
-          />
           <div className="relative max-w-xl space-y-4">
             <h2 className="font-display text-3xl leading-tight">Your first link is one paste away.</h2>
             <p className="text-muted-foreground">

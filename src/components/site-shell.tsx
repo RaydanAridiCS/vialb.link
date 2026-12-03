@@ -97,11 +97,11 @@ const FOOTER_COLUMNS: { title: string; links: SiteNavLink[] }[] = [
     ],
   },
   {
-    title: "Highlights",
+    title: "Example reports",
     links: [
-      { href: "/demo?scenario=menu", label: "Restaurant QR demo" },
-      { href: "/demo?scenario=launch", label: "Campaign analytics" },
-      { href: "/demo?scenario=portfolio", label: "Creator bio demo" },
+      { href: "/demo?scenario=menu", label: "Restaurant menu" },
+      { href: "/demo?scenario=launch", label: "Product launch" },
+      { href: "/demo?scenario=podcast", label: "Podcast" },
     ],
   },
   {
@@ -122,7 +122,7 @@ export function SiteFooter() {
         <div className="space-y-3">
           <Logo />
           <p className="max-w-xs text-sm text-muted-foreground">
-            Short links, custom QR codes and honest analytics. 100% free and open source.
+            Short links, QR codes, bio pages and click reports. Free and open source.
           </p>
         </div>
         {FOOTER_COLUMNS.map((column) => (

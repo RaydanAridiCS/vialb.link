@@ -31,12 +31,12 @@ export function AppShell({
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b bg-background">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-0 px-4 sm:px-6">
           <div className="flex h-16 items-center">
             <Logo />
           </div>
-          <div className="order-last -mx-4 w-[calc(100%+2rem)] border-t px-4 py-2 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:border-t-0 lg:p-0">
+          <div className="order-last -mx-4 w-[calc(100%+2rem)] border-t px-4 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:border-t-0 lg:p-0">
             <AppNav items={items} />
           </div>
           <div className="ml-auto flex h-16 items-center gap-1.5 lg:ml-0">

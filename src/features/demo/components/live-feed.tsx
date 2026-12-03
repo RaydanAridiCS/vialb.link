@@ -58,15 +58,12 @@ export function LiveFeed({ scenarioId }: { scenarioId: ScenarioId }) {
   return (
     <section
       aria-label="Live clicks"
-      className="flex flex-col rounded-2xl border bg-ink p-5 text-ink-foreground shadow-paper sm:p-6"
+      className="flex flex-col rounded-lg border bg-ink p-5 text-ink-foreground sm:p-6"
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-medium">
             <span className="relative flex size-2.5">
-              {!paused ? (
-                <span className="animate-ping-slow absolute inline-flex size-full rounded-full bg-primary" />
-              ) : null}
               <span
                 className={cn(
                   "relative inline-flex size-2.5 rounded-full",

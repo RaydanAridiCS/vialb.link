@@ -27,8 +27,8 @@ export function SiteHeaderFrame({ children }: { children: ReactNode }) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b transition-[background-color,border-color,backdrop-filter] duration-300",
-        scrolled ? "border-border bg-background/80 backdrop-blur-md" : "border-transparent bg-transparent",
+        "sticky top-0 z-40 border-b transition-colors",
+        scrolled ? "border-border bg-background" : "border-transparent bg-transparent",
       )}
     >
       {children}

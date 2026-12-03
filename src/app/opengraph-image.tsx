@@ -44,10 +44,9 @@ export default function OpengraphImage() {
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 48 }}>
         <div
-          style={{ display: "flex", flexDirection: "column", fontSize: 84, lineHeight: 1.02, maxWidth: 680 }}
+          style={{ display: "flex", flexDirection: "column", fontSize: 72, lineHeight: 1.05, maxWidth: 680 }}
         >
-          <span>Short links you own.</span>
-          <span style={{ color: "#0f7a55" }}>Numbers you can trust.</span>
+          <span>Short links, QR codes and a bio page you own.</span>
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 180 }}>
           {BARS.map((h, i) => (

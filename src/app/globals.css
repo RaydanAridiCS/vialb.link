@@ -45,7 +45,8 @@
 /* Warm paper and ink, with one deep green accent. Chart colors are validated for
    CVD separation and 3:1 contrast against the card surface in each theme. */
 :root {
-  --radius: 0.75rem;
+  /* Small on purpose: at 12px every short label turned into a pill. */
+  --radius: 0.375rem;
   --background: oklch(0.98 0.005 78.3);
   --foreground: oklch(0.21 0.008 84.6);
   --card: oklch(0.995 0.005 78.3);
@@ -72,7 +73,7 @@
   --chart-2: oklch(0.532 0.121 251.5);
   --chart-3: oklch(0.652 0.132 81.6);
   --chart-4: oklch(0.6 0.141 1.7);
-  --chart-5: oklch(0.57 0.156 302.6);
+  --chart-5: oklch(0.62 0.107 218);
 }
 
 .dark {
@@ -102,7 +103,7 @@
   --chart-2: oklch(0.641 0.113 254.3);
   --chart-3: oklch(0.645 0.122 81.5);
   --chart-4: oklch(0.651 0.131 4);
-  --chart-5: oklch(0.64 0.152 291.7);
+  --chart-5: oklch(0.695 0.112 212);
 }
 
 @layer base {
@@ -116,16 +117,19 @@
   body {
     @apply bg-background text-foreground;
   }
-  /* The display face has no italic, so emphasis is carried by color alone. */
-  :where(.font-display) em {
-    font-style: normal;
-  }
   ::selection {
     background: color-mix(in oklch, var(--primary) 22%, transparent);
   }
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
+    }
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
     }
   }
 }
@@ -137,70 +141,13 @@
   font-feature-settings: normal;
 }
 
-/* Faint dot grid used behind hero areas. */
-@utility bg-dots {
-  background-image: radial-gradient(
-    color-mix(in oklch, var(--foreground) 14%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 22px 22px;
-}
-
-/* Soft card elevation tuned for the paper background. */
+/* Barely-there card elevation: the border does the work. */
 @utility shadow-paper {
-  box-shadow:
-    0 1px 0 0 color-mix(in oklch, var(--foreground) 4%, transparent),
-    0 1px 2px -1px color-mix(in oklch, var(--foreground) 8%, transparent),
-    0 8px 24px -12px color-mix(in oklch, var(--foreground) 12%, transparent);
+  box-shadow: 0 1px 2px 0 color-mix(in oklch, var(--foreground) 5%, transparent);
 }
 
 @utility shadow-lifted {
   box-shadow:
-    0 1px 0 0 color-mix(in oklch, var(--foreground) 5%, transparent),
-    0 24px 48px -24px color-mix(in oklch, var(--foreground) 25%, transparent),
-    0 48px 96px -48px color-mix(in oklch, var(--primary) 30%, transparent);
-}
-
-/* Scroll reveal: elements start hidden only when motion is allowed. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-reveal] {
-    opacity: 0;
-    transform: translateY(14px);
-    transition:
-      opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
-      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-  [data-reveal="shown"] {
-    opacity: 1;
-    transform: none;
-  }
-
-  .animate-rise {
-    animation: rise 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: var(--rise-delay, 0ms);
-  }
-
-  .animate-ping-slow {
-    animation: ping-slow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ping-slow {
-  75%,
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
+    0 1px 2px 0 color-mix(in oklch, var(--foreground) 6%, transparent),
+    0 12px 32px -16px color-mix(in oklch, var(--foreground) 22%, transparent);
 }

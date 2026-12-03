@@ -156,7 +156,7 @@ export function SignInForm({ showForgot }: { showForgot: boolean }) {
                 </>
               ) : verificationResent ? (
                 <>
-                  <CheckCircle2 className="mr-1.5 size-3.5 text-emerald-500" />
+                  <CheckCircle2 className="mr-1.5 size-3.5 text-success" />
                   Link sent! Check your inbox
                 </>
               ) : (

@@ -52,10 +52,10 @@ export function Delta({ value, suffix = "vs previous period" }: { value: number 
     <span className="inline-flex items-center gap-1.5">
       <span
         className={cn(
-          "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-mono font-medium",
-          value > 0 && "bg-success/10 text-success",
-          value < 0 && "bg-destructive/10 text-destructive",
-          value === 0 && "bg-muted text-muted-foreground",
+          "inline-flex items-center gap-0.5 font-mono font-medium",
+          value > 0 && "text-success",
+          value < 0 && "text-destructive",
+          value === 0 && "text-muted-foreground",
         )}
       >
         <Icon className="size-3" aria-hidden />

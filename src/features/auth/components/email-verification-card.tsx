@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ChevronRight, Mail, MailCheck, RefreshCw, RotateCcw } from "lucide-react";
+import { CheckCircle2, ChevronRight, MailCheck, RefreshCw, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -53,54 +53,25 @@ export function EmailVerificationCard({
   }
 
   return (
-    <div className="animate-in space-y-6 duration-300 fade-in-50">
-      {/* Icon & Hero Badge */}
-      <div className="flex flex-col items-center space-y-3 text-center">
-        <div className="relative flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-sm ring-1 ring-primary/25">
-          <MailCheck className="size-8" />
-          <span className="absolute -top-1 -right-1 flex size-3">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-            <span className="relative inline-flex size-3 rounded-full bg-primary" />
-          </span>
-        </div>
-        <div className="space-y-1">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">Check your inbox</h2>
-          <p className="text-sm text-muted-foreground">We sent an activation link to:</p>
-        </div>
-        <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-muted/80 px-3 py-1.5 font-mono text-xs font-medium break-all text-foreground">
-          <Mail className="size-3.5 shrink-0 text-muted-foreground" />
-          <span>{email}</span>
-        </div>
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <MailCheck className="size-7 text-primary" aria-hidden />
+        <h2 className="font-display text-2xl tracking-tight text-foreground">Check your inbox</h2>
+        <p className="text-sm text-muted-foreground">
+          We sent an activation link to{" "}
+          <strong className="font-medium break-all text-foreground">{email}</strong>
+        </p>
       </div>
 
-      {/* Helpful Steps */}
-      <div className="space-y-3 rounded-xl border border-border/80 bg-card/60 p-4 text-sm">
-        <p className="text-sm font-medium text-foreground">Next steps</p>
-        <ul className="space-y-2.5 text-xs text-foreground/85">
-          <li className="flex items-start gap-2.5">
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">
-              1
-            </span>
-            <span>
-              Open the verification email sent from <strong>{APP_NAME}</strong>.
-            </span>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">
-              2
-            </span>
-            <span>
-              Click <strong>Verify email address</strong> to activate your account.
-            </span>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">
-              3
-            </span>
-            <span>Then continue to your dashboard.</span>
-          </li>
-        </ul>
-      </div>
+      <ol className="list-decimal space-y-2 pl-5 text-sm text-foreground/85 marker:text-muted-foreground">
+        <li>
+          Open the verification email sent from <strong>{APP_NAME}</strong>.
+        </li>
+        <li>
+          Click <strong>Verify email address</strong> to activate your account.
+        </li>
+        <li>Then continue to your dashboard.</li>
+      </ol>
 
       {/* Resend Action */}
       <div className="space-y-3 pt-1">
@@ -166,11 +137,9 @@ export function EmailVerificationCard({
 
 export function VerificationSuccessCard({ redirectTo = "/dashboard" }: { redirectTo?: string }) {
   return (
-    <div className="animate-in space-y-6 text-center duration-300 fade-in-50">
+    <div className="space-y-6 text-center">
       <div className="flex flex-col items-center space-y-3">
-        <div className="flex size-16 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 shadow-sm ring-1 ring-emerald-500/30 dark:text-emerald-400">
-          <CheckCircle2 className="size-9" />
-        </div>
+        <CheckCircle2 className="size-9 text-success" aria-hidden />
         <div className="space-y-1">
           <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">Email verified!</h2>
           <p className="max-w-xs text-sm text-muted-foreground">
