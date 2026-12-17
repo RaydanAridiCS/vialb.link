@@ -16,9 +16,10 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-vialb}:${POSTGRES_PASSWORD:-vialb}@postgres:5432/${POSTGRES_DB:-vialb}
     ports:
       - "${APP_PORT:-3000}:3000"
+    # Started, not healthy: the app waits for the database by itself and serves its public pages meanwhile.
     depends_on:
       postgres:
-        condition: service_healthy
+        condition: service_started
 
   postgres:
     image: postgres:17-alpine

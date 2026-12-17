@@ -29,7 +29,7 @@ docker compose up -d --build        # build the image from source instead of pul
 The container:
 
 - runs as an unprivileged user (`uid 1001`),
-- exposes port `3000` and a health check on `GET /api/health` (`?live` skips the DB check),
+- exposes port `3000` and a health check on `GET /api/health` (`?live` skips the DB check and is what the container uses),
 - needs no writable volume (all state is in Postgres).
 
 ## Behind a reverse proxy (recommended)
@@ -102,7 +102,8 @@ Both can deploy straight from this repository or from the image:
    (or "Dockerfile" build from the Git repository), port `3000`.
 3. Add the environment variables: `DATABASE_URL`, `SITE_URL` (your domain),
    `BETTER_AUTH_SECRET`, `TRUST_PROXY=true`, `TRUSTED_PROXY_HOPS=1`.
-4. Set the health check path to `/api/health`.
+4. Set the health check path to `/api/health?live`. Without `?live` a database outage would take the public pages
+   offline too, because the host stops sending traffic to an unhealthy app.
 5. Deploy. Migrations run on start.
 
 Coolify and Dokploy route traffic through Traefik, which sets `X-Forwarded-For`.
@@ -201,6 +202,20 @@ does not fit the prebuilt image). The error page shows a digest that matches the
 - [ ] The `backup` profile is running and you have restored a backup at least once.
 - [ ] Cloudflare proxy is on, with a bypass-cache rule (see above).
 - [ ] The startup log shows no `warn` lines from the configuration check.
+
+## When the database is away
+
+The app starts and keeps running without PostgreSQL:
+
+- The public pages, `robots.txt` and the sitemap work as usual.
+- Short links, bio pages, sign-in, the dashboard and the API answer `503` with `Retry-After`. Visitors see a "Back in a
+  moment" page that loads itself again, so a short link still gets them there once the database is back. Search engines
+  treat a 503 as temporary and keep the page.
+- The log has one line with the reason, the host and the port, and one when it is back. No restart is needed.
+- Migrations are tried for 30 seconds at start (`MIGRATE_WAIT_SECONDS`), then in the background. Until they have run, the
+  same `503` is served, so new code never works on an old database. A migration that fails stops the container.
+
+Point an uptime monitor at `/api/health`, which answers `503` while the database is away.
 
 ## Upgrading
 

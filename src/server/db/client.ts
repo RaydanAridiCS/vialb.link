@@ -16,10 +16,18 @@ declare global {
  * lazily, so importing this module never opens a socket by itself. Total
  * connections are replicas x DATABASE_POOL_MAX; set DATABASE_PREPARE=false
  * behind PgBouncer in transaction mode.
+ *
+ * While the database is away a query should fail within seconds, not hang: the driver's own limits are 30 seconds
+ * to connect and growing pauses between attempts.
  */
 const sql =
   globalThis.__vialbSql ??
-  postgres(env.DATABASE_URL, { max: env.DATABASE_POOL_MAX, prepare: env.DATABASE_PREPARE });
+  postgres(env.DATABASE_URL, {
+    max: env.DATABASE_POOL_MAX,
+    prepare: env.DATABASE_PREPARE,
+    connect_timeout: 5,
+    backoff: (attempt) => Math.min(attempt * 0.1, 1),
+  });
 if (env.NODE_ENV !== "production") globalThis.__vialbSql = sql;
 
 export const db: Database = drizzle(sql, { schema });

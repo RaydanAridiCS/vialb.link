@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { RESERVED_CODES } from "@/lib/constants";
+import { currentDatabaseProblem, DATABASE_RETRY_AFTER_SECONDS, needsDatabase } from "@/lib/db-status";
 import { EMBED_FRAME_HOSTS } from "@/lib/embeds";
 import { RETURN_PATH_HEADER } from "@/lib/return-path";
+import { staticPageCsp, unavailableHtml } from "@/lib/static-pages";
 
 /**
  * Per-request CSP nonce + security headers (Next 16 "proxy", formerly
@@ -23,7 +25,18 @@ export function proxy(request: NextRequest) {
   // redirect route answers with its own bodies (404, bot preview, pixel page) and its own CSP. If the
   // proxy set one here it would replace theirs, so those responses get the other headers only.
   const segment = /^\/([A-Za-z0-9_-]{1,50})$/.exec(request.nextUrl.pathname)?.[1];
-  if (segment !== undefined && !RESERVED_CODES.has(segment.toLowerCase())) {
+  const isShortCode = segment !== undefined && !RESERVED_CODES.has(segment.toLowerCase());
+
+  // A server action answers for itself, in the form it was sent from; a page in its place would lose that form.
+  if (
+    currentDatabaseProblem() !== null &&
+    !request.headers.has("next-action") &&
+    needsDatabase(request.nextUrl.pathname, isShortCode)
+  ) {
+    return withSecurityHeaders(unavailable(request.nextUrl.pathname), { isDev, siteUrl });
+  }
+
+  if (isShortCode) {
     return withSecurityHeaders(NextResponse.next(), { isDev, siteUrl });
   }
 
@@ -71,6 +84,25 @@ export function proxy(request: NextRequest) {
     response.headers.set("Referrer-Policy", "no-referrer");
   }
   return withSecurityHeaders(response, { isDev, siteUrl });
+}
+
+/** 503 asks browsers and search engines to come back, instead of treating the page as broken or gone. */
+function unavailable(pathname: string): NextResponse {
+  const headers = { "Cache-Control": "no-store", "Retry-After": String(DATABASE_RETRY_AFTER_SECONDS) };
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json(
+      { error: { code: "UNAVAILABLE", message: "Temporarily unavailable. Please try again in a moment." } },
+      { status: 503, headers },
+    );
+  }
+  return new NextResponse(unavailableHtml(), {
+    status: 503,
+    headers: {
+      ...headers,
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": staticPageCsp(),
+    },
+  });
 }
 
 function withSecurityHeaders(

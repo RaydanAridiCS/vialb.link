@@ -53,8 +53,10 @@ RUN chmod +x ./docker-entrypoint.sh
 USER vialb
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" > /dev/null || exit 1
+# `?live`: is the app itself up? With the database in this check, a short outage would make the host take the public
+# pages offline as well. Monitoring that should notice the database uses /api/health.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:${PORT}/api/health?live" > /dev/null || exit 1
 
 ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["node", "server.js"]

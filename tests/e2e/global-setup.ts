@@ -4,6 +4,8 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { E2E_DB_URL } from "./db";
 
+const HEALTH_URL = `http://localhost:${process.env.E2E_PORT ?? 3100}/api/health`;
+
 /** Creates (if needed), migrates and wipes the dedicated E2E database. */
 export default async function globalSetup() {
   const target = new URL(E2E_DB_URL);
@@ -24,4 +26,11 @@ export default async function globalSetup() {
     restart identity cascade
   `);
   await sql.end();
+
+  // The server started before this database existed and is answering 503. Asking makes it look again.
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if ((await fetch(HEALTH_URL)).ok) return;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(`${HEALTH_URL} still reports a problem`);
 }

@@ -6,7 +6,7 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 ## Now: redesign, search and sharing (started 2026-12-17)
 
 - [x] **1. Tracker.** This file.
-- [ ] **2. Stay up without the database.** The container starts and public pages work while Postgres is away; everything else answers 503 and recovers by itself.
+- [x] **2. Stay up without the database.** The container starts and public pages work while Postgres is away; everything else answers 503 and recovers by itself.
 - [ ] **3. SEO foundation.** One list of public pages behind robots, sitemap and footer. Canonical links, structured data, bio pages in the sitemap, short links readable for link-preview bots.
 - [ ] **4. New logo.** One source for the mark, all icon sizes, exports for social profiles.
 - [ ] **5. Showcase kit.** Product pieces as plain components driven by `progress`, for the site and for Remotion.

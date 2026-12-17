@@ -1,8 +1,18 @@
 import { after, type NextRequest } from "next/server";
+import { databaseProblem } from "@/lib/db-errors";
+import { DATABASE_RETRY_AFTER_SECONDS } from "@/lib/db-status";
 import { env } from "@/lib/env";
+import { logger } from "@/lib/logger";
 import { getContainer } from "@/server/container";
+import { databaseMonitor } from "@/server/db/monitor";
 import { clientIpFrom } from "@/server/http/request-context";
-import { goneHtml, interstitialHtml, notFoundHtml, staticPageCsp } from "@/server/http/static-pages";
+import {
+  goneHtml,
+  interstitialHtml,
+  notFoundHtml,
+  staticPageCsp,
+  unavailableHtml,
+} from "@/server/http/static-pages";
 import { pixelPageCsp, renderPixelPage } from "@/server/lib/pixel-page";
 
 /**
@@ -12,6 +22,26 @@ import { pixelPageCsp, renderPixelPage } from "@/server/lib/pixel-page";
  */
 export async function GET(request: NextRequest, { params }: RouteContext<"/[code]">) {
   const { code } = await params;
+  try {
+    return await answer(request, code);
+  } catch (error) {
+    if (!databaseProblem(error)) throw error;
+    // The database went away a moment ago; from now on the proxy answers this (src/proxy.ts).
+    logger.error({ err: error }, "Short link could not be looked up");
+    void databaseMonitor().checkNow();
+    return new Response(unavailableHtml(), {
+      status: 503,
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Retry-After": String(DATABASE_RETRY_AFTER_SECONDS),
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": staticPageCsp(),
+      },
+    });
+  }
+}
+
+async function answer(request: NextRequest, code: string): Promise<Response> {
   const { redirect, analytics, settings } = getContainer();
   const userAgent = request.headers.get("user-agent");
   const searchParams = request.nextUrl.searchParams;

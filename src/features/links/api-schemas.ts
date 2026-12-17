@@ -375,6 +375,7 @@ export const errorSchema = z
         "CONFLICT",
         "GONE",
         "RATE_LIMITED",
+        "UNAVAILABLE",
         "INTERNAL_ERROR",
       ]),
       message: z.string(),

@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { ACTIVE_WORKSPACE_COOKIE } from "@/lib/constants";
+import { assertDatabase } from "@/lib/db-status";
 import { RETURN_PATH_HEADER, withReturnPath } from "@/lib/return-path";
 import { getContainer } from "@/server/container";
 import type { Actor, Role, WorkspaceAccess } from "@/server/domain/types";
@@ -14,6 +15,7 @@ import { auth, type Session } from "./auth";
  * down this throws, so people get an error page instead of being sent to sign in again.
  */
 export const getSession = cache(async (): Promise<Session | null> => {
+  assertDatabase();
   try {
     return await auth.api.getSession({ headers: await headers() });
   } catch (error) {

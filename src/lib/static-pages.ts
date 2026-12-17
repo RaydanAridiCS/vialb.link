@@ -71,6 +71,8 @@ interface PageParts {
   home?: boolean;
   /** Nothing on the page can be clicked or focused. */
   inert?: boolean;
+  /** Loads the same address again after this many seconds. */
+  refreshSeconds?: number;
 }
 
 function page({
@@ -83,6 +85,7 @@ function page({
   attributes,
   home = true,
   inert = false,
+  refreshSeconds,
 }: PageParts): string {
   const name = branding.brandName ?? APP_NAME;
   const accent = branding.accentColor
@@ -96,7 +99,7 @@ function page({
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex">${refreshSeconds ? `\n<meta http-equiv="refresh" content="${refreshSeconds}">` : ""}
 <title>${escapeHtml(title)} · ${escapeHtml(name)}</title>
 <style>
   :root { color-scheme: light dark; --bg:#faf8f5; --fg:#1a1814; --muted:#6b645a; --border:#e7e1d8; --card:#fffdfa; --accent:#0f7a55; --warn:oklch(0.56 0.12 70.4); --btn:#1a1814; --btn-fg:#f2ede6; }
@@ -150,6 +153,23 @@ export function notFoundHtml(code: string, branding: InstanceBranding = {}): str
         : `No link matches <kbd>/${escapeHtml(code)}</kbd>. It may have been mistyped or deleted.`
     }</p>`,
     branding,
+  });
+}
+
+/**
+ * For everything that needs the database while it is away. Served with HTTP 503. It loads itself again, so someone
+ * who followed a short link still gets where they were going.
+ */
+export function unavailableHtml(branding: InstanceBranding = {}): string {
+  return page({
+    title: "Back in a moment",
+    status: "503",
+    heading: "Back in a moment",
+    bodyHtml:
+      "<p>This page cannot be loaded right now. The problem is on our side and only temporary.</p><p>You can leave it open: it tries again by itself every 15 seconds.</p>",
+    branding,
+    testId: "unavailable-page",
+    refreshSeconds: 15,
   });
 }
 

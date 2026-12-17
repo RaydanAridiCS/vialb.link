@@ -16,6 +16,7 @@ Booleans accept `true/false`, `1/0`, `yes/no`, `on/off`.
 | `BETTER_AUTH_SECRET`      | — (required) | ≥ 32 random characters (`openssl rand -base64 32`). Signs sessions and peppers creator-IP hashes.                            |
 | `BETTER_AUTH_URL`         | `SITE_URL`   | Only needed if auth is served from a different origin.                                                                       |
 | `DATABASE_POOL_MAX`       | `10`         | Connections per app process. Total is replicas × this value, so keep it below Postgres' `max_connections`.                   |
+| `MIGRATE_WAIT_SECONDS`    | `30`         | Docker only: how long to wait for the database at start before the app starts without it and migrates later.                 |
 | `DATABASE_PREPARE`        | `true`       | Prepared statements. Set `false` behind PgBouncer in transaction pooling mode.                                               |
 | `SENTRY_DSN`              | —            | Enables server-side error reporting to Sentry or GlitchTip. See [Error monitoring](self-hosting.md#error-monitoring).        |
 | `LOG_LEVEL`               | `info`       | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`. JSON logs in production, pretty logs in development.           |

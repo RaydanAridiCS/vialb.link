@@ -9,6 +9,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   // Not awaited: `register` must finish before the server accepts requests.
   if (process.env.NEXT_PHASE !== "phase-production-build") {
+    void import("@/server/db/monitor").then(({ startDatabaseMonitor }) => startDatabaseMonitor());
     void import("@/server/jobs/start").then(({ startJobs }) => startJobs());
   }
   const dsn = process.env.SENTRY_DSN;
@@ -37,6 +38,15 @@ export async function register() {
 }
 
 export const onRequestError: Instrumentation.onRequestError = async (...args) => {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { databaseProblem } = await import("@/lib/db-errors");
+    // Do not wait for the next routine check: the following visitors get the "back in a moment" page at once.
+    if (databaseProblem(args[0])) {
+      const { databaseMonitor } = await import("@/server/db/monitor");
+      // The monitor has logged it. One report per failed request would only bury that line.
+      if (await databaseMonitor().checkNow()) return;
+    }
+  }
   if (!process.env.SENTRY_DSN) return;
   const Sentry = await import("@sentry/nextjs");
   Sentry.captureRequestError(...args);

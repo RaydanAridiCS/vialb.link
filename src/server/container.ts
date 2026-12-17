@@ -28,7 +28,6 @@ import { DrizzleApiKeyRepository } from "@/server/repositories/drizzle/api-key.r
 import { DrizzleClickRepository } from "@/server/repositories/drizzle/click.repository.drizzle";
 import { DrizzleConversionRepository } from "@/server/repositories/drizzle/conversion.repository.drizzle";
 import { DrizzleFolderRepository } from "@/server/repositories/drizzle/folder.repository.drizzle";
-import { DrizzleHealthRepository } from "@/server/repositories/drizzle/health.repository.drizzle";
 import { DrizzleJobRepository } from "@/server/repositories/drizzle/job.repository.drizzle";
 import { DrizzleEmailDeliveryRepository } from "@/server/repositories/drizzle/email-delivery.repository.drizzle";
 import { DrizzleLinkHealthRepository } from "@/server/repositories/drizzle/link-health.repository.drizzle";
@@ -84,7 +83,6 @@ function buildContainer() {
     apiKeys: new DrizzleApiKeyRepository(db),
     settings: new DrizzleSettingsRepository(db),
     users: new DrizzleUserRepository(db),
-    health: new DrizzleHealthRepository(db),
     bio: new DrizzleBioRepository(db),
     bioViews: new DrizzleBioViewRepository(db),
     bioSubscribers: new DrizzleBioSubscriberRepository(db),

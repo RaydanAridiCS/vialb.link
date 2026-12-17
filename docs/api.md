@@ -52,6 +52,7 @@ All errors share one shape:
 | 409    | `CONFLICT`                                          |
 | 429    | `RATE_LIMITED`                                      |
 | 500    | `INTERNAL_ERROR`                                    |
+| 503    | `UNAVAILABLE` (with `Retry-After`)                  |
 
 The short links themselves (`GET /{code}`, not the API) answer disabled, expired and limit-reached links with `410 Gone` (also for `HEAD`),
 and unknown or deleted ones with `404`.

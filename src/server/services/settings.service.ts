@@ -3,6 +3,7 @@ import type { ISettingsRepository } from "@/server/repositories/settings.reposit
 import { normalizeDomainEntry } from "@/server/lib/url";
 import { LIMITS } from "@/lib/constants";
 import { cleanBranding, type InstanceBranding } from "@/lib/branding";
+import { currentDatabaseProblem } from "@/lib/db-status";
 import { ValidationError } from "@/server/errors";
 import { requireAdmin } from "./authorization";
 
@@ -45,15 +46,21 @@ export class SettingsService {
 
   async get(): Promise<InstanceSettings> {
     if (this.cache && this.cache.expiresAt > this.now()) return this.cache.value;
+    // Known to be away: asking would only make every public page wait.
+    if (currentDatabaseProblem() !== null) return this.lastKnown();
     try {
       const override = await this.repo.get();
       const value = this.merge(override);
       this.cache = { value, expiresAt: this.now() + CACHE_TTL_MS };
       return value;
     } catch {
-      // If the database is unreachable or misconfigured, gracefully fall back to environment defaults.
-      return this.defaults;
+      return this.lastKnown();
     }
+  }
+
+  /** Without the database: what the administrator had set when it last answered, else the environment defaults. */
+  private lastKnown(): InstanceSettings {
+    return this.cache?.value ?? this.defaults;
   }
 
   /** Effective values plus which fields are overridden (for the admin UI). */

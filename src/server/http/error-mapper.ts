@@ -1,10 +1,14 @@
 import { ZodError } from "zod";
 import { waitText, type ActionError } from "@/lib/action-error";
+import { databaseProblem } from "@/lib/db-errors";
+import { DATABASE_RETRY_AFTER_SECONDS } from "@/lib/db-status";
 import { logger } from "@/lib/logger";
 import { isDomainError, RateLimitedError, type DomainErrorCode } from "@/server/errors";
 
+export type ApiErrorCode = DomainErrorCode | "UNAVAILABLE" | "INTERNAL_ERROR";
+
 /** The single mapping from domain errors to HTTP status codes. */
-export const STATUS_BY_CODE: Record<DomainErrorCode | "INTERNAL_ERROR", number> = {
+export const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
   VALIDATION_ERROR: 400,
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
@@ -12,11 +16,12 @@ export const STATUS_BY_CODE: Record<DomainErrorCode | "INTERNAL_ERROR", number> 
   CONFLICT: 409,
   GONE: 410,
   RATE_LIMITED: 429,
+  UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
 };
 
 export interface ApiErrorBody {
-  error: { code: DomainErrorCode | "INTERNAL_ERROR"; message: string; details?: Record<string, unknown> };
+  error: { code: ApiErrorCode; message: string; details?: Record<string, unknown> };
 }
 
 export interface MappedError {
@@ -55,6 +60,15 @@ export function mapError(error: unknown): MappedError {
     };
   }
   logger.error({ err: error }, "Unhandled error");
+  if (databaseProblem(error)) {
+    return {
+      status: STATUS_BY_CODE.UNAVAILABLE,
+      headers: { "Retry-After": String(DATABASE_RETRY_AFTER_SECONDS) },
+      body: {
+        error: { code: "UNAVAILABLE", message: "Temporarily unavailable. Please try again in a moment." },
+      },
+    };
+  }
   return {
     status: 500,
     headers: {},
@@ -83,5 +97,10 @@ export function actionError(error: unknown): ActionError {
     return { message: error.message, ...(typeof field === "string" ? { field } : {}) };
   }
   logger.error({ err: error }, "Server action failed");
+  if (databaseProblem(error)) {
+    return {
+      message: "We cannot save or load anything right now. Nothing you typed is lost: try again in a minute.",
+    };
+  }
   return { message: "Something went wrong on our side. Please try again." };
 }
