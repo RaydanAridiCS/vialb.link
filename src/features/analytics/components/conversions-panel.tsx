@@ -1,11 +1,10 @@
-import { Target } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { countryName, formatNumber } from "@/lib/format";
 import { formatMinor } from "@/lib/conversions";
 import { describeRoute } from "@/lib/routing";
 import type { ConversionAnalytics, ConversionRow } from "@/server/services/analytics.service";
 import { AnalyticsCard } from "./analytics-view";
-import { KpiCard } from "./kpi-card";
+import { KpiCard, KpiStrip } from "./kpi-card";
 
 const percent = (rate: number | null) => (rate === null ? "n/a" : `${rate}%`);
 
@@ -24,8 +23,8 @@ export function ConversionsPanel({ data }: { data: ConversionAnalytics }) {
 
   return (
     <section className="space-y-4" aria-label="Conversions" data-testid="conversions-panel">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <KpiCard label="Conversions" value={data.conversions} icon={<Target />} />
+      <KpiStrip className="sm:grid-cols-3">
+        <KpiCard label="Conversions" value={data.conversions} />
         <KpiCard
           label="Conversion rate"
           value={percent(data.rate)}
@@ -44,13 +43,16 @@ export function ConversionsPanel({ data }: { data: ConversionAnalytics }) {
           }
           hint={data.values.length > 1 ? "Currencies are never added together" : undefined}
         />
-      </div>
+      </KpiStrip>
       <AnalyticsCard
         title="Conversion rate by"
         description="Conversions per tracked click. Very recent clicks may not have had time to convert yet."
       >
-        <div className="grid gap-6 lg:grid-cols-2">
-          {route.length > 0 ? <RateTable title="Route or variant" rows={route} /> : null}
+        <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+          <div className="space-y-6">
+            {route.length > 0 ? <RateTable title="Route or variant" rows={route} /> : null}
+            <RateTable title="Device" rows={data.byDevice} />
+          </div>
           <RateTable
             title="Country"
             rows={data.byCountry.map((r) => ({
@@ -58,7 +60,6 @@ export function ConversionsPanel({ data }: { data: ConversionAnalytics }) {
               value: r.value === "Unknown" ? r.value : countryName(r.value),
             }))}
           />
-          <RateTable title="Device" rows={data.byDevice} />
         </div>
       </AnalyticsCard>
     </section>

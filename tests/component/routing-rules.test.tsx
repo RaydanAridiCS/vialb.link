@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { RoutingRules, type RoutingRulesProps } from "@/features/links/components/routing-rules";
@@ -24,10 +24,14 @@ describe("RoutingRules", () => {
     expect(screen.queryByText("Try it")).not.toBeInTheDocument();
   });
 
-  it("opens by itself and counts the rules when a link already has some", () => {
-    setup([{ platform: "ios", url: APP_STORE }]);
-    expect(screen.getByText("Smart routing").closest("details")).toHaveAttribute("open");
+  it("counts the rules while closed, and opens when one of them has a problem", () => {
+    const rules: RoutingRule[] = [{ platform: "ios", url: APP_STORE }];
+    setup(rules);
+    expect(screen.getByText("Smart routing").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByText("1 rule")).toBeInTheDocument();
+    cleanup();
+    setup(rules, { errors: ["Enter a valid address"] });
+    expect(screen.getByText("Smart routing").closest("details")).toHaveAttribute("open");
   });
 
   it("adds an iPhone and an Android rule with one click, once", async () => {

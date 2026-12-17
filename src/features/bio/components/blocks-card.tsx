@@ -219,7 +219,7 @@ export function BlocksCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-xl">Links and content</CardTitle>
+        <CardTitle>Links and content</CardTitle>
         <CardDescription>
           Each link is a short link of its own, so you see how often it is clicked. Changes here go live right
           away.

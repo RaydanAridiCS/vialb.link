@@ -26,7 +26,7 @@ export function FirstSteps({ state: { hasLinks, bio, hasClicks } }: { state: Fir
   return (
     <section
       aria-labelledby="first-steps"
-      className="rounded-2xl border bg-card shadow-paper"
+      className="rounded-xl border bg-card shadow-paper"
       data-testid="first-steps"
     >
       <h2 id="first-steps" className="border-b px-5 py-4 font-display text-xl">

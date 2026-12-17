@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { uniqueCode } from "./helpers";
+import { uniqueCode, openOption } from "./helpers";
 
 let tagCounter = 0;
 /** A tag nobody else in this run uses, so row counts stay deterministic. */
@@ -34,7 +34,7 @@ test.describe("link organization: tags and UTM", () => {
     await page.getByLabel("Long URL").fill("https://example.com/landing?ref=1");
     await page.getByLabel("Custom code (optional)").fill(code);
 
-    await page.getByText("Campaign tracking (UTM)").click();
+    await openOption(page, "Campaign tracking (UTM)");
     await page.getByRole("button", { name: "Instagram bio" }).click();
     await page.getByLabel("Campaign").fill("spring-sale");
     await expect(page.getByTestId("utm-preview")).toContainText("utm_campaign=spring-sale");

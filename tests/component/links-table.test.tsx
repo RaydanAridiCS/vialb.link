@@ -172,6 +172,21 @@ describe("LinksTable basics", () => {
     );
   });
 
+  it("leads with the short link, copies it from the row and opens its report", async () => {
+    const user = userEvent.setup();
+    const link = makeLinkDto({ code: "spring", title: "The spring batch" });
+    renderTable({ links: [link], total: 1 });
+    const row = within(screen.getByTestId("link-row"));
+    expect(row.getByRole("link", { name: /\/spring$/ })).toHaveAttribute(
+      "href",
+      `/dashboard/links/${link.id}`,
+    );
+    await user.click(row.getByRole("button", { name: `Copy: ${link.shortUrl}` }));
+    expect(await navigator.clipboard.readText()).toBe(link.shortUrl);
+    await user.click(row.getByRole("button", { name: "Actions for /spring" }));
+    expect(screen.getByRole("menuitem", { name: "Open short link" })).toHaveAttribute("href", link.shortUrl);
+  });
+
   it("reports the visible range", () => {
     renderTable({ total: 45, page: 2, pageSize: 20 });
 

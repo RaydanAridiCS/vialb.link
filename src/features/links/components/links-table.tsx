@@ -5,6 +5,7 @@ import {
   BarChart3,
   Copy,
   Download,
+  ExternalLink,
   Folder,
   Lock,
   MoreHorizontal,
@@ -55,6 +56,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CopyButton } from "@/components/copy-button";
 import { EmptyState } from "@/components/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { actionMessage } from "@/lib/action-error";
@@ -90,14 +92,22 @@ const STATUS_STYLES: Record<
   disabled: { label: "Disabled", variant: "secondary", dot: "bg-muted-foreground" },
 };
 
-/** Below `md` each row is laid out as a card: link and menu on top, status and numbers under them. */
+/** Below `md` each row is laid out as a card: link and menu on top, status and numbers in one line under them. */
 const CARD_CELLS: Record<string, string> = {
-  select: "max-md:col-start-1 max-md:row-start-1",
-  link: "max-md:col-span-2 max-md:col-start-2 max-md:row-start-1",
-  actions: "max-md:col-start-4 max-md:row-start-1 max-md:-mt-1.5 max-md:-mr-2",
-  status: "max-md:col-span-2 max-md:col-start-2 max-md:row-start-2",
-  clicks: "max-md:col-start-2 max-md:row-start-3",
-  created: "max-md:col-start-3 max-md:row-start-3 max-md:text-right",
+  select: "max-md:col-start-1 max-md:row-start-1 max-md:self-start max-md:pt-0.5",
+  link: "max-md:col-span-3 max-md:col-start-2 max-md:row-start-1",
+  actions: "max-md:col-start-5 max-md:row-start-1 max-md:-mt-1.5 max-md:-mr-2 max-md:self-start",
+  status: "max-md:col-start-2 max-md:row-start-2",
+  clicks: "max-md:col-start-3 max-md:row-start-2",
+  created: "max-md:col-span-2 max-md:col-start-4 max-md:row-start-2 max-md:text-right",
+};
+
+const COLUMN_WIDTHS: Record<string, string> = {
+  select: "w-11 pl-4",
+  status: "w-32 xl:w-36",
+  clicks: "w-28 text-right xl:w-32",
+  created: "w-32 pl-6 xl:w-40 xl:pl-8",
+  actions: "w-14 pr-3",
 };
 
 const plural = (n: number) => `${n} link${n === 1 ? "" : "s"}`;
@@ -258,12 +268,25 @@ function LinksList({
           header: "Link",
           cell: ({ row }) => {
             const link = row.original;
+            const health = link.health;
             return (
-              <div className="max-w-[24rem] min-w-0 space-y-1">
-                <div className="flex items-center gap-1.5">
-                  <Link href={`/dashboard/links/${link.id}`} className="truncate font-medium hover:underline">
-                    {link.title ?? `/${link.code}`}
+              <div className="min-w-0 space-y-1">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Link
+                    href={`/dashboard/links/${link.id}`}
+                    className="min-w-0 truncate rounded-sm text-[1.05rem] leading-tight underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    <span className="text-muted-foreground max-xl:sr-only">
+                      {new URL(link.shortUrl).host}
+                    </span>
+                    <span className="font-semibold">/{link.code}</span>
                   </Link>
+                  <CopyButton
+                    value={link.shortUrl}
+                    variant="ghost"
+                    size="icon"
+                    className="-my-1 size-8 text-muted-foreground"
+                  />
                   {link.hasPassword ? (
                     <Lock
                       className="size-3.5 shrink-0 text-muted-foreground"
@@ -272,26 +295,55 @@ function LinksList({
                   ) : null}
                   {admin && link.ownerId === null ? <Badge variant="outline">anonymous</Badge> : null}
                 </div>
-                <a
-                  href={link.shortUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block w-fit max-w-full truncate font-mono text-xs text-primary hover:underline"
+                <p
+                  className="flex min-w-0 items-baseline gap-x-2 text-sm text-muted-foreground max-xl:flex-col"
+                  title={link.destinationUrl}
                 >
-                  {link.shortUrl.replace(/^https?:\/\//, "")}
-                </a>
-                <p className="truncate text-xs text-muted-foreground" title={link.destinationUrl}>
-                  {link.destinationUrl}
+                  {link.title ? (
+                    <span className="max-w-full truncate text-foreground xl:max-w-[60%] xl:shrink-0">
+                      {link.title}
+                    </span>
+                  ) : null}
+                  <span className="max-w-full min-w-0 truncate">
+                    {link.destinationUrl.replace(/^https?:\/\/(www\.)?/, "")}
+                  </span>
                 </p>
-                {link.folder ? (
-                  <p
-                    className="flex items-center gap-1 text-xs text-muted-foreground"
-                    data-testid="link-folder"
-                  >
-                    <Folder className="size-3" aria-hidden /> {link.folder.name}
+                {link.folder || link.tags.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
+                    {link.folder ? (
+                      <p
+                        className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                        data-testid="link-folder"
+                      >
+                        <Folder className="size-3.5" aria-hidden /> {link.folder.name}
+                      </p>
+                    ) : null}
+                    {link.tags.length > 0 ? <TagList tags={link.tags} /> : null}
+                  </div>
+                ) : null}
+                {healthEnabled && health?.needsAttention ? (
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs whitespace-normal text-muted-foreground">
+                    <Badge
+                      variant="destructive"
+                      data-testid="needs-attention"
+                      title={`${describeHealthReason(health.reason)}${
+                        health.failingTarget && health.failingTarget !== link.destinationUrl
+                          ? ` (${health.failingTarget})`
+                          : ""
+                      }${health.lastCheckedAt ? `. Last checked ${formatDateTime(health.lastCheckedAt)} UTC.` : ""}`}
+                    >
+                      <TriangleAlert aria-hidden /> Needs attention
+                    </Badge>
+                    <span>
+                      {describeHealthReason(health.reason)}
+                      {health.lastCheckedAt ? (
+                        <>
+                          , checked <RelativeTime value={health.lastCheckedAt} />
+                        </>
+                      ) : null}
+                    </span>
                   </p>
                 ) : null}
-                {link.tags.length > 0 ? <TagList tags={link.tags} /> : null}
               </div>
             );
           },
@@ -301,38 +353,11 @@ function LinksList({
           header: "Status",
           cell: ({ row }) => {
             const s = STATUS_STYLES[row.original.status];
-            const health = row.original.health;
             return (
-              <div className="flex flex-col items-start gap-1.5">
-                <Badge variant={s.variant}>
-                  <span aria-hidden className={`size-1.5 rounded-full ${s.dot}`} />
-                  {s.label}
-                </Badge>
-                {healthEnabled && health?.needsAttention ? (
-                  <>
-                    <Badge
-                      variant="destructive"
-                      data-testid="needs-attention"
-                      title={`${describeHealthReason(health.reason)}${
-                        health.failingTarget && health.failingTarget !== row.original.destinationUrl
-                          ? ` (${health.failingTarget})`
-                          : ""
-                      }${health.lastCheckedAt ? `. Last checked ${formatDateTime(health.lastCheckedAt)} UTC.` : ""}`}
-                    >
-                      <TriangleAlert aria-hidden /> Needs attention
-                    </Badge>
-                    <span className="max-w-[12rem] text-xs text-muted-foreground">
-                      {describeHealthReason(health.reason)}
-                      {health.lastCheckedAt ? (
-                        <>
-                          {" "}
-                          · checked <RelativeTime value={health.lastCheckedAt} />
-                        </>
-                      ) : null}
-                    </span>
-                  </>
-                ) : null}
-              </div>
+              <Badge variant={s.variant}>
+                <span aria-hidden className={`size-1.5 rounded-full ${s.dot}`} />
+                {s.label}
+              </Badge>
             );
           },
         }),
@@ -340,12 +365,12 @@ function LinksList({
           id: "clicks",
           header: "Clicks",
           cell: ({ row }) => (
-            <span className="font-mono text-sm tabular-nums">
-              {formatNumber(row.original.clickCount)}
+            <span className="text-sm tabular-nums md:text-base">
+              <span className="font-semibold">{formatNumber(row.original.clickCount)}</span>
               {row.original.maxClicks !== null ? (
                 <span className="text-muted-foreground"> / {formatNumber(row.original.maxClicks)}</span>
               ) : null}
-              <span className="font-sans text-muted-foreground md:hidden"> clicks</span>
+              <span className="text-muted-foreground md:hidden"> clicks</span>
             </span>
           ),
         }),
@@ -380,6 +405,11 @@ function LinksList({
                     }
                   >
                     <Copy className="size-4" /> Copy short link
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a href={link.shortUrl} target="_blank" rel="noreferrer">
+                      <ExternalLink className="size-4" /> Open short link
+                    </a>
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setQrLink(link)}>
                     <QrCode className="size-4" /> QR code
@@ -532,17 +562,17 @@ function LinksList({
         <div
           aria-busy={pending}
           className={cn(
-            "relative overflow-x-auto rounded-lg border bg-card transition-opacity",
+            "relative overflow-x-auto rounded-xl border bg-card shadow-paper transition-opacity",
             pending && "opacity-60",
           )}
         >
           {/* The roles keep it a table for screen readers while CSS lays the rows out as cards. */}
-          <Table role="table" className="max-md:block">
+          <Table role="table" className="max-md:block md:table-fixed">
             <TableHeader className="max-md:hidden">
               {table.getHeaderGroups().map((group) => (
                 <TableRow key={group.id}>
                   {group.headers.map((header) => (
-                    <TableHead key={header.id} className={header.column.id === "select" ? "w-10" : undefined}>
+                    <TableHead key={header.id} className={COLUMN_WIDTHS[header.column.id]}>
                       {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                     </TableHead>
                   ))}
@@ -556,13 +586,20 @@ function LinksList({
                   role="row"
                   data-state={row.getIsSelected() ? "selected" : undefined}
                   data-testid="link-row"
-                  className="max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-md:gap-x-3 max-md:gap-y-2 max-md:p-4"
+                  className="max-md:grid max-md:grid-cols-[auto_auto_auto_minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-2.5 max-md:p-4"
                 >
                   {row.getAllCells().map((cell) => (
                     <TableCell
                       key={cell.id}
                       role="cell"
-                      className={cn("py-3.5 align-top max-md:block max-md:p-0", CARD_CELLS[cell.column.id])}
+                      className={cn(
+                        "py-3.5 max-md:block max-md:p-0",
+                        cell.column.id === "select" && "md:pl-4",
+                        cell.column.id === "clicks" && "md:text-right",
+                        cell.column.id === "created" && "md:pl-6 xl:pl-8",
+                        cell.column.id === "actions" && "md:pr-3 md:text-right",
+                        CARD_CELLS[cell.column.id],
+                      )}
                     >
                       <table.FlexRender cell={cell} />
                     </TableCell>
@@ -675,6 +712,9 @@ function useLinkFilters(): LinkFilters {
   };
 }
 
+/** As wide as what is chosen. */
+const FILTER = "w-auto max-w-56 shrink-0";
+
 function Toolbar({
   tags,
   healthEnabled,
@@ -693,110 +733,112 @@ function Toolbar({
   const tagOptions = activeTag && !tags.includes(activeTag) ? [...tags, activeTag] : tags;
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" aria-busy={pending}>
-      <div className="relative col-span-2 sm:min-w-64 sm:flex-1">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          aria-label="Search links"
-          placeholder="Search by code, title or destination…"
-          className="h-10 pl-9"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+    <div className="space-y-1.5" aria-busy={pending}>
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            aria-label="Search links"
+            placeholder="Search by code, title or destination…"
+            className="h-10 pl-9"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        {readOnly ? null : <FoldersDialog folders={folders} />}
       </div>
-      <Select
-        value={searchParams.get("status") ?? "all"}
-        onValueChange={(v) => set({ status: v === "all" ? null : v })}
-      >
-        <SelectTrigger className="w-full data-[size=default]:h-10 sm:w-44" aria-label="Filter by status">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All statuses</SelectItem>
-          <SelectItem value="active">Active</SelectItem>
-          <SelectItem value="expired">Expired or at limit</SelectItem>
-          <SelectItem value="disabled">Disabled</SelectItem>
-          <SelectItem value="protected">Password protected</SelectItem>
-        </SelectContent>
-      </Select>
-      {folders.length > 0 || searchParams.has("folder") ? (
+      {/* One line that scrolls sideways on phones. */}
+      <div className="-mx-4 flex [scrollbar-width:none] items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         <Select
-          value={searchParams.get("folder") ?? "all"}
-          onValueChange={(v) => set({ folder: v === "all" ? null : v })}
+          value={searchParams.get("status") ?? "all"}
+          onValueChange={(v) => set({ status: v === "all" ? null : v })}
         >
-          <SelectTrigger className="w-full data-[size=default]:h-10 sm:w-44" aria-label="Filter by folder">
+          <SelectTrigger className={FILTER} aria-label="Filter by status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All folders</SelectItem>
-            <SelectItem value="none">No folder</SelectItem>
-            {folders.map((folder) => (
-              <SelectItem key={folder.id} value={folder.id}>
-                {folder.name}
-              </SelectItem>
-            ))}
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="expired">Expired or at limit</SelectItem>
+            <SelectItem value="disabled">Disabled</SelectItem>
+            <SelectItem value="protected">Password protected</SelectItem>
           </SelectContent>
         </Select>
-      ) : null}
-      {readOnly ? null : <FoldersDialog folders={folders} />}
-      {healthEnabled || searchParams.has("health") ? (
-        <Select
-          value={searchParams.get("health") ?? "all"}
-          onValueChange={(v) => set({ health: v === "all" ? null : v })}
-        >
-          <SelectTrigger
-            className="w-full data-[size=default]:h-10 sm:w-48"
-            aria-label="Filter by destination health"
+        {folders.length > 0 || searchParams.has("folder") ? (
+          <Select
+            value={searchParams.get("folder") ?? "all"}
+            onValueChange={(v) => set({ folder: v === "all" ? null : v })}
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Any destination health</SelectItem>
-            <SelectItem value="attention">Needs attention</SelectItem>
-          </SelectContent>
-        </Select>
-      ) : null}
-      {tags.length > 0 || searchParams.has("tag") ? (
+            <SelectTrigger className={FILTER} aria-label="Filter by folder">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All folders</SelectItem>
+              <SelectItem value="none">No folder</SelectItem>
+              {folders.map((folder) => (
+                <SelectItem key={folder.id} value={folder.id}>
+                  {folder.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
+        {healthEnabled || searchParams.has("health") ? (
+          <Select
+            value={searchParams.get("health") ?? "all"}
+            onValueChange={(v) => set({ health: v === "all" ? null : v })}
+          >
+            <SelectTrigger className={FILTER} aria-label="Filter by destination health">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any destination health</SelectItem>
+              <SelectItem value="attention">Needs attention</SelectItem>
+            </SelectContent>
+          </Select>
+        ) : null}
+        {tags.length > 0 || searchParams.has("tag") ? (
+          <Select
+            value={searchParams.get("tag") ?? "all"}
+            onValueChange={(v) => set({ tag: v === "all" ? null : v })}
+          >
+            <SelectTrigger className={FILTER} aria-label="Filter by tag">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All tags</SelectItem>
+              {tagOptions.map((tag) => (
+                <SelectItem key={tag} value={tag}>
+                  {tag}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
+        {filtered ? (
+          <Button type="button" variant="ghost" className="shrink-0" onClick={clear}>
+            Clear filters
+          </Button>
+        ) : null}
         <Select
-          value={searchParams.get("tag") ?? "all"}
-          onValueChange={(v) => set({ tag: v === "all" ? null : v })}
+          value={searchParams.get("sort") ?? "created_desc"}
+          onValueChange={(v) => set({ sort: v === "created_desc" ? null : v })}
         >
-          <SelectTrigger className="w-full data-[size=default]:h-10 sm:w-44" aria-label="Filter by tag">
+          <SelectTrigger className={cn(FILTER, "sm:ml-auto")} aria-label="Sort links">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All tags</SelectItem>
-            {tagOptions.map((tag) => (
-              <SelectItem key={tag} value={tag}>
-                {tag}
-              </SelectItem>
-            ))}
+            <SelectItem value="created_desc">Newest first</SelectItem>
+            <SelectItem value="created_asc">Oldest first</SelectItem>
+            <SelectItem value="clicks_desc">Most clicks</SelectItem>
+            <SelectItem value="clicks_asc">Fewest clicks</SelectItem>
           </SelectContent>
         </Select>
-      ) : null}
-      <Select
-        value={searchParams.get("sort") ?? "created_desc"}
-        onValueChange={(v) => set({ sort: v === "created_desc" ? null : v })}
-      >
-        <SelectTrigger className="w-full data-[size=default]:h-10 sm:w-44" aria-label="Sort links">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="created_desc">Newest first</SelectItem>
-          <SelectItem value="created_asc">Oldest first</SelectItem>
-          <SelectItem value="clicks_desc">Most clicks</SelectItem>
-          <SelectItem value="clicks_asc">Fewest clicks</SelectItem>
-        </SelectContent>
-      </Select>
-      {filtered ? (
-        <Button type="button" variant="ghost" className="h-10" onClick={clear}>
-          Clear filters
-        </Button>
-      ) : null}
+      </div>
     </div>
   );
 }

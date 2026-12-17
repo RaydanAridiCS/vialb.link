@@ -1,12 +1,12 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { withDb } from "./db";
-import { uniqueCode } from "./helpers";
+import { uniqueCode, openOption } from "./helpers";
 
 const SLACKBOT = "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)";
 const DEST = "https://shop.example/private/path";
 
 async function openStudio(page: Page) {
-  await page.getByText("Social preview", { exact: true }).click();
+  await openOption(page, "Social preview");
 }
 
 const radio = (page: Page, name: string) => page.getByRole("radio", { name: new RegExp(`^${name}`) });
@@ -100,6 +100,7 @@ test.describe("social card studio", () => {
     const before = imageUrl(await preview(request, code));
 
     await page.goto(`/dashboard/links/${id}/edit`);
+    await openStudio(page);
     await expect(page.getByLabel("Headline")).toHaveValue("Spring sale starts Friday");
     await page.getByLabel("Headline").fill("Autumn sale");
     await page.getByTestId("link-submit").click();
@@ -115,6 +116,7 @@ test.describe("social card studio", () => {
     const { code, id } = await createCardLink(page);
 
     await page.goto(`/dashboard/links/${id}/edit`);
+    await openStudio(page);
     await radio(page, "Image link").check({ force: true });
     await page.getByLabel("Image link", { exact: true }).fill("https://img.example/cover.png");
     await page.getByTestId("link-submit").click();
@@ -123,6 +125,7 @@ test.describe("social card studio", () => {
     expect((await request.get(`/${code}/card`)).status()).toBe(404);
 
     await page.goto(`/dashboard/links/${id}/edit`);
+    await openStudio(page);
     await expect(page.getByLabel("Image link", { exact: true })).toHaveValue("https://img.example/cover.png");
     await radio(page, "No image").check({ force: true });
     await page.getByTestId("link-submit").click();
@@ -135,6 +138,7 @@ test.describe("social card studio", () => {
   test("a saved card can be removed again without errors", async ({ page, request }) => {
     const { code, id } = await createCardLink(page);
     await page.goto(`/dashboard/links/${id}/edit`);
+    await openStudio(page);
     await radio(page, "No image").check({ force: true });
     await page.getByTestId("link-submit").click();
     await page.waitForURL(/\/dashboard\/links\/[0-9a-f-]{36}$/);

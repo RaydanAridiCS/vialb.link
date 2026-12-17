@@ -64,8 +64,8 @@ async function accept(page: Page, link: string) {
   await page.waitForURL("**/dashboard");
 }
 
-/** The row for a link in the links table (its title link, not the short URL below it). */
-const listed = (page: Page, code: string) => page.getByRole("link", { name: `/${code}`, exact: true });
+/** The row for a link in the links table: its short link, which opens the report. */
+const listed = (page: Page, code: string) => page.getByRole("link", { name: new RegExp(`/${code}$`) });
 
 async function closeAll(...contexts: BrowserContext[]) {
   await Promise.all(contexts.map((context) => context.close()));

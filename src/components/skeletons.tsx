@@ -36,9 +36,9 @@ export function LoadingScreen({
 
 export function KpiSkeletons({ count = 3, className }: { count?: number; className?: string }) {
   return (
-    <div className={cn("grid gap-4 sm:grid-cols-3", className)}>
+    <div className={cn("grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3", className)}>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="space-y-4 rounded-lg border bg-card p-5">
+        <div key={i} className="space-y-4 bg-card p-5">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-8 w-20" />
           <Skeleton className="h-3 w-32" />
@@ -50,7 +50,7 @@ export function KpiSkeletons({ count = 3, className }: { count?: number; classNa
 
 export function ChartSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn("space-y-5 rounded-lg border bg-card p-5 sm:p-6", className)}>
+    <div className={cn("space-y-5 rounded-xl border bg-card p-5 sm:p-6", className)}>
       <Skeleton className="h-4 w-44" />
       <Skeleton className="h-56 w-full" />
     </div>
@@ -59,7 +59,7 @@ export function ChartSkeleton({ className }: { className?: string }) {
 
 export function ListSkeleton({ rows = 5, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cn("space-y-4 rounded-lg border bg-card p-5 sm:p-6", className)}>
+    <div className={cn("space-y-4 rounded-xl border bg-card p-5 sm:p-6", className)}>
       <Skeleton className="h-4 w-36" />
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center justify-between gap-4">
@@ -79,7 +79,7 @@ export function TableSkeleton({ rows = 8 }: { rows?: number }) {
         <Skeleton className="h-9 w-32" />
         <Skeleton className="h-9 w-32" />
       </div>
-      <div className="divide-y rounded-lg border bg-card">
+      <div className="divide-y rounded-xl border bg-card">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-4 px-4 py-4">
             <div className="flex-1 space-y-2">
@@ -98,7 +98,7 @@ export function TableSkeleton({ rows = 8 }: { rows?: number }) {
 
 export function FormSkeleton({ fields = 4, className }: { fields?: number; className?: string }) {
   return (
-    <div className={cn("space-y-6 rounded-lg border bg-card p-6", className)}>
+    <div className={cn("space-y-6 rounded-xl border bg-card p-6", className)}>
       <Skeleton className="h-5 w-40" />
       {Array.from({ length: fields }, (_, i) => (
         <div key={i} className="space-y-2">
@@ -112,12 +112,19 @@ export function FormSkeleton({ fields = 4, className }: { fields?: number; class
 
 export function LinkFormSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <div className="space-y-6 lg:col-span-2">
-        <FormSkeleton fields={4} />
-        <FormSkeleton fields={3} />
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="space-y-5">
+        <FormSkeleton fields={5} />
+        <div className="divide-y rounded-xl border bg-card">
+          {Array.from({ length: 7 }, (_, i) => (
+            <div key={i} className="space-y-2 px-6 py-4">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3 w-56 max-w-full" />
+            </div>
+          ))}
+        </div>
       </div>
-      <FormSkeleton fields={2} />
+      <div className="h-[34rem] rounded-xl bg-stage" />
     </div>
   );
 }
@@ -130,8 +137,8 @@ export function AnalyticsSkeleton() {
         Loading the report
       </p>
       <Skeleton className="h-9 w-72 max-w-full" />
-      <KpiSkeletons count={4} className="sm:grid-cols-2 lg:grid-cols-4" />
       <ChartSkeleton />
+      <KpiSkeletons count={4} className="sm:grid-cols-2 lg:grid-cols-4" />
       <div className="grid gap-4 lg:grid-cols-2">
         <ListSkeleton />
         <ListSkeleton />

@@ -44,7 +44,7 @@ export function EmailPreferencesCard({
   return (
     <Card data-testid="email-preferences">
       <CardHeader>
-        <CardTitle className="font-display text-xl">Email</CardTitle>
+        <CardTitle>Email</CardTitle>
         <CardDescription>
           Workspace owners and admins can get a summary of the week. Choose what you want to receive.
         </CardDescription>

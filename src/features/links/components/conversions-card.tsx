@@ -30,7 +30,7 @@ export function ConversionsCard({ link, siteUrl }: { link: LinkDto; siteUrl: str
   return (
     <Card data-testid="conversions-card">
       <CardHeader>
-        <CardTitle className="font-display text-xl">Conversion tracking</CardTitle>
+        <CardTitle>Conversion tracking</CardTitle>
         <CardDescription>
           Count how many visits turn into a sign-up, purchase or other goal on the destination site.
         </CardDescription>

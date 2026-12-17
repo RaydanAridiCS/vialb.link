@@ -62,7 +62,7 @@ export function FoldersDialog({ folders }: { folders: FolderOption[] }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" className="h-10" data-testid="manage-folders">
-          <FolderCog className="size-4" /> Folders
+          <FolderCog className="size-4" /> <span className="max-sm:sr-only">Folders</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

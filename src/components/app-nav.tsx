@@ -2,30 +2,26 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export interface NavItem {
   href: string;
   label: string;
+  icon: ReactNode;
   /** Match only the exact path (for index routes like /dashboard). */
   exact?: boolean;
 }
 
-/** The underline doubles as the "on its way" signal while the next page loads. */
-function NavLabel({ label, active }: { label: string; active: boolean }) {
+/** The icon fades in and out as the "on its way" signal while the next page loads. */
+function NavLabel({ label, icon }: { label: string; icon: ReactNode }) {
   const { pending } = useLinkStatus();
   return (
     <>
+      <span aria-hidden className={cn("[&_svg]:size-[1.1rem]", pending && "animate-pulse")}>
+        {icon}
+      </span>
       {label}
-      <span
-        aria-hidden
-        className={cn(
-          "absolute inset-x-0 bottom-0 h-0.5",
-          active ? "bg-primary" : "bg-transparent group-hover:bg-border",
-          pending && "animate-pulse bg-primary/60",
-        )}
-      />
     </>
   );
 }
@@ -42,7 +38,11 @@ export function AppNav({ items }: { items: NavItem[] }) {
   }, [pathname]);
 
   return (
-    <nav ref={nav} aria-label="Sections" className="relative flex gap-5 overflow-x-auto">
+    <nav
+      ref={nav}
+      aria-label="Sections"
+      className="relative -mx-1 flex [scrollbar-width:none] gap-1 overflow-x-auto p-1 lg:flex-col"
+    >
       {items.map((item) => {
         const active = item.exact
           ? pathname === item.href
@@ -53,11 +53,13 @@ export function AppNav({ items }: { items: NavItem[] }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group relative py-2.5 text-sm whitespace-nowrap transition-colors outline-none focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4 lg:flex lg:h-16 lg:items-center lg:py-0",
-              active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+              "flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-[0.95rem] whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring lg:gap-3 lg:py-2.5",
+              active
+                ? "bg-stage-foreground font-semibold text-stage"
+                : "text-muted-foreground hover:bg-card hover:text-foreground",
             )}
           >
-            <NavLabel label={item.label} active={active} />
+            <NavLabel label={item.label} icon={item.icon} />
           </Link>
         );
       })}

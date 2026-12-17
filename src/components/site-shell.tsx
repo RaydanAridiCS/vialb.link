@@ -43,7 +43,7 @@ export async function SiteHeader() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="rounded-md px-3 py-1.5 text-sm text-foreground/70 transition-colors hover:text-foreground"
+                className="rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap text-foreground/70 transition-colors hover:text-foreground lg:px-3"
               >
                 {link.label}
               </Link>

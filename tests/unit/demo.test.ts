@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveInsights } from "@/features/analytics/insights";
+import { deriveInsights, headline } from "@/features/analytics/insights";
 import { buildDemoAnalytics, DEMO_RANGES, generateDemoClicks } from "@/features/demo/generate";
 import { SCENARIO_IDS } from "@/features/demo/scenarios";
 
@@ -62,5 +62,28 @@ describe("deriveInsights", () => {
       (i) => i.id === "source",
     );
     expect(source?.value).toBe("news.ycombinator.com");
+  });
+});
+
+describe("headline", () => {
+  it("only says most people came from somewhere when more than half did", () => {
+    const report = buildDemoAnalytics("launch", "30d", { now: NOW });
+    expect(headline(report)).toMatch(
+      /^The top site is news\.ycombinator\.com, and \w+days at \d\d:00 are busiest\.$/,
+    );
+    const rest = report.dimensions.referrer_host.filter((item) => !/Unknown|ycombinator/.test(item.value));
+    const many = { value: "news.ycombinator.com", clicks: Math.ceil(report.summary.totalClicks * 0.6) };
+    expect(
+      headline({ ...report, dimensions: { ...report.dimensions, referrer_host: [many, ...rest] } }),
+    ).toMatch(/^Most people came from news\.ycombinator\.com/);
+  });
+
+  it("speaks of direct visits for a printed code, and says little about few clicks", () => {
+    const menu = buildDemoAnalytics("menu", "30d", { now: NOW });
+    expect(headline(menu)).toMatch(/^\d+% opened it directly, and /);
+    const few = (totalClicks: number) => headline({ ...menu, summary: { ...menu.summary, totalClicks } });
+    expect(few(0)).toBe("No clicks in this period yet.");
+    expect(few(1)).toBe("One click so far.");
+    expect(few(7)).toBe("7 clicks so far.");
   });
 });

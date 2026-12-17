@@ -56,7 +56,7 @@ export function DesignFields({ form }: { form: UseFormReturn<BioFormValues> }) {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">Colours</CardTitle>
+          <CardTitle>Colours</CardTitle>
           <CardDescription>
             Every ready-made look is easy to read. Your own colours are checked.
           </CardDescription>
@@ -102,7 +102,7 @@ export function DesignFields({ form }: { form: UseFormReturn<BioFormValues> }) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">Background picture</CardTitle>
+          <CardTitle>Background picture</CardTitle>
           <CardDescription>Optional. It stays in place while your page scrolls over it.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -133,7 +133,7 @@ export function DesignFields({ form }: { form: UseFormReturn<BioFormValues> }) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">Shape and layout</CardTitle>
+          <CardTitle>Shape and layout</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <ChoiceGroup

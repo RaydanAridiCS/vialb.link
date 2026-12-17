@@ -41,7 +41,7 @@ export function JobsCard({ jobs }: { jobs: JobRow[] }) {
   return (
     <Card className="mt-6" data-testid="jobs-card">
       <CardHeader>
-        <CardTitle className="font-display text-xl">Background jobs</CardTitle>
+        <CardTitle>Background jobs</CardTitle>
         <CardDescription>
           Jobs that have run on this instance. A job that is switched off does not run, even from here.
         </CardDescription>

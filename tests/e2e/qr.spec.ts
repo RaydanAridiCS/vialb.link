@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { createLinkViaForm } from "./helpers";
+import { createLinkViaForm, openOption } from "./helpers";
 
 async function openQrDialog(page: Page, code: string) {
   await page.goto("/dashboard/links");
@@ -23,6 +23,7 @@ const pngSize = (buffer: Buffer) => ({ width: buffer.readUInt32BE(16), height: b
 test.describe("QR customizer", () => {
   test("new links start with high error correction and no frame", async ({ page }) => {
     await page.goto("/dashboard/links/new");
+    await openOption(page, "QR code design");
 
     await expect(page.getByLabel("Error correction")).toHaveValue("H");
     await expect(page.getByRole("radio", { name: "No frame" })).toBeChecked();
@@ -35,6 +36,7 @@ test.describe("QR customizer", () => {
     await page.getByLabel("Long URL").fill("https://example.com/qr-form");
     await page.getByLabel("Custom code (optional)").fill(code);
 
+    await openOption(page, "QR code design");
     await page.getByRole("radio", { name: "Badge under the code" }).click();
     await page.getByLabel("Badge text").fill("Order here");
     await page.getByLabel("Error correction").selectOption("Q");
@@ -143,6 +145,7 @@ test.describe("QR customizer", () => {
   test("the form refuses unreadable colours with a message", async ({ page }) => {
     await page.goto("/dashboard/links/new");
     await page.getByLabel("Long URL").fill("https://example.com/qr-blocked");
+    await openOption(page, "QR code design");
     await page.getByLabel("Foreground", { exact: true }).fill("#EEEEEE");
 
     await expect(page.getByRole("alert").filter({ hasText: /too similar/i })).toBeVisible();

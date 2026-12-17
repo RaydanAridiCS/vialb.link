@@ -25,7 +25,7 @@ export function ProfileCard({ form }: { form: UseFormReturn<BioFormValues> }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-xl">Profile</CardTitle>
+        <CardTitle>Profile</CardTitle>
         <CardDescription>The top of your page.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -101,7 +101,7 @@ export function SocialsCard({ form }: { form: UseFormReturn<BioFormValues> }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-xl">Social links</CardTitle>
+        <CardTitle>Social links</CardTitle>
         <CardDescription>
           Shown as round icons. Use a profile link, or just a handle for most networks.
         </CardDescription>

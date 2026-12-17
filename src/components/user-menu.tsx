@@ -14,8 +14,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 
-export function UserMenu({ name, email, isAdmin }: { name: string; email: string; isAdmin: boolean }) {
+export function UserMenu({
+  name,
+  email,
+  isAdmin,
+  inSidebar = false,
+}: {
+  name: string;
+  email: string;
+  isAdmin: boolean;
+  /** Wide enough for the name on large screens. */
+  inSidebar?: boolean;
+}) {
   const router = useRouter();
   const initials =
     name
@@ -37,13 +49,17 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-full"
+          className={cn(
+            "rounded-full",
+            inSidebar && "lg:h-auto lg:min-w-0 lg:flex-1 lg:justify-start lg:rounded-lg lg:px-2 lg:py-1.5",
+          )}
           aria-label="Account menu"
           data-testid="user-menu"
         >
           <Avatar className="size-8">
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
+          {inSidebar ? <span className="hidden truncate lg:inline">{name}</span> : null}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

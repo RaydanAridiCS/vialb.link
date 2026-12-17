@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { uniqueCode } from "./helpers";
+import { uniqueCode, openOption } from "./helpers";
 
 const picture = () =>
   sharp({ create: { width: 400, height: 200, channels: 3, background: "#0f7a55" } })
@@ -17,6 +17,7 @@ test.describe("the owner's own preview page", () => {
     await page.getByLabel("Long URL").fill("https://shop.example.com/sale");
     await page.getByLabel(/custom code|short code/i).fill(code);
     const card = page.getByTestId("create-preview-page");
+    await openOption(page, "Preview page");
     await card.getByRole("switch").click();
     await card.getByLabel("Heading (optional)").fill("Our spring sale");
     await card.getByLabel("Message (optional)").fill("Everything <b>half price</b>.");
@@ -56,6 +57,7 @@ test.describe("the owner's own preview page", () => {
     await page.goto("/dashboard/links/new");
     await page.getByLabel("Long URL").fill("https://example.com/private");
     await page.getByLabel(/custom code|short code/i).fill(code);
+    await openOption(page, "Limits and protection");
     await page.getByLabel("Password (optional)").fill("open sesame");
     await page.getByRole("button", { name: "Create link" }).click();
     await expect(page).toHaveURL(/\/dashboard\/links\/[0-9a-f-]{36}$/);

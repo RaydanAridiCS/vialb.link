@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UnsavedGuard } from "@/components/unsaved-guard";
 import { actionMessage } from "@/lib/action-error";
 import { normalizeHandle, normalizeSocialUrl, type SocialLink } from "@/lib/bio";
-import { blockName, toPublicBlock } from "@/lib/bio-blocks";
+import { blockName } from "@/lib/bio-blocks";
 import { bioStyleSchema } from "@/lib/bio-style";
 import { LIMITS } from "@/lib/constants";
 import type { ImportedPage } from "@/lib/page-import";
@@ -30,6 +30,7 @@ import type {
   HandleCheck,
 } from "@/server/services/bio.service";
 import { deleteBioPageAction, saveBioProfileAction, setBioPublishedAction } from "../actions";
+import { previewBlocks } from "../preview-page";
 import { saveBioProfileSchema } from "../schemas";
 import { BioPageView } from "./bio-page-view";
 import { BlocksCard } from "./blocks-card";
@@ -233,15 +234,7 @@ function PageEditor({
       style: { ...values.style, colors: colors.success ? colors.data : profile.style.colors },
       socials,
       showBadge: values.showBadge,
-      blocks: blocks
-        .filter((block) => block.state === "live")
-        .flatMap(
-          (block) =>
-            toPublicBlock({ ...block, imageUrl: block.thumbnail?.url ?? null }, "#", {
-              handle,
-              displayName,
-            }) ?? [],
-        ),
+      blocks: previewBlocks(blocks, { handle, displayName }),
     };
   }, [values, blocks, profile]);
 
@@ -260,7 +253,9 @@ function PageEditor({
         <Badge variant={profile.isPublished ? "default" : "secondary"} className="mr-1">
           {profile.isPublished ? "Published" : "Draft"}
         </Badge>
-        <code className="min-w-0 truncate rounded-md bg-muted px-2 py-1.5 text-xs">{profile.pageUrl}</code>
+        <span className="mr-1 min-w-0 truncate text-lg font-semibold">
+          {profile.pageUrl.replace(/^https?:\/\//, "")}
+        </span>
         <CopyButton value={profile.pageUrl} label="Copy link" />
         {profile.isPublished ? (
           <Button variant="outline" size="sm" asChild>
@@ -393,12 +388,24 @@ function PageEditor({
           </Tabs>
         </Form>
 
-        <aside className="max-lg:hidden lg:sticky lg:top-24 lg:self-start" aria-label="Preview">
-          <div
-            className="h-[34rem] overflow-y-auto overscroll-contain rounded-[2rem] border-4 border-foreground/80"
-            data-testid="bio-preview"
-          >
-            <BioPageView page={preview} preview />
+        <aside
+          className="relative isolate overflow-hidden rounded-xl bg-stage px-6 py-7 max-lg:hidden lg:sticky lg:top-8 lg:self-start"
+          aria-label="Preview"
+        >
+          <span
+            aria-hidden
+            className="absolute inset-y-0 left-1/2 -z-10 w-28 -translate-x-1/2 -skew-x-[21.8deg] bg-stage-band"
+          />
+          <div className="overflow-hidden rounded-[2.4rem] border-8 border-[#111312] shadow-object">
+            <div
+              className="h-[34rem] max-h-[calc(100svh-9rem)] [scrollbar-width:none] overflow-y-auto overscroll-contain"
+              data-testid="bio-preview"
+            >
+              {/* Laid out at the width of a small phone, then drawn smaller. */}
+              <div className="grid min-h-full [zoom:0.8]">
+                <BioPageView page={preview} preview />
+              </div>
+            </div>
           </div>
         </aside>
       </div>
@@ -406,7 +413,7 @@ function PageEditor({
       {dirty ? (
         <div
           data-save-bar
-          className="sticky bottom-0 z-30 -mx-4 flex items-center gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6"
+          className="sticky bottom-0 z-30 -mx-4 flex items-center gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10"
         >
           <Button type="button" disabled={save.isPending} onClick={() => submit()} data-testid="bio-save">
             {save.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}

@@ -51,7 +51,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
                   scroll={false}
                   aria-current={active ? "true" : undefined}
                   className={cn(
-                    "flex flex-col gap-3 rounded-lg border bg-card p-5 text-left transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
+                    "flex flex-col gap-3 rounded-xl border bg-card p-5 text-left shadow-paper transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
                     active ? "border-primary ring-1 ring-primary" : "hover:border-foreground/30",
                   )}
                 >
@@ -60,11 +60,11 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
                       className={cn("size-5", active ? "text-primary" : "text-muted-foreground")}
                       aria-hidden
                     />
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-sm text-muted-foreground">
                       {host}/{item.code}
                     </span>
                   </span>
-                  <span className="font-medium">{item.title}</span>
+                  <span className="font-semibold">{item.title}</span>
                   <span className="text-sm text-muted-foreground">{item.story}</span>
                 </Link>
               );
@@ -80,7 +80,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
               {scenario.title}
             </h2>
             <div className="flex min-w-0 flex-col gap-1.5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-3">
-              <span className="w-fit font-mono text-primary">
+              <span className="w-fit text-base font-semibold text-primary">
                 {host}/{scenario.code}
               </span>
               <span className="flex min-w-0 items-center gap-1.5">

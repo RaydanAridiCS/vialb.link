@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { BROWSER_UA, uniqueCode } from "./helpers";
+import { BROWSER_UA, uniqueCode, openOption } from "./helpers";
 
 const DESTINATION = "https://news.example/story";
 const META_ID = "123456789012345";
@@ -11,7 +11,7 @@ async function createPixelLink(page: Page) {
   await page.goto("/dashboard/links/new");
   await page.getByLabel("Long URL").fill(DESTINATION);
   await page.getByLabel("Custom code (optional)").fill(code);
-  await page.getByText("Retargeting pixels", { exact: true }).click();
+  await openOption(page, "Retargeting pixels");
   await page.getByLabel("Meta Pixel ID").fill(META_ID);
   await page.getByLabel("Google tag ID").fill(GOOGLE_ID.toLowerCase());
   await page.getByTestId("link-submit").click();
@@ -143,6 +143,8 @@ test.describe("retargeting pixels", () => {
   }) => {
     const { code, id } = await createPixelLink(page);
     await page.goto(`/dashboard/links/${id}/edit`);
+    await expect(page.getByText("Meta Pixel and Google tag", { exact: true })).toBeVisible();
+    await openOption(page, "Retargeting pixels");
     await expect(page.getByLabel("Meta Pixel ID")).toHaveValue(META_ID);
     await expect(page.getByLabel("Google tag ID")).toHaveValue(GOOGLE_ID);
 
@@ -158,7 +160,7 @@ test.describe("retargeting pixels", () => {
   test("a bad ID is explained next to the field", async ({ page }) => {
     await page.goto("/dashboard/links/new");
     await page.getByLabel("Long URL").fill(DESTINATION);
-    await page.getByText("Retargeting pixels", { exact: true }).click();
+    await openOption(page, "Retargeting pixels");
     await page.getByLabel("Meta Pixel ID").fill("not-a-pixel");
     await page.getByTestId("link-submit").click();
     await expect(page.getByText("A Meta Pixel ID is 8 to 20 digits")).toBeVisible();
@@ -168,8 +170,9 @@ test.describe("retargeting pixels", () => {
   test("a password and pixels cannot be combined", async ({ page }) => {
     await page.goto("/dashboard/links/new");
     await page.getByLabel("Long URL").fill(DESTINATION);
+    await openOption(page, "Limits and protection");
     await page.getByLabel("Password (optional)").fill("a-long-password");
-    await page.getByText("Retargeting pixels", { exact: true }).click();
+    await openOption(page, "Retargeting pixels");
     await page.getByLabel("Meta Pixel ID").fill(META_ID);
     await page.getByTestId("link-submit").click();
     await expect(

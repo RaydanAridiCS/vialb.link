@@ -1,10 +1,9 @@
-import { MousePointerClick, Users } from "lucide-react";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import type { PublicLinkStats } from "@/server/services/analytics.service";
 import { AnalyticsCard } from "./analytics-view";
 import { BarList } from "./bar-list";
 import { ClicksChart, DonutChart } from "./charts";
-import { KpiCard } from "./kpi-card";
+import { KpiCard, KpiStrip } from "./kpi-card";
 
 /**
  * The read-only stats page shown to anyone with the address. Aggregates only: there is deliberately no
@@ -21,15 +20,14 @@ export function PublicStatsView({ stats }: { stats: PublicLinkStats }) {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <KpiCard label="Clicks" value={formatNumber(stats.totalClicks)} icon={<MousePointerClick />} />
+      <KpiStrip className="sm:grid-cols-2">
+        <KpiCard label="Clicks" value={formatNumber(stats.totalClicks)} />
         <KpiCard
           label="Unique visitors (per day)"
           value={formatNumber(stats.uniqueVisitors)}
-          icon={<Users />}
           hint="Counted once per day: someone who returns on another day counts again."
         />
-      </div>
+      </KpiStrip>
 
       <AnalyticsCard title="Clicks over time">
         <ClicksChart data={stats.timeseries} bucket="day" />

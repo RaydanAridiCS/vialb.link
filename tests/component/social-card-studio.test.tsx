@@ -78,9 +78,10 @@ describe("SocialCardStudio", () => {
     expect(document.querySelectorAll("img")).toHaveLength(0);
   });
 
-  it("opens by itself and shows the saved card for a link that has one", () => {
+  it("names the saved card while closed, and has it ready inside", () => {
     render(<Harness values={{ cardDesign: card }} />);
-    expect(screen.getByText("Social preview").closest("details")).toHaveAttribute("open");
+    expect(screen.getByText("Social preview").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("Designed card", { selector: "p" })).toBeInTheDocument();
     expect(radio("Designed card")).toBeChecked();
     expect(screen.getByLabelText("Headline")).toHaveValue("Saved headline");
     expect(cardSvg()).toContain("Saved headline");

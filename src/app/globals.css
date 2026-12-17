@@ -115,6 +115,25 @@
   --chart-5: oklch(0.695 0.112 212);
 }
 
+/* Everything inside is drawn on the green stage: the same components, with the green theme's values. */
+.on-stage {
+  --background: var(--stage);
+  --foreground: var(--stage-foreground);
+  --card: #15533f;
+  --card-foreground: var(--stage-foreground);
+  --muted: #1a5c47;
+  --muted-foreground: #b9d3c6;
+  --secondary: #1a5c47;
+  --secondary-foreground: var(--stage-foreground);
+  --accent: #1f6750;
+  --accent-foreground: var(--stage-foreground);
+  --primary: var(--leaf);
+  --primary-foreground: #0b2d23;
+  --border: #23624d;
+  --input: #2f7159;
+  --ring: rgb(143 224 187 / 0.55);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -173,6 +192,12 @@
   font-weight: 600;
   letter-spacing: -0.035em;
   font-feature-settings: normal;
+}
+
+/* A short label on a tint of its own colour, dark enough to read on it. */
+@utility tint-* {
+  color: color-mix(in oklch, --value(--color-*) 82%, var(--foreground));
+  background: color-mix(in oklch, --value(--color-*) 13%, transparent);
 }
 
 /* Barely-there card elevation: the border does the work. */

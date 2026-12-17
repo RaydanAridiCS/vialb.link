@@ -102,7 +102,7 @@ export default async function LinkAnalyticsPage({
                 href={link.shortUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="w-fit font-mono text-sm text-primary hover:underline"
+                className="w-fit text-base font-semibold text-primary underline-offset-4 hover:underline"
               >
                 {link.shortUrl.replace(/^https?:\/\//, "")}
               </a>

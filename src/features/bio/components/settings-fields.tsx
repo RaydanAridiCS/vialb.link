@@ -38,7 +38,7 @@ export function SettingsFields({
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">Send everyone to one link</CardTitle>
+          <CardTitle>Send everyone to one link</CardTitle>
           <CardDescription>
             For a launch or a live show: your address opens that link right away, until you turn it off here.
           </CardDescription>
@@ -82,7 +82,7 @@ export function SettingsFields({
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">Search and sharing</CardTitle>
+          <CardTitle>Search and sharing</CardTitle>
           <CardDescription>
             What search results and shared links say. Leave it empty to use your name and bio.
           </CardDescription>
@@ -134,7 +134,7 @@ export function SettingsFields({
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">Address and badge</CardTitle>
+          <CardTitle>Address and badge</CardTitle>
           <CardDescription>
             If you change the handle, the old address stops working and others can take it.
           </CardDescription>
@@ -168,7 +168,7 @@ export function DeletePageCard({ onDelete }: { onDelete: () => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-xl">Delete page</CardTitle>
+        <CardTitle>Delete page</CardTitle>
         <CardDescription>
           Removes the page, everything on it and the short links behind its buttons.
         </CardDescription>

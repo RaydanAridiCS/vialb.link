@@ -40,7 +40,7 @@ export function LinkHealthCard({ link }: { link: LinkDto }) {
   return (
     <Card data-testid="link-health-card">
       <CardHeader>
-        <CardTitle className="font-display text-xl">Destination health</CardTitle>
+        <CardTitle>Destination health</CardTitle>
         <CardDescription>
           The server periodically requests where this link points (including smart-routing targets) and flags
           it after several failures in a row.

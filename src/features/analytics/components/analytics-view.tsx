@@ -1,21 +1,21 @@
-import { Bot, Globe2, Monitor, MousePointerClick, Smartphone, Tablet, Users } from "lucide-react";
+import { Bot, Monitor, Smartphone, Tablet } from "lucide-react";
 import type { ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AnalyticsRange } from "@/lib/constants";
 import { CountryCode } from "@/components/country-code";
 import { RelativeTime } from "@/components/relative-time";
-import { countryName, formatNumber } from "@/lib/format";
+import { countryName } from "@/lib/format";
 import { describeRoute, type RoutingRule } from "@/lib/routing";
 import { cn } from "@/lib/utils";
 import type { LinkAnalytics } from "@/server/services/analytics.service";
 import { alignPrevious, compareValue } from "../compare";
-import { deriveInsights, type Insight } from "../insights";
+import { deriveInsights, headline } from "../insights";
 import { BarList } from "./bar-list";
 import { ClicksChart, DonutChart } from "./charts";
 import { ConversionsPanel } from "./conversions-panel";
 import { Heatmap } from "./heatmap";
-import { Delta, KpiCard } from "./kpi-card";
+import { KpiCard, KpiStrip } from "./kpi-card";
 import { RangePicker } from "./range-picker";
 import { VariantsPanel } from "./variants-panel";
 
@@ -34,11 +34,11 @@ export function AnalyticsCard({
 }) {
   return (
     <section
-      className={cn("flex min-w-0 flex-col rounded-2xl border bg-card p-5 shadow-paper sm:p-6", className)}
+      className={cn("flex min-w-0 flex-col rounded-xl border bg-card p-5 shadow-paper sm:p-6", className)}
     >
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="font-medium tracking-tight">{title}</h2>
+          <h2 className="font-semibold">{title}</h2>
           {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
         </div>
         {action}
@@ -50,29 +50,6 @@ export function AnalyticsCard({
 
 const tabListClass = "h-8 rounded-lg bg-muted p-0.5";
 const tabTriggerClass = "h-7 rounded-md px-2.5 text-xs";
-
-export function InsightCards({ insights, className }: { insights: Insight[]; className?: string }) {
-  if (insights.length === 0) return null;
-  return (
-    <section
-      aria-label="Insights"
-      className={cn(
-        "grid gap-x-8 gap-y-5 border-y py-5 sm:grid-cols-2",
-        insights.length === 3 && "xl:grid-cols-3",
-        insights.length >= 4 && "xl:grid-cols-4",
-        className,
-      )}
-    >
-      {insights.map((insight) => (
-        <div key={insight.id} className="min-w-0">
-          <p className="text-sm text-muted-foreground">{insight.label}</p>
-          <p className="mt-1 truncate font-display text-2xl leading-tight">{insight.value}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{insight.detail}</p>
-        </div>
-      ))}
-    </section>
-  );
-}
 
 const DEVICE_ICONS: Record<string, typeof Monitor> = {
   desktop: Monitor,
@@ -126,8 +103,9 @@ export function AnalyticsView({
   const botChange = compare ? compareValue(data.summary.botClicks, data.previous.botClicks).pct : undefined;
   const total = data.summary.totalClicks;
   const topCountry = d.country.find((c) => c.value !== "Unknown");
-  // The KPI strip already names the top country.
-  const insights = deriveInsights(data).filter((i) => i.id !== "country");
+  const insights = deriveInsights(data);
+  const device = insights.find((insight) => insight.id === "device")?.detail;
+  const quiet = insights.find((insight) => insight.id === "quiet")?.detail;
   // Clicks on links with smart routing, by the rule that decided where they went.
   const routes = d.routed_by
     .filter((item) => item.value !== "Unknown")
@@ -156,21 +134,29 @@ export function AnalyticsView({
         {notice}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="analytics-kpis">
-        <KpiCard
-          label="Total clicks"
-          value={total}
-          changePct={data.changePct}
-          icon={<MousePointerClick />}
-          sparkline={data.timeseries.map((p) => p.clicks)}
-        />
+      <div className={cn("grid gap-4 [&>*]:min-w-0", aside && "xl:grid-cols-[1fr_340px]")}>
+        <section className="rounded-xl border bg-card p-5 shadow-paper sm:p-7" aria-labelledby="headline">
+          <h2
+            id="headline"
+            className="max-w-3xl font-display text-2xl leading-tight text-balance sm:text-[2rem]"
+          >
+            {headline(data)}
+          </h2>
+          <p className="mt-2 mb-6 text-sm text-muted-foreground">
+            Clicks per {data.range.bucket}, in UTC{compare ? ", with the period before as a thin line" : ""}
+          </p>
+          <ClicksChart data={chartData} bucket={data.range.bucket} />
+        </section>
+        {aside}
+      </div>
+
+      <KpiStrip className="sm:grid-cols-2 lg:grid-cols-4" testId="analytics-kpis">
+        <KpiCard label="Total clicks" value={total} changePct={data.changePct} />
         <KpiCard
           label="Unique visitors (per day)"
           value={data.summary.uniqueVisitors}
           changePct={uniqueChange}
           hint="Counted once per day: someone back on another day counts again"
-          icon={<Users />}
-          sparkline={data.uniqueTimeseries?.map((p) => p.visitors)}
         />
         <KpiCard
           label="Top country"
@@ -180,38 +166,16 @@ export function AnalyticsView({
               ? `${Math.round((topCountry.clicks / Math.max(total, 1)) * 100)}% of clicks`
               : "Waiting for the first click"
           }
-          icon={<Globe2 />}
         />
         <KpiCard
           label="Bot clicks"
           value={data.summary.botClicks}
           changePct={botChange}
           hint={includeBots ? "Included in totals" : "Filtered out of totals"}
-          icon={<Bot />}
         />
-      </div>
+      </KpiStrip>
 
       {data.conversions ? <ConversionsPanel data={data.conversions} /> : null}
-
-      <InsightCards insights={insights} />
-
-      <div className={cn("grid gap-4 [&>*]:min-w-0", aside && "xl:grid-cols-[1fr_340px]")}>
-        <AnalyticsCard
-          title="Clicks over time"
-          description={`Per ${data.range.bucket}, UTC`}
-          action={
-            <div className="text-right">
-              <p className="font-mono text-2xl font-medium tabular-nums">{formatNumber(total)}</p>
-              <div className="text-xs text-muted-foreground">
-                <Delta value={data.changePct} suffix="" />
-              </div>
-            </div>
-          }
-        >
-          <ClicksChart data={chartData} bucket={data.range.bucket} />
-        </AnalyticsCard>
-        {aside}
-      </div>
 
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <AnalyticsCard title="Traffic sources" description="Where people found the link">
@@ -290,7 +254,7 @@ export function AnalyticsView({
         <Tabs defaultValue="browser" className="gap-0">
           <AnalyticsCard
             title="Technology"
-            description="Device, browser and operating system"
+            description={device ?? "Device, browser and operating system"}
             className="h-full"
           >
             <DonutChart data={d.device_type} label="Clicks by device type" />
@@ -328,7 +292,10 @@ export function AnalyticsView({
         </AnalyticsCard>
       ) : null}
 
-      <AnalyticsCard title="When people click" description="Weekday and hour, UTC. Darker means more clicks.">
+      <AnalyticsCard
+        title="When people click"
+        description={`${quiet ? `${quiet} ` : ""}Weekday and hour, UTC. Darker means more clicks.`}
+      >
         <Heatmap cells={data.heatmap} />
       </AnalyticsCard>
 

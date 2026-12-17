@@ -15,7 +15,7 @@ export function LinkPreviewCard({
   host: string;
   code: string;
   /** Any picture; it is cropped to the 1.91:1 that chat apps use. */
-  imageUrl: string;
+  imageUrl: string | null;
   message?: string;
   className?: string;
   style?: CSSProperties;
@@ -26,8 +26,10 @@ export function LinkPreviewCard({
       style={style}
     >
       <div className="overflow-hidden rounded-lg bg-muted">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a data address or a small remote picture */}
-        <img src={imageUrl} alt="" className="block aspect-[1.91] w-full object-cover" />
+        {imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a data address or a small remote picture
+          <img src={imageUrl} alt="" className="block aspect-[1.91] w-full object-cover" />
+        ) : null}
         <div className="px-3 py-2.5">
           <p className="truncate text-sm font-semibold">{title}</p>
           <p className="truncate text-xs text-muted-foreground">{host}</p>

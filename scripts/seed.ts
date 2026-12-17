@@ -1,6 +1,6 @@
 /**
- * Development / screenshot seed: a demo user, a dozen sample links in two folders, ~30 days of synthetic
- * clicks, an A/B test with conversions, and one link the health monitor has flagged.
+ * Development / screenshot seed: a demo user with a bio page, a dozen sample links in two folders, ~30 days of
+ * synthetic clicks, an A/B test with conversions, and one link the health monitor has flagged.
  *
  *   pnpm run seed            (idempotent: skips if the demo user exists)
  *   pnpm run seed -- --force (wipes the demo user's data and re-seeds)
@@ -14,7 +14,24 @@ import { account, clicks, conversions, linkHealth, links, user } from "@/server/
 import type { NewClick } from "@/server/domain/types";
 import { randomToken, sha256Hex } from "@/server/lib/hashing";
 
-const DEMO = { email: "demo@vialb.local", password: "demo-password-123", name: "Demo User" };
+const DEMO = { email: "demo@vialb.local", password: "demo-password-123", name: "Maya Haddad" };
+
+/** An invented page, like the examples on the front page. */
+const SAMPLE_PAGE = {
+  handle: "maya",
+  bio: "Stoneware made in small batches.\nNew pieces on the first of the month.",
+  socials: [
+    { platform: "instagram", value: "example" },
+    { platform: "tiktok", value: "example" },
+    { platform: "email", value: "hello@example.com" },
+  ],
+  links: [
+    ["Shop the new batch", "https://example.com/shop"],
+    ["Book a wheel class", "https://example.com/classes"],
+    ["How to look after stoneware", "https://example.com/care"],
+    ["Visit the studio", "https://example.com/visit"],
+  ],
+} as const;
 
 const SAMPLE_LINKS = [
   {
@@ -140,7 +157,7 @@ async function main() {
     password: await hashPassword(DEMO.password),
   });
 
-  const { links: linkService, workspaces, folders: folderService, repos } = getContainer();
+  const { links: linkService, workspaces, folders: folderService, bio, repos } = getContainer();
   const workspace = await workspaces.resolveAccess(userId);
   const actor = { kind: "user", userId, role: "admin", workspace } as const; // admin: no rate limit
   const now = Date.now();
@@ -262,6 +279,17 @@ async function main() {
       })
       .where(eq(links.id, link.id));
   }
+
+  await bio.saveProfile(actor, {
+    handle: SAMPLE_PAGE.handle,
+    displayName: DEMO.name,
+    bio: SAMPLE_PAGE.bio,
+    theme: "forest",
+    socials: [...SAMPLE_PAGE.socials],
+    showBadge: false,
+  });
+  for (const [label, url] of SAMPLE_PAGE.links) await bio.addBlock(actor, { kind: "link", label, url });
+  await bio.setPublished(actor, true);
 
   // One link whose destination "broke": the dashboard shows a "Needs attention" badge when the monitor is on.
   const careers = await repos.links.findByCode("careers");

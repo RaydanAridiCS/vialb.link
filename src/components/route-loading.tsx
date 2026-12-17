@@ -41,7 +41,7 @@ export function RouteLoading() {
               <ListSkeleton rows={4} />
               <FormSkeleton fields={3} />
             </div>
-            <FormSkeleton fields={3} className="hidden lg:block" />
+            <div className="hidden h-[36rem] rounded-xl bg-stage lg:block" />
           </div>
         </LoadingScreen>
       );
@@ -105,11 +105,13 @@ export function RouteLoading() {
   }
   return (
     <LoadingScreen>
-      {path === "/dashboard" ? <Skeleton className="mb-12 h-[3.75rem] w-full max-w-2xl" /> : null}
-      <KpiSkeletons />
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <ChartSkeleton className="lg:col-span-2" />
-        <ListSkeleton />
+      {path === "/dashboard" ? <Skeleton className="mb-6 h-[3.75rem] w-full max-w-2xl" /> : null}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
+        <div className="space-y-4">
+          <ChartSkeleton />
+          <ListSkeleton />
+        </div>
+        <div className="h-80 rounded-xl bg-stage xl:h-auto" />
       </div>
     </LoadingScreen>
   );

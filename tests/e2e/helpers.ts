@@ -9,6 +9,15 @@ export function uniqueCode(prefix = "e2e") {
   return `${prefix}-${Date.now().toString(36)}-${counter}`;
 }
 
+/** Opens one of the link form's closed groups of options, such as "Smart routing". */
+export async function openOption(page: Page, title: string) {
+  const group = page
+    .locator("details")
+    .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  await expect(group).toBeVisible();
+  if ((await group.getAttribute("open")) === null) await group.locator("summary").click();
+}
+
 /** Creates a link through the dashboard form and returns its id + code. */
 export async function createLinkViaForm(
   page: Page,
@@ -18,6 +27,7 @@ export async function createLinkViaForm(
   await page.goto("/dashboard/links/new");
   await page.getByLabel("Long URL").fill(options.url);
   await page.getByLabel("Custom code (optional)").fill(code);
+  if (options.password || options.accessLimit) await openOption(page, "Limits and protection");
   if (options.password) await page.getByLabel("Password (optional)").fill(options.password);
   if (options.accessLimit) {
     await page.getByRole("combobox", { name: "Access limit" }).click();

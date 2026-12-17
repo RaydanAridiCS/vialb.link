@@ -3,21 +3,18 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Slot } from "radix-ui";
 
-/**
- * A short status or label. Plain text on purpose: the tone comes from the colour and an optional dot or
- * icon, never from a filled or outlined shape around the words.
- */
+/** A short status or label: a small square-ish chip in a tint of its tone, with an optional dot or icon. */
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-sm text-xs font-medium whitespace-nowrap focus-visible:ring-[3px] focus-visible:ring-ring/50 [&>svg]:pointer-events-none [&>svg]:size-3.5",
+  "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs leading-none font-medium whitespace-nowrap focus-visible:ring-[3px] focus-visible:ring-ring/50 [&>svg]:pointer-events-none [&>svg]:size-3.5",
   {
     variants: {
       variant: {
-        default: "text-primary",
-        secondary: "text-muted-foreground",
-        destructive: "text-destructive",
-        outline: "text-foreground",
-        success: "text-success",
-        warning: "text-warning",
+        default: "tint-primary",
+        secondary: "bg-muted text-muted-foreground",
+        destructive: "tint-destructive",
+        outline: "bg-card text-foreground ring-1 ring-border ring-inset",
+        success: "tint-success",
+        warning: "tint-warning",
       },
     },
     defaultVariants: {

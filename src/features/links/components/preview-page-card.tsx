@@ -45,7 +45,7 @@ export function PreviewPageCard({
   return (
     <Card data-testid="preview-page-card">
       <CardHeader>
-        <CardTitle className="font-display text-xl">Preview page</CardTitle>
+        <CardTitle>Preview page</CardTitle>
         <CardDescription>
           Show visitors where the link goes, with a Continue button, instead of redirecting at once. Useful
           for links shared in public places, and for adding a word of your own first.

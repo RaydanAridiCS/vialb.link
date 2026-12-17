@@ -58,7 +58,7 @@ export function LiveFeed({ scenarioId }: { scenarioId: ScenarioId }) {
   return (
     <section
       aria-label="Live clicks"
-      className="flex flex-col rounded-lg border bg-ink p-5 text-ink-foreground sm:p-6"
+      className="flex flex-col rounded-xl bg-stage p-5 text-stage-foreground sm:p-6"
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
@@ -67,13 +67,13 @@ export function LiveFeed({ scenarioId }: { scenarioId: ScenarioId }) {
               <span
                 className={cn(
                   "relative inline-flex size-2.5 rounded-full",
-                  paused ? "bg-white/30" : "bg-primary",
+                  paused ? "bg-white/30" : "bg-leaf",
                 )}
               />
             </span>
             Live clicks
           </h2>
-          <p className="mt-1 text-sm text-white/55">Simulated from this link&apos;s audience</p>
+          <p className="mt-1 text-sm text-white/70">Simulated from this link&apos;s audience</p>
         </div>
         <Button
           type="button"
@@ -87,14 +87,14 @@ export function LiveFeed({ scenarioId }: { scenarioId: ScenarioId }) {
         </Button>
       </div>
 
-      <p className="font-mono text-4xl font-medium tabular-nums" aria-live="polite">
+      <p className="font-display text-5xl leading-none tabular-nums" aria-live="polite">
         +{formatNumber(count)}
       </p>
-      <p className="text-xs text-white/55">clicks since you opened this page</p>
+      <p className="mt-1.5 text-sm text-white/70">clicks since you opened this page</p>
 
       <ul className="mt-5 flex-1 space-y-1.5" aria-label="Most recent simulated clicks">
         {items.length === 0 ? (
-          <li className="rounded-lg border border-dashed border-white/15 px-3 py-6 text-center text-sm text-white/50">
+          <li className="rounded-lg border border-dashed border-white/15 px-3 py-6 text-center text-sm text-white/70">
             {paused ? "Paused. Press play to watch clicks arrive." : "Waiting for the next click"}
           </li>
         ) : null}
@@ -113,7 +113,7 @@ export function LiveFeed({ scenarioId }: { scenarioId: ScenarioId }) {
                 <span className="truncate">{item.city}</span>
                 <Icon className="size-3.5 shrink-0 text-white/45" aria-label={item.deviceType} />
               </span>
-              <span className="flex shrink-0 items-center gap-2 text-xs text-white/55">
+              <span className="flex shrink-0 items-center gap-2 text-xs text-white/70">
                 <span className="hidden max-w-28 truncate font-mono sm:inline">
                   {item.referrerHost?.replace(/^www\./, "") ?? "direct"}
                 </span>

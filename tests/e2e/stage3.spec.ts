@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { withDb } from "./db";
-import { BROWSER_UA, createLinkViaForm, uniqueCode } from "./helpers";
+import { BROWSER_UA, createLinkViaForm, uniqueCode, openOption } from "./helpers";
 
 const listed = (page: Page, code: string) => page.getByTestId("link-row").filter({ hasText: `/${code}` });
 
@@ -257,7 +257,7 @@ test.describe("A/B split", () => {
     await page.goto("/dashboard/links/new");
     await page.getByLabel("Long URL").fill("https://default.example/");
     await page.getByLabel("Custom code (optional)").fill(code);
-    await page.getByText("Smart routing", { exact: true }).click();
+    await openOption(page, "Smart routing");
     await page.getByRole("button", { name: /a\/b test/i }).click();
     await page.getByLabel("Destination A for rule 1").fill("https://a.example/landing");
     await page.getByLabel("Destination B for rule 1").fill("https://b.example/landing");

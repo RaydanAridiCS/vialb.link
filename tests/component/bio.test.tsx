@@ -916,6 +916,6 @@ describe("BioEditor with a page and buttons", () => {
     renderEditor({ ...initial, profile: { ...profile, isPublished: false } });
     expect(screen.getByText("Draft")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Open/ })).not.toBeInTheDocument();
-    expect(screen.getByText("https://sho.rt/@alice")).toBeInTheDocument();
+    expect(screen.getByText("sho.rt/@alice")).toBeInTheDocument();
   });
 });

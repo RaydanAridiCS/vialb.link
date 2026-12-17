@@ -37,12 +37,14 @@ function Harness({
 const details = () => screen.getByText("Retargeting pixels").closest("details");
 
 describe("PixelsSection", () => {
-  it("starts closed for a link without pixels and open for one that has them", () => {
+  it("says what is set while it is closed", () => {
     const { unmount } = render(<Harness />);
     expect(details()).not.toHaveAttribute("open");
+    expect(screen.getByText("Reach the people who click again")).toBeInTheDocument();
     unmount();
     render(<Harness pixels={{ meta: "123456789", google: "" }} />);
-    expect(details()).toHaveAttribute("open");
+    expect(details()).not.toHaveAttribute("open");
+    expect(screen.getByText("Meta Pixel")).toBeInTheDocument();
     expect(screen.getByLabelText("Meta Pixel ID")).toHaveValue("123456789");
   });
 

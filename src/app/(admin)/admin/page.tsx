@@ -1,9 +1,8 @@
-import { Link2, MousePointerClick, Timer, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/app-shell";
 import { InstanceSettingsForm } from "@/features/admin/components/instance-settings-form";
 import { JobsCard } from "@/features/admin/components/jobs-card";
-import { KpiCard } from "@/features/analytics/components/kpi-card";
+import { KpiCard, KpiStrip } from "@/features/analytics/components/kpi-card";
 import { requireAdminSession } from "@/server/auth/session";
 import { getContainer } from "@/server/container";
 
@@ -20,16 +19,12 @@ export default async function AdminPage() {
   return (
     <>
       <PageHeader title="Instance" description="Statistics and settings for this Vialb instance." />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Users" value={stats.users} icon={<Users className="size-4" />} />
-        <KpiCard label="Links" value={stats.links} icon={<Link2 className="size-4" />} />
-        <KpiCard
-          label="Clicks (all time)"
-          value={stats.clicks}
-          icon={<MousePointerClick className="size-4" />}
-        />
-        <KpiCard label="Clicks, last 24 hours" value={stats.clicks24h} icon={<Timer className="size-4" />} />
-      </div>
+      <KpiStrip className="mb-6 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard label="Users" value={stats.users} />
+        <KpiCard label="Links" value={stats.links} />
+        <KpiCard label="Clicks (all time)" value={stats.clicks} />
+        <KpiCard label="Clicks, last 24 hours" value={stats.clicks24h} />
+      </KpiStrip>
       <InstanceSettingsForm
         overrides={detailed.overrides}
         defaults={detailed.defaults}

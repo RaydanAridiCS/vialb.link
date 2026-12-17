@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Split, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Split, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import {
   VARIANT_LETTERS,
   type Visitor,
 } from "@/lib/routing";
+import { OptionGroup } from "./option-group";
 
 const ANY = "any";
 const UNKNOWN = "unknown";
@@ -135,277 +136,269 @@ export function RoutingRules({ initial, onChange, destinationUrl, errors = [], e
   );
 
   return (
-    <details className="group rounded-2xl border bg-card shadow-paper" open={rows.length > 0 || undefined}>
-      <summary className="flex cursor-pointer list-none items-center justify-between rounded-2xl px-6 py-5 font-display text-xl outline-none focus-visible:ring-4 focus-visible:ring-ring/25">
-        <span>
-          Smart routing
-          {rows.length > 0 ? (
-            <span className="ml-2 font-sans text-sm text-muted-foreground">
-              {rows.length} {rows.length === 1 ? "rule" : "rules"}
-            </span>
-          ) : null}
-        </span>
-        <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
-      </summary>
-      <div className="space-y-4 px-6 pb-6">
-        <p className="text-sm text-muted-foreground">
-          Send visitors to different places from one link, for example the App Store on iPhone and Google Play
-          on Android. Rules are checked in order, the first match wins, and everyone else goes to the long
-          URL.
-        </p>
+    <OptionGroup
+      icon={Split}
+      title="Smart routing"
+      hint="Different pages by device or country"
+      summary={rows.length > 0 ? `${rows.length} ${rows.length === 1 ? "rule" : "rules"}` : null}
+      invalid={Boolean(error) || errors.some(Boolean)}
+    >
+      <p className="text-sm text-muted-foreground">
+        Send visitors to different places from one link, for example the App Store on iPhone and Google Play
+        on Android. Rules are checked in order, the first match wins, and everyone else goes to the long URL.
+      </p>
 
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={hasPreset("ios") && hasPreset("android")}
-            onClick={() => {
-              add(
-                ...(["ios", "android"] as const)
-                  .filter((platform) => !hasPreset(platform))
-                  .map((platform) => ({ platform, url: "" })),
-              );
-            }}
-          >
-            App Store + Google Play
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => add({ countries: [], url: "" })}>
-            <Plus className="size-4" aria-hidden /> Add a rule
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              add({
-                url: "",
-                variants: [
-                  { url: "", weight: 50 },
-                  { url: "", weight: 50 },
-                ],
-              })
-            }
-          >
-            <Split className="size-4" aria-hidden /> A/B test
-          </Button>
-        </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={hasPreset("ios") && hasPreset("android")}
+          onClick={() => {
+            add(
+              ...(["ios", "android"] as const)
+                .filter((platform) => !hasPreset(platform))
+                .map((platform) => ({ platform, url: "" })),
+            );
+          }}
+        >
+          App Store + Google Play
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => add({ countries: [], url: "" })}>
+          <Plus className="size-4" aria-hidden /> Add a rule
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            add({
+              url: "",
+              variants: [
+                { url: "", weight: 50 },
+                { url: "", weight: 50 },
+              ],
+            })
+          }
+        >
+          <Split className="size-4" aria-hidden /> A/B test
+        </Button>
+      </div>
 
-        {rows.length > 0 ? (
-          <ol className="space-y-3" aria-label="Routing rules">
-            {rows.map((row, index) => (
-              <li key={row.id} className="space-y-3 rounded-xl border bg-background/60 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium">
-                    <span className="text-muted-foreground">Rule {index + 1}:</span> {describeRule(row.rule)}
-                  </p>
-                  <div className="flex shrink-0">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Move rule ${index + 1} up`}
-                      disabled={index === 0}
-                      onClick={() => move(index, -1)}
-                    >
-                      <ArrowUp className="size-4" aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Move rule ${index + 1} down`}
-                      disabled={index === rows.length - 1}
-                      onClick={() => move(index, 1)}
-                    >
-                      <ArrowDown className="size-4" aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Remove rule ${index + 1}`}
-                      onClick={() => commit(rows.filter((r) => r.id !== row.id))}
-                    >
-                      <X className="size-4" aria-hidden />
-                    </Button>
-                  </div>
+      {rows.length > 0 ? (
+        <ol className="space-y-3" aria-label="Routing rules">
+          {rows.map((row, index) => (
+            <li key={row.id} className="space-y-3 rounded-xl border bg-background/60 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium">
+                  <span className="text-muted-foreground">Rule {index + 1}:</span> {describeRule(row.rule)}
+                </p>
+                <div className="flex shrink-0">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Move rule ${index + 1} up`}
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    <ArrowUp className="size-4" aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Move rule ${index + 1} down`}
+                    disabled={index === rows.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    <ArrowDown className="size-4" aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove rule ${index + 1}`}
+                    onClick={() => commit(rows.filter((r) => r.id !== row.id))}
+                  >
+                    <X className="size-4" aria-hidden />
+                  </Button>
                 </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor={`${idPrefix}-platform-${row.id}`}>Device</Label>
-                    <Select
-                      value={row.rule.platform ?? ANY}
-                      onValueChange={(value) =>
-                        patch(row.id, { platform: isRoutingPlatform(value) ? value : undefined })
-                      }
-                    >
-                      <SelectTrigger
-                        id={`${idPrefix}-platform-${row.id}`}
-                        aria-label={`Device for rule ${index + 1}`}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ANY}>Any device</SelectItem>
-                        {ROUTING_PLATFORMS.map((platform) => (
-                          <SelectItem key={platform} value={platform}>
-                            {ROUTING_PLATFORM_LABELS[platform]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <CountriesField
-                    id={`${idPrefix}-countries-${row.id}`}
-                    label={`Countries for rule ${index + 1}`}
-                    countries={row.rule.countries ?? []}
-                    onChange={(countries) => patch(row.id, { countries })}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
-                  <Label htmlFor={`${idPrefix}-split-${row.id}`} className="font-normal">
-                    Split these visitors between several destinations (A/B test)
-                  </Label>
-                  <Switch
-                    id={`${idPrefix}-split-${row.id}`}
-                    aria-label={`Split traffic for rule ${index + 1}`}
-                    checked={row.rule.variants !== undefined}
-                    onCheckedChange={(on) => setSplit(row.id, on)}
-                  />
-                </div>
-
-                {row.rule.variants ? (
-                  <SplitEditor
-                    ruleNumber={index + 1}
-                    variants={row.rule.variants}
-                    idPrefix={`${idPrefix}-v${row.id}`}
-                    onChange={(variantIndex, change) => patchVariant(row.id, variantIndex, change)}
-                    onAdd={() => {
-                      const current = row.rule.variants ?? [];
-                      if (current.length >= LIMITS.routingVariantsMax) return;
-                      const shares = evenShares(current.length + 1);
-                      setVariants(row.id, [
-                        ...current.map((v, i) => ({ ...v, weight: shares[i] ?? v.weight })),
-                        { url: "", weight: shares[current.length] ?? 0 },
-                      ]);
-                    }}
-                    onRemove={(variantIndex) => {
-                      const current = (row.rule.variants ?? []).filter((_, i) => i !== variantIndex);
-                      if (current.length < 2) return;
-                      const shares = evenShares(current.length);
-                      setVariants(
-                        row.id,
-                        current.map((v, i) => ({ ...v, weight: shares[i] ?? v.weight })),
-                      );
-                    }}
-                    onEven={() => {
-                      const current = row.rule.variants ?? [];
-                      const shares = evenShares(current.length);
-                      setVariants(
-                        row.id,
-                        current.map((v, i) => ({ ...v, weight: shares[i] ?? v.weight })),
-                      );
-                    }}
-                  />
-                ) : (
-                  <div className="space-y-1.5">
-                    <Label htmlFor={`${idPrefix}-url-${row.id}`}>Send them to</Label>
-                    <Input
-                      id={`${idPrefix}-url-${row.id}`}
-                      type="url"
-                      placeholder="https://apps.apple.com/app/…"
-                      autoComplete="off"
-                      value={row.rule.url}
-                      aria-label={`Destination for rule ${index + 1}`}
-                      onChange={(event) => patch(row.id, { url: event.target.value })}
-                    />
-                  </div>
-                )}
-                {errors[index] ? (
-                  <p role="alert" className="text-sm text-destructive">
-                    {errors[index]}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        ) : null}
-
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
-
-        {usesCountries ? (
-          <p className="text-xs text-muted-foreground">
-            Country rules need the server to know where visitors are: run behind a CDN such as Cloudflare with{" "}
-            <span className="font-mono">TRUST_PROXY_GEO_HEADERS=true</span>, or set{" "}
-            <span className="font-mono">GEOLITE2_DB_PATH</span>. Without it, those rules are skipped.
-          </p>
-        ) : null}
-
-        {rows.length > 0 ? (
-          <fieldset className="space-y-3 rounded-xl border border-dashed p-3">
-            <legend className="px-1 text-sm font-medium">Try it</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor={`${idPrefix}-test-device`}>Visitor&apos;s device</Label>
-                <Select value={testPlatform} onValueChange={setTestPlatform}>
-                  <SelectTrigger id={`${idPrefix}-test-device`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ROUTING_PLATFORMS.map((platform) => (
-                      <SelectItem key={platform} value={platform}>
-                        {ROUTING_PLATFORM_LABELS[platform]}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value={UNKNOWN}>Something else (bot, TV…)</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor={`${idPrefix}-test-country`}>Visitor&apos;s country</Label>
-                <Input
-                  id={`${idPrefix}-test-country`}
-                  placeholder="US"
-                  maxLength={2}
-                  autoComplete="off"
-                  value={testCountry}
-                  onChange={(event) => setTestCountry(event.target.value)}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${idPrefix}-platform-${row.id}`}>Device</Label>
+                  <Select
+                    value={row.rule.platform ?? ANY}
+                    onValueChange={(value) =>
+                      patch(row.id, { platform: isRoutingPlatform(value) ? value : undefined })
+                    }
+                  >
+                    <SelectTrigger
+                      id={`${idPrefix}-platform-${row.id}`}
+                      aria-label={`Device for rule ${index + 1}`}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ANY}>Any device</SelectItem>
+                      {ROUTING_PLATFORMS.map((platform) => (
+                        <SelectItem key={platform} value={platform}>
+                          {ROUTING_PLATFORM_LABELS[platform]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <CountriesField
+                  id={`${idPrefix}-countries-${row.id}`}
+                  label={`Countries for rule ${index + 1}`}
+                  countries={row.rule.countries ?? []}
+                  onChange={(countries) => patch(row.id, { countries })}
                 />
               </div>
-            </div>
-            <p className="text-sm" data-testid="routing-test-result" aria-live="polite">
-              {match ? (
-                <>
-                  Goes to <span className="font-mono break-all">{match.url || "(rule has no URL yet)"}</span>{" "}
-                  <span className="text-muted-foreground">
-                    (rule {match.index + 1}
-                    {match.rule.variants
-                      ? `; this is variant A of a split, other visitors get ${match.rule.variants
-                          .slice(1)
-                          .map((v, i) => `${VARIANT_LETTERS[i + 1]} (${v.weight}%)`)
-                          .join(", ")}`
-                      : ""}
-                    )
-                  </span>
-                </>
+
+              <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+                <Label htmlFor={`${idPrefix}-split-${row.id}`} className="font-normal">
+                  Split these visitors between several destinations (A/B test)
+                </Label>
+                <Switch
+                  id={`${idPrefix}-split-${row.id}`}
+                  aria-label={`Split traffic for rule ${index + 1}`}
+                  checked={row.rule.variants !== undefined}
+                  onCheckedChange={(on) => setSplit(row.id, on)}
+                />
+              </div>
+
+              {row.rule.variants ? (
+                <SplitEditor
+                  ruleNumber={index + 1}
+                  variants={row.rule.variants}
+                  idPrefix={`${idPrefix}-v${row.id}`}
+                  onChange={(variantIndex, change) => patchVariant(row.id, variantIndex, change)}
+                  onAdd={() => {
+                    const current = row.rule.variants ?? [];
+                    if (current.length >= LIMITS.routingVariantsMax) return;
+                    const shares = evenShares(current.length + 1);
+                    setVariants(row.id, [
+                      ...current.map((v, i) => ({ ...v, weight: shares[i] ?? v.weight })),
+                      { url: "", weight: shares[current.length] ?? 0 },
+                    ]);
+                  }}
+                  onRemove={(variantIndex) => {
+                    const current = (row.rule.variants ?? []).filter((_, i) => i !== variantIndex);
+                    if (current.length < 2) return;
+                    const shares = evenShares(current.length);
+                    setVariants(
+                      row.id,
+                      current.map((v, i) => ({ ...v, weight: shares[i] ?? v.weight })),
+                    );
+                  }}
+                  onEven={() => {
+                    const current = row.rule.variants ?? [];
+                    const shares = evenShares(current.length);
+                    setVariants(
+                      row.id,
+                      current.map((v, i) => ({ ...v, weight: shares[i] ?? v.weight })),
+                    );
+                  }}
+                />
               ) : (
-                <>
-                  Goes to <span className="font-mono break-all">{destinationUrl || "the long URL"}</span>{" "}
-                  <span className="text-muted-foreground">(no rule matches)</span>
-                </>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${idPrefix}-url-${row.id}`}>Send them to</Label>
+                  <Input
+                    id={`${idPrefix}-url-${row.id}`}
+                    type="url"
+                    placeholder="https://apps.apple.com/app/…"
+                    autoComplete="off"
+                    value={row.rule.url}
+                    aria-label={`Destination for rule ${index + 1}`}
+                    onChange={(event) => patch(row.id, { url: event.target.value })}
+                  />
+                </div>
               )}
-            </p>
-          </fieldset>
-        ) : null}
-      </div>
-    </details>
+              {errors[index] ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {errors[index]}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+
+      {usesCountries ? (
+        <p className="text-xs text-muted-foreground">
+          Country rules need the server to know where visitors are: run behind a CDN such as Cloudflare with{" "}
+          <span className="font-mono">TRUST_PROXY_GEO_HEADERS=true</span>, or set{" "}
+          <span className="font-mono">GEOLITE2_DB_PATH</span>. Without it, those rules are skipped.
+        </p>
+      ) : null}
+
+      {rows.length > 0 ? (
+        <fieldset className="space-y-3 rounded-xl border border-dashed p-3">
+          <legend className="px-1 text-sm font-medium">Try it</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor={`${idPrefix}-test-device`}>Visitor&apos;s device</Label>
+              <Select value={testPlatform} onValueChange={setTestPlatform}>
+                <SelectTrigger id={`${idPrefix}-test-device`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROUTING_PLATFORMS.map((platform) => (
+                    <SelectItem key={platform} value={platform}>
+                      {ROUTING_PLATFORM_LABELS[platform]}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value={UNKNOWN}>Something else (bot, TV…)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${idPrefix}-test-country`}>Visitor&apos;s country</Label>
+              <Input
+                id={`${idPrefix}-test-country`}
+                placeholder="US"
+                maxLength={2}
+                autoComplete="off"
+                value={testCountry}
+                onChange={(event) => setTestCountry(event.target.value)}
+              />
+            </div>
+          </div>
+          <p className="text-sm" data-testid="routing-test-result" aria-live="polite">
+            {match ? (
+              <>
+                Goes to <span className="font-mono break-all">{match.url || "(rule has no URL yet)"}</span>{" "}
+                <span className="text-muted-foreground">
+                  (rule {match.index + 1}
+                  {match.rule.variants
+                    ? `; this is variant A of a split, other visitors get ${match.rule.variants
+                        .slice(1)
+                        .map((v, i) => `${VARIANT_LETTERS[i + 1]} (${v.weight}%)`)
+                        .join(", ")}`
+                    : ""}
+                  )
+                </span>
+              </>
+            ) : (
+              <>
+                Goes to <span className="font-mono break-all">{destinationUrl || "the long URL"}</span>{" "}
+                <span className="text-muted-foreground">(no rule matches)</span>
+              </>
+            )}
+          </p>
+        </fieldset>
+      ) : null}
+    </OptionGroup>
   );
 }
 

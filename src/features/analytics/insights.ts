@@ -1,4 +1,4 @@
-import { countryName } from "@/lib/format";
+import { countryName, formatNumber } from "@/lib/format";
 import type { LinkAnalytics } from "@/server/services/analytics.service";
 
 export interface Insight {
@@ -14,6 +14,27 @@ const dayName = (weekday: number) => WEEKDAYS[weekday] ?? "Unknown";
 
 function share(part: number, total: number): number {
   return total === 0 ? 0 : Math.round((part / total) * 100);
+}
+
+/** The one thing to know about a report, in a sentence. Says less when there is less to go by. */
+export function headline(data: LinkAnalytics): string {
+  const total = data.summary.totalClicks;
+  if (total === 0) return "No clicks in this period yet.";
+  const insights = deriveInsights(data);
+  const source = insights.find((insight) => insight.id === "source");
+  const peak = data.heatmap.reduce((best, cell) => (cell.clicks > best.clicks ? cell : best), {
+    weekday: 0,
+    hour: 0,
+    clicks: 0,
+  });
+  if (insights.length === 0 || peak.clicks === 0)
+    return total === 1 ? "One click so far." : `${formatNumber(total)} clicks so far.`;
+  const busiest = `${dayName(peak.weekday)}s at ${HOUR_LABEL(peak.hour)} are busiest.`;
+  if (!source) return busiest;
+  if (source.label === "Direct traffic") return `${source.value} opened it directly, and ${busiest}`;
+  const clicks = data.dimensions.referrer_host.find((item) => item.value !== "Unknown")?.clicks ?? 0;
+  const most = share(clicks, total) > 50;
+  return `${most ? "Most people came from" : "The top site is"} ${source.value}, and ${busiest}`;
 }
 
 /**

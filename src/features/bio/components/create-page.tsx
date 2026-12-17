@@ -50,7 +50,7 @@ export function CreatePage({
   return (
     <Card className="max-w-xl">
       <CardHeader>
-        <CardTitle className="font-display text-xl">Create your page</CardTitle>
+        <CardTitle>Create your page</CardTitle>
         <CardDescription>
           Pick the address you will share. You can change it later, and nobody sees the page until you publish
           it.

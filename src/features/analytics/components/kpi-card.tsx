@@ -8,7 +8,6 @@ export function KpiCard({
   value,
   hint,
   changePct,
-  icon,
   sparkline,
   className,
 }: {
@@ -16,31 +15,50 @@ export function KpiCard({
   value: number | string;
   hint?: ReactNode;
   changePct?: number | null;
-  icon?: ReactNode;
   /** Optional series drawn as a small trend line under the number. */
   sparkline?: number[];
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col rounded-2xl border bg-card p-5 shadow-paper", className)}>
-      <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-        <span>{label}</span>
-        <span className="text-muted-foreground/70 [&_svg]:size-4" aria-hidden>
-          {icon}
-        </span>
-      </div>
+    <div className={cn("flex flex-col rounded-xl border bg-card p-5 shadow-paper", className)}>
+      <p className="text-sm text-muted-foreground">{label}</p>
       {typeof value === "number" ? (
-        <p className="mt-3 truncate font-mono text-[2rem] leading-none font-medium tracking-tight tabular-nums">
+        <p className="mt-2 truncate font-display text-[2.1rem] leading-none tabular-nums">
           {formatNumber(value)}
         </p>
       ) : (
-        <p className="mt-3 truncate font-display text-[1.65rem] leading-none">{value}</p>
+        <p className="mt-2 truncate font-display text-[1.75rem] leading-[1.2]">{value}</p>
       )}
-      <div className="mt-3 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        {changePct !== undefined ? <Delta value={changePct} /> : null}
-        {hint ? <span>{hint}</span> : null}
-      </div>
+      {changePct !== undefined || hint ? (
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {changePct !== undefined ? <Delta value={changePct} /> : null}
+          {hint ? <span>{hint}</span> : null}
+        </div>
+      ) : null}
       {sparkline && sparkline.length > 1 ? <Sparkline values={sparkline} className="mt-4" /> : null}
+    </div>
+  );
+}
+
+/** Numbers that belong together, as one panel divided by lines instead of a row of boxes. */
+export function KpiStrip({
+  children,
+  className,
+  testId,
+}: {
+  children: ReactNode;
+  className?: string;
+  testId?: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className={cn(
+        "grid gap-px overflow-hidden rounded-xl border bg-border shadow-paper [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none",
+        className,
+      )}
+    >
+      {children}
     </div>
   );
 }

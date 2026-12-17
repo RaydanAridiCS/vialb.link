@@ -144,7 +144,7 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
       <ConfirmDialog confirmation={confirming} onClose={() => setConfirming(null)} />
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">{workspace.name}</CardTitle>
+          <CardTitle>{workspace.name}</CardTitle>
           <CardDescription>
             You are {workspace.role === "admin" ? "an" : "a"}{" "}
             <strong>{WORKSPACE_ROLE_LABELS[workspace.role]}</strong>.{" "}
@@ -179,7 +179,7 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">Members</CardTitle>
+          <CardTitle>Members</CardTitle>
           <CardDescription>
             Everyone here sees this team&apos;s links. Removing someone never deletes the links they made.
           </CardDescription>
@@ -272,7 +272,7 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
       {canInvite ? (
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-xl">Invite people</CardTitle>
+            <CardTitle>Invite people</CardTitle>
             <CardDescription>
               They need an account with the same email address. The link works for 7 days.
             </CardDescription>
@@ -388,7 +388,7 @@ export function TeamManager({ workspace, members, invites, currentUserId }: Team
 
       <Card className="border-destructive/30">
         <CardHeader>
-          <CardTitle className="font-display text-xl">Leave or delete</CardTitle>
+          <CardTitle>Leave or delete</CardTitle>
           <CardDescription>
             Leaving keeps the team&apos;s links where they are. Deleting removes the team, its links and their
             analytics for everyone.

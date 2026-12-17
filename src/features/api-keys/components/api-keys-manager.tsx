@@ -58,7 +58,7 @@ export function ApiKeysManager({ keys, siteUrl }: { keys: ApiKeyDto[]; siteUrl: 
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">Create an API key</CardTitle>
+          <CardTitle>Create an API key</CardTitle>
           <CardDescription>
             Keys act on your behalf. The secret is shown only once, so store it safely.
           </CardDescription>
@@ -117,7 +117,7 @@ export function ApiKeysManager({ keys, siteUrl }: { keys: ApiKeyDto[]; siteUrl: 
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-xl">Your keys</CardTitle>
+          <CardTitle>Your keys</CardTitle>
         </CardHeader>
         <CardContent>
           {keys.length === 0 ? (

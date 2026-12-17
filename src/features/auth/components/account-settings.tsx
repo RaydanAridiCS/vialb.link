@@ -47,7 +47,7 @@ export function ProfileCard({
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="font-display text-xl">Profile</CardTitle>
+          <CardTitle>Profile</CardTitle>
           {emailVerified ? (
             <Badge variant="success">
               <ShieldCheck className="size-3" />
@@ -145,7 +145,7 @@ export function ChangePasswordCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-xl">Password</CardTitle>
+        <CardTitle>Password</CardTitle>
         <CardDescription>At least 8 characters. Changing it signs out your other sessions.</CardDescription>
       </CardHeader>
       <Form {...form}>
@@ -352,7 +352,7 @@ export function DataCard() {
   return (
     <Card className="border-destructive/30 bg-destructive/[0.03]">
       <CardHeader>
-        <CardTitle className="font-display text-xl">Your data</CardTitle>
+        <CardTitle>Your data</CardTitle>
         <CardDescription>Export everything or permanently delete your account.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">

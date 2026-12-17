@@ -50,7 +50,7 @@ export function WorkspaceSwitcher({
         <Button
           variant="outline"
           size="sm"
-          className="max-w-[11rem] gap-1.5"
+          className="max-w-[11rem] gap-2 lg:h-10 lg:max-w-none lg:justify-start"
           aria-label={`Workspace: ${label}`}
           data-testid="workspace-switcher"
         >
@@ -60,10 +60,10 @@ export function WorkspaceSwitcher({
             <Users className="size-4 shrink-0" aria-hidden />
           )}
           <span className="hidden truncate sm:inline">{label}</span>
-          <ChevronsUpDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
+          <ChevronsUpDown className="size-3.5 shrink-0 opacity-60 lg:ml-auto" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
           Workspaces
         </DropdownMenuLabel>

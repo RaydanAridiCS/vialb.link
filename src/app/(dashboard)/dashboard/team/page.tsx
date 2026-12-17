@@ -21,7 +21,7 @@ export default async function TeamPage() {
     <>
       <PageHeader
         title="Teams"
-        description="Share links, analytics and API keys with other people. Use the workspace menu in the header to switch between your personal space and your teams."
+        description="Share links, analytics and API keys with other people. Use the workspace menu to switch between your personal space and your teams."
       />
       <div className="space-y-6">
         {details ? (
@@ -49,7 +49,7 @@ export default async function TeamPage() {
         ) : (
           <Card>
             <CardHeader>
-              <CardTitle className="font-display text-xl">You are in your personal workspace</CardTitle>
+              <CardTitle>You are in your personal workspace</CardTitle>
               <CardDescription>
                 Only you can see it. Create a team to work on links together, or switch to a team you belong
                 to from the workspace menu.
@@ -60,8 +60,8 @@ export default async function TeamPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-xl">Your workspaces</CardTitle>
-            <CardDescription>Switch with the workspace menu in the header.</CardDescription>
+            <CardTitle>Your workspaces</CardTitle>
+            <CardDescription>Switch with the workspace menu.</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="divide-y rounded-lg border" data-testid="workspace-list">
@@ -89,7 +89,7 @@ export default async function TeamPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-xl">Create a team</CardTitle>
+            <CardTitle>Create a team</CardTitle>
             <CardDescription>
               You become its owner. Links in a team belong to the team, so they stay when someone leaves.
             </CardDescription>

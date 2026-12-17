@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CornerDownRight, Loader2 } from "lucide-react";
+import { Loader2, PanelTop, QrCode, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { UnsavedGuard } from "@/components/unsaved-guard";
 import { toIso, toLocalInput } from "@/lib/datetime-local";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -38,17 +38,18 @@ import {
   type AccessLimitPreset,
   type ExpirationPreset,
 } from "@/lib/constants";
-import { formatDateTime } from "@/lib/format";
-import { DEFAULT_QR_ECC, type QrEcc, type QrFrame } from "@/lib/qr-options";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { DEFAULT_QR_ECC, QR_FRAME_LABELS, type QrEcc, type QrFrame } from "@/lib/qr-options";
 import type { RoutingRule } from "@/lib/routing";
 import type { CardDesign } from "@/lib/social-card";
 import type { LinkDto } from "@/server/services/dto";
 import { createLinkAction, updateLinkAction } from "../actions";
 import { createLinkSchema, updateLinkSchema } from "../schemas";
+import { LinkFormPreview } from "./link-form-preview";
+import { OptionGroup } from "./option-group";
 import { PixelsSection } from "./pixels-section";
 import { EMPTY_PREVIEW_PAGE, PreviewPageFields, previewInputFrom } from "./preview-page-fields";
 import { QrControls } from "./qr-controls";
-import { QrPreview } from "./qr-preview";
 import { RoutingRules } from "./routing-rules";
 import { SocialCardStudio } from "./social-card-studio";
 import { TagsInput } from "./tags-input";
@@ -173,34 +174,10 @@ export function LinkForm({
     ) as unknown as Resolver<LinkFormValues>,
     defaultValues: defaultsFor(link),
   });
-  const [
-    expiration,
-    accessLimit,
-    passwordAction,
-    qrFg,
-    qrBg,
-    qrEcc,
-    qrFrame,
-    qrFrameText,
-    customCode,
-    destinationUrl,
-    title,
-  ] = useWatch({
-    control: form.control,
-    name: [
-      "expiration",
-      "accessLimit",
-      "passwordAction",
-      "qrFgColor",
-      "qrBgColor",
-      "qrEcc",
-      "qrFrame",
-      "qrFrameText",
-      "customCode",
-      "destinationUrl",
-      "title",
-    ],
-  });
+  // Every default is filled in, so nothing here is missing.
+  const values = useWatch({ control: form.control }) as LinkFormValues;
+  const { expiration, accessLimit, passwordAction, customCode, destinationUrl } = values;
+  const { errors } = form.formState;
 
   // Only when creating: existing links have their own card, with a switch that saves at once.
   const [showPreview, setShowPreview] = useState(false);
@@ -276,20 +253,43 @@ export function LinkForm({
     }
   }
 
+  const limits = [
+    expiration === "keep"
+      ? link?.expiresAt && `Expires ${formatDateTime(link.expiresAt)} UTC`
+      : expiration === "custom"
+        ? "Expires on a date"
+        : expiration !== "never" && `Expires after ${EXPIRATION_PRESET_LABELS[expiration]}`,
+    accessLimit === "custom"
+      ? values.maxClicks && `${formatNumber(Number(values.maxClicks))} visits`
+      : accessLimit !== "unlimited" && ACCESS_LIMIT_PRESET_LABELS[accessLimit],
+    (mode === "create"
+      ? values.password
+      : link?.hasPassword
+        ? passwordAction !== "remove"
+        : passwordAction === "set") && "password",
+  ]
+    .filter(Boolean)
+    .join(", ")
+    .replace(/^./, (first) => first.toUpperCase());
+  const qrDesign = [
+    (values.qrFgColor.toUpperCase() !== DEFAULT_QR_FG || values.qrBgColor.toUpperCase() !== DEFAULT_QR_BG) &&
+      "own colours",
+    values.qrFrame !== "none" && QR_FRAME_LABELS[values.qrFrame].toLowerCase(),
+  ]
+    .filter(Boolean)
+    .join(", ")
+    .replace(/^./, (first) => first.toUpperCase());
+
   const previewUrl = link?.shortUrl ?? `${siteUrl}/${customCode || "your-code"}`;
 
   return (
     <Form {...form}>
       <UnsavedGuard dirty={unsaved} />
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem] [&>*]:min-w-0">
+          <div className="space-y-5">
             <Card>
-              <CardHeader>
-                <CardTitle className="font-display text-xl">Destination</CardTitle>
-                <CardDescription>Where should this link take people?</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-5">
                 <FormField
                   control={form.control}
                   name="destinationUrl"
@@ -301,6 +301,7 @@ export function LinkForm({
                           type="url"
                           placeholder="https://example.com/a/very/long/path"
                           autoFocus={!link}
+                          className="h-12 text-base md:text-base"
                           {...field}
                         />
                       </FormControl>
@@ -316,12 +317,12 @@ export function LinkForm({
                       <FormItem>
                         <FormLabel>Custom code (optional)</FormLabel>
                         <div className="flex items-center">
-                          <span className="flex h-9 items-center rounded-l-lg border border-r-0 border-input bg-muted px-3 font-mono text-sm text-muted-foreground">
+                          <span className="flex h-12 items-center rounded-l-lg border border-r-0 border-input bg-muted px-3.5 text-base text-muted-foreground">
                             {siteUrl.replace(/^https?:\/\//, "")}/
                           </span>
                           <FormControl>
                             <Input
-                              className="rounded-l-none font-mono"
+                              className="h-12 rounded-l-none text-base font-semibold md:text-base"
                               placeholder="launch-2026"
                               {...field}
                             />
@@ -335,11 +336,13 @@ export function LinkForm({
                     )}
                   />
                 ) : (
-                  <div className="text-sm">
-                    <span className="text-muted-foreground">Short link: </span>
-                    <span className="font-mono">{link?.shortUrl}</span>
-                    <span className="text-muted-foreground"> (codes can&apos;t be changed)</span>
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    The short link stays{" "}
+                    <span className="font-semibold text-foreground">
+                      {previewUrl.replace(/^https?:\/\//, "")}
+                    </span>
+                    . Codes can&apos;t be changed.
+                  </p>
                 )}
                 <FormField
                   control={form.control}
@@ -430,199 +433,210 @@ export function LinkForm({
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display text-xl">Limits and protection</CardTitle>
-                <CardDescription>Expire the link, cap its visits or require a password.</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="expiration"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Expiration</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {mode === "edit" ? (
-                            <SelectItem value="keep">
-                              Keep current (
-                              {link?.expiresAt ? `${formatDateTime(link.expiresAt)} UTC` : "never"})
-                            </SelectItem>
-                          ) : null}
-                          {EXPIRATION_PRESETS.map((preset) => (
-                            <SelectItem key={preset} value={preset}>
-                              {EXPIRATION_PRESET_LABELS[preset]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                {expiration === "custom" ? (
+            <div className="divide-y overflow-hidden rounded-xl border bg-card shadow-paper">
+              <OptionGroup
+                icon={ShieldCheck}
+                title="Limits and protection"
+                hint="An end date, a number of visits or a password"
+                summary={limits}
+                invalid={Boolean(
+                  errors.expiration ??
+                  errors.expiresAt ??
+                  errors.accessLimit ??
+                  errors.maxClicks ??
+                  errors.password,
+                )}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
                   <FormField
                     control={form.control}
-                    name="expiresAt"
+                    name="expiration"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Expires at</FormLabel>
-                        <FormControl>
-                          <Input type="datetime-local" {...field} />
-                        </FormControl>
-                        <FormDescription>Your local time. At most 1 year ahead.</FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                ) : (
-                  <div className="hidden sm:block" />
-                )}
-                <FormField
-                  control={form.control}
-                  name="accessLimit"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Access limit</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {ACCESS_LIMIT_PRESETS.map((preset) => (
-                            <SelectItem key={preset} value={preset}>
-                              {ACCESS_LIMIT_PRESET_LABELS[preset]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {link ? <FormDescription>Used so far: {link.clickCount}</FormDescription> : null}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                {accessLimit === "custom" ? (
-                  <FormField
-                    control={form.control}
-                    name="maxClicks"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Maximum visits</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={1}
-                            max={LIMITS.maxClicksMax}
-                            inputMode="numeric"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                ) : (
-                  <div className="hidden sm:block" />
-                )}
-
-                {mode === "edit" ? (
-                  <FormField
-                    control={form.control}
-                    name="passwordAction"
-                    render={({ field }) => (
-                      <FormItem className="sm:col-span-2">
-                        <FormLabel>Password</FormLabel>
-                        <FormControl>
-                          <RadioGroup
-                            value={field.value}
-                            onValueChange={field.onChange}
-                            className="flex flex-wrap gap-4"
-                          >
-                            {(
-                              [
-                                ["keep", link?.hasPassword ? "Keep current password" : "No password"],
-                                ["set", link?.hasPassword ? "Change password" : "Add a password"],
-                                ...(link?.hasPassword ? [["remove", "Remove password"] as const] : []),
-                              ] as const
-                            ).map(([value, label]) => (
-                              <label key={value} className="flex items-center gap-2 text-sm">
-                                <RadioGroupItem value={value} /> {label}
-                              </label>
+                        <FormLabel>Expiration</FormLabel>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {mode === "edit" ? (
+                              <SelectItem value="keep">
+                                Keep current (
+                                {link?.expiresAt ? `${formatDateTime(link.expiresAt)} UTC` : "never"})
+                              </SelectItem>
+                            ) : null}
+                            {EXPIRATION_PRESETS.map((preset) => (
+                              <SelectItem key={preset} value={preset}>
+                                {EXPIRATION_PRESET_LABELS[preset]}
+                              </SelectItem>
                             ))}
-                          </RadioGroup>
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                ) : null}
-                {mode === "create" || passwordAction === "set" ? (
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem className="sm:col-span-2">
-                        <FormLabel>{mode === "create" ? "Password (optional)" : "New password"}</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            autoComplete="new-password"
-                            maxLength={LIMITS.passwordMax}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          Visitors must enter it before being redirected. Link previews never reveal the
-                          destination.
-                        </FormDescription>
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                ) : null}
-              </CardContent>
-            </Card>
-
-            <UtmBuilder
-              destinationUrl={destinationUrl}
-              onApply={(url) =>
-                form.setValue("destinationUrl", url, { shouldDirty: true, shouldValidate: true })
-              }
-            />
-
-            <FormField
-              control={form.control}
-              name="routingRules"
-              render={({ field }) => {
-                const { rows, root } = routingErrorMessages(form.formState.errors.routingRules);
-                return (
-                  <RoutingRules
-                    initial={field.value}
-                    onChange={field.onChange}
-                    destinationUrl={destinationUrl}
-                    errors={rows}
-                    error={root}
+                  {expiration === "custom" ? (
+                    <FormField
+                      control={form.control}
+                      name="expiresAt"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Expires at</FormLabel>
+                          <FormControl>
+                            <Input type="datetime-local" {...field} />
+                          </FormControl>
+                          <FormDescription>Your local time. At most 1 year ahead.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ) : (
+                    <div className="hidden sm:block" />
+                  )}
+                  <FormField
+                    control={form.control}
+                    name="accessLimit"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Access limit</FormLabel>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {ACCESS_LIMIT_PRESETS.map((preset) => (
+                              <SelectItem key={preset} value={preset}>
+                                {ACCESS_LIMIT_PRESET_LABELS[preset]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {link ? <FormDescription>Used so far: {link.clickCount}</FormDescription> : null}
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                );
-              }}
-            />
+                  {accessLimit === "custom" ? (
+                    <FormField
+                      control={form.control}
+                      name="maxClicks"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Maximum visits</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min={1}
+                              max={LIMITS.maxClicksMax}
+                              inputMode="numeric"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ) : (
+                    <div className="hidden sm:block" />
+                  )}
 
-            {mode === "create" ? (
-              <Card data-testid="create-preview-page">
-                <CardHeader>
-                  <CardTitle className="font-display text-xl">Preview page</CardTitle>
-                  <CardDescription>
+                  {mode === "edit" ? (
+                    <FormField
+                      control={form.control}
+                      name="passwordAction"
+                      render={({ field }) => (
+                        <FormItem className="sm:col-span-2">
+                          <FormLabel>Password</FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              value={field.value}
+                              onValueChange={field.onChange}
+                              className="flex flex-wrap gap-4"
+                            >
+                              {(
+                                [
+                                  ["keep", link?.hasPassword ? "Keep current password" : "No password"],
+                                  ["set", link?.hasPassword ? "Change password" : "Add a password"],
+                                  ...(link?.hasPassword ? [["remove", "Remove password"] as const] : []),
+                                ] as const
+                              ).map(([value, label]) => (
+                                <label key={value} className="flex items-center gap-2 text-sm">
+                                  <RadioGroupItem value={value} /> {label}
+                                </label>
+                              ))}
+                            </RadioGroup>
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  ) : null}
+                  {mode === "create" || passwordAction === "set" ? (
+                    <FormField
+                      control={form.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem className="sm:col-span-2">
+                          <FormLabel>{mode === "create" ? "Password (optional)" : "New password"}</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              autoComplete="new-password"
+                              maxLength={LIMITS.passwordMax}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Visitors must enter it before being redirected. Link previews never reveal the
+                            destination.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ) : null}
+                </div>
+              </OptionGroup>
+
+              <UtmBuilder
+                destinationUrl={destinationUrl}
+                onApply={(url) =>
+                  form.setValue("destinationUrl", url, { shouldDirty: true, shouldValidate: true })
+                }
+              />
+
+              <FormField
+                control={form.control}
+                name="routingRules"
+                render={({ field }) => {
+                  const { rows, root } = routingErrorMessages(form.formState.errors.routingRules);
+                  return (
+                    <RoutingRules
+                      initial={field.value}
+                      onChange={field.onChange}
+                      destinationUrl={destinationUrl}
+                      errors={rows}
+                      error={root}
+                    />
+                  );
+                }}
+              />
+
+              {mode === "create" ? (
+                <OptionGroup
+                  testId="create-preview-page"
+                  icon={PanelTop}
+                  title="Preview page"
+                  hint="Show visitors where the link goes first"
+                  summary={showPreview ? "Shown before the link opens" : null}
+                >
+                  <p className="text-sm text-muted-foreground">
                     Show visitors where the link goes, with a Continue button, instead of redirecting at once.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
+                  </p>
                   <div className="flex items-center justify-between gap-4">
                     <Label htmlFor="create-preview-switch">Show a preview before redirecting</Label>
                     <Switch
@@ -641,49 +655,29 @@ export function LinkForm({
                       disabled={pending}
                     />
                   ) : null}
-                </CardContent>
-              </Card>
-            ) : null}
+                </OptionGroup>
+              ) : null}
 
-            <PixelsSection form={form} enabled={pixelsEnabled} />
+              <PixelsSection form={form} enabled={pixelsEnabled} />
 
-            <SocialCardStudio form={form} siteUrl={siteUrl} link={link} />
-          </div>
+              <SocialCardStudio form={form} siteUrl={siteUrl} link={link} />
 
-          <div className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <Card className="gap-5 overflow-hidden pt-0">
-              <div className="space-y-2 border-b bg-muted/50 px-6 py-5">
-                <p className="text-xs text-muted-foreground">Live preview</p>
-                <p className="truncate font-medium">{title || "Untitled link"}</p>
-                <p className="w-fit max-w-full truncate font-mono text-sm text-primary">
-                  {previewUrl.replace(/^https?:\/\//, "")}
-                </p>
-                <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  <CornerDownRight className="size-3.5 shrink-0" aria-hidden />
-                  <span className="truncate">{destinationUrl || "Your destination URL"}</span>
-                </p>
-              </div>
-              <CardHeader>
-                <CardTitle>QR code</CardTitle>
-                <CardDescription>Design used for downloads.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex justify-center">
-                  <div className="rounded-2xl border bg-white p-2 shadow-paper">
-                    <QrPreview
-                      value={previewUrl}
-                      fg={qrFg}
-                      bg={qrBg}
-                      ecc={qrEcc}
-                      frame={qrFrame}
-                      frameText={qrFrameText}
-                      size={168}
-                    />
-                  </div>
-                </div>
+              <OptionGroup
+                icon={QrCode}
+                title="QR code design"
+                hint="Colours and a frame"
+                summary={qrDesign}
+                invalid={Boolean(errors.qrFgColor ?? errors.qrBgColor ?? errors.qrFrameText)}
+              >
                 <QrControls
                   idPrefix="link-qr"
-                  value={{ fg: qrFg, bg: qrBg, ecc: qrEcc, frame: qrFrame, frameText: qrFrameText ?? "" }}
+                  value={{
+                    fg: values.qrFgColor,
+                    bg: values.qrBgColor,
+                    ecc: values.qrEcc,
+                    frame: values.qrFrame,
+                    frameText: values.qrFrameText ?? "",
+                  }}
                   onChange={(patch) => {
                     const options = { shouldDirty: true, shouldValidate: true } as const;
                     if (patch.fg !== undefined) form.setValue("qrFgColor", patch.fg, options);
@@ -693,14 +687,20 @@ export function LinkForm({
                     if (patch.frameText !== undefined) form.setValue("qrFrameText", patch.frameText, options);
                   }}
                 />
-              </CardContent>
-            </Card>
+              </OptionGroup>
+            </div>
           </div>
+
+          <LinkFormPreview
+            values={values}
+            shortUrl={previewUrl}
+            hasPassword={limits.toLowerCase().includes("password")}
+          />
         </div>
         {/* In view however long the form is. Outside the grid, because a sticky grid item cannot leave its row. */}
         <div
           data-save-bar
-          className="sticky bottom-0 z-30 -mx-4 mt-6 flex items-center gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6"
+          className="sticky bottom-0 z-30 -mx-4 mt-6 flex items-center gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10"
         >
           <Button type="submit" size="lg" disabled={pending} data-testid="link-submit">
             {pending ? <Loader2 className="size-4 animate-spin" /> : null}

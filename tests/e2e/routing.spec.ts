@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { BROWSER_UA, uniqueCode } from "./helpers";
+import { BROWSER_UA, uniqueCode, openOption } from "./helpers";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
@@ -11,7 +11,7 @@ const APP_STORE = "https://apps.apple.com/app/id1";
 const PLAY = "https://play.google.com/store/apps/details?id=app";
 
 async function openRouting(page: Page) {
-  await page.getByText("Smart routing", { exact: true }).click();
+  await openOption(page, "Smart routing");
 }
 
 /** Creates a link through the form with the App Store / Google Play preset. */
@@ -73,6 +73,7 @@ test.describe("smart routing", () => {
 
     await page.goto(`/dashboard/links/${id}/edit`);
     await expect(page.getByText("2 rules")).toBeVisible();
+    await openRouting(page);
     await expect(page.getByLabel("Destination for rule 1")).toHaveValue(APP_STORE);
     await expect(page.getByLabel("Destination for rule 2")).toHaveValue(PLAY);
 

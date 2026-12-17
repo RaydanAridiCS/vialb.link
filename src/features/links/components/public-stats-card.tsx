@@ -34,7 +34,7 @@ export function PublicStatsCard({ link }: { link: LinkDto }) {
   return (
     <Card data-testid="public-stats-card">
       <CardHeader>
-        <CardTitle className="font-display text-xl">Public stats page</CardTitle>
+        <CardTitle>Public stats page</CardTitle>
         <CardDescription>
           Share a read-only page with this link&apos;s clicks, countries, referrers and devices. It shows
           totals only, never individual visitors, and search engines are told to skip it.
