@@ -107,6 +107,7 @@ The most important variables (all of them are in [docs/configuration.md](docs/co
 | `REDIS_URL`                                          | —             | Shared rate limits across replicas                            |
 | `GITHUB_CLIENT_ID/SECRET`, `GOOGLE_CLIENT_ID/SECRET` | —             | Optional OAuth sign-in                                        |
 | `RESEND_API_KEY`, `EMAIL_FROM`                       | —             | Password reset & verification emails                          |
+| `CONTACT_EMAIL`                                      | —             | Shown on the public pages, for questions and reports          |
 | `TURNSTILE_SITE_KEY/SECRET_KEY`                      | —             | Captcha for anonymous links                                   |
 | `SAFE_BROWSING_API_KEY`                              | —             | Google Safe Browsing check on creation                        |
 

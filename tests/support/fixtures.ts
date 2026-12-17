@@ -237,6 +237,8 @@ export function buildFixture(options: FixtureOptions = {}) {
       allowSignups: true,
       anonLinkTtlHours: 24,
       blockedDomains: options.blockedDomains ?? [],
+      blockedNames: [],
+      allowedNames: [],
       pixelsEnabled: options.pixelsEnabled ?? false,
       healthMonitorEnabled: options.healthMonitorEnabled ?? false,
       weeklyReportEnabled: options.weeklyReportEnabled ?? false,
@@ -370,6 +372,7 @@ export function buildFixture(options: FixtureOptions = {}) {
   const actAs = async (userId: string, workspaceId?: string, role: "user" | "admin" = "user") =>
     userActor(userId, role, await workspaces.resolveAccess(userId, workspaceId));
   const bio = new BioService({
+    settings,
     bio: bioRepo,
     media: mediaRepo,
     links,

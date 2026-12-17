@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContactDetails } from "@/features/marketing/components/contact-details";
 import { LegalPage, type LegalSection } from "@/features/marketing/components/legal-page";
 import { formatLifetime, getLegalFacts, LEGAL_UPDATED_AT } from "@/features/marketing/legal";
 import { APP_NAME } from "@/lib/constants";
@@ -280,7 +281,7 @@ export default async function PrivacyPage() {
       body: (
         <p>
           If this policy changes, the date at the top of this page changes with it. For questions about your
-          data, contact the person or organization that runs this {APP_NAME} instance.
+          data, contact <ContactDetails />.
         </p>
       ),
     },

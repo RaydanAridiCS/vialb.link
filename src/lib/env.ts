@@ -32,6 +32,8 @@ export const env = createEnv({
 
     RESEND_API_KEY: optionalString,
     EMAIL_FROM: optionalString,
+    /** Shown on the public pages, for questions and for reporting a link or page. */
+    CONTACT_EMAIL: z.email().optional(),
 
     ALLOW_ANONYMOUS_LINKS: bool(false),
     ALLOW_SIGNUPS: bool(true),

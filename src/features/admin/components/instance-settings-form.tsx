@@ -70,6 +70,8 @@ export function InstanceSettingsForm({
     overrides.blockedDomains ? "custom" : "default",
   );
   const [domains, setDomains] = useState((overrides.blockedDomains ?? []).join("\n"));
+  const [blockedNames, setBlockedNames] = useState((overrides.blockedNames ?? []).join("\n"));
+  const [allowedNames, setAllowedNames] = useState((overrides.allowedNames ?? []).join("\n"));
 
   const save = useAction(updateInstanceSettingsAction, {
     onSuccess: () => {
@@ -107,6 +109,8 @@ export function InstanceSettingsForm({
             anonLinkTtlHours: ttl === "" ? "" : Number(ttl),
             blockedDomains: domains,
             blockedDomainsMode: domainsMode,
+            blockedNames,
+            allowedNames,
           });
         }}
       >
@@ -300,6 +304,41 @@ export function InstanceSettingsForm({
               One domain per line. Subdomains are blocked too. Applies to new links and destination edits.
             </p>
           </div>
+        </CardContent>
+        <CardContent className="mt-2 border-t pt-6" data-testid="names-section">
+          <h3 className="font-display text-lg">Names people can take</h3>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Banks, known brands, adult words and insults are already refused, for bio pages and for short
+            links. Add your own here, or release a name to its real owner. Pages and links that exist keep
+            their name.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="blocked-names">Also refuse</Label>
+              <Textarea
+                id="blocked-names"
+                rows={4}
+                className="font-mono text-sm"
+                placeholder={"localbank\ncity_hall"}
+                value={blockedNames}
+                onChange={(e) => setBlockedNames(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="allowed-names">Allow anyway</Label>
+              <Textarea
+                id="allowed-names"
+                rows={4}
+                className="font-mono text-sm"
+                placeholder="paypal"
+                value={allowedNames}
+                onChange={(e) => setAllowedNames(e.target.value)}
+              />
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            One name per line. Small letters, dashes and underscores make no difference.
+          </p>
         </CardContent>
         <CardContent className="mt-2 border-t pt-6" data-testid="branding-section">
           <h3 className="font-display text-lg">Not-found and gone pages</h3>

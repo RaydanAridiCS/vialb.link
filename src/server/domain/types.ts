@@ -390,6 +390,8 @@ export interface InstanceSettingsOverride {
   allowSignups: boolean | null;
   anonLinkTtlHours: number | null;
   blockedDomains: string[] | null;
+  blockedNames: string[] | null;
+  allowedNames: string[] | null;
   pixelsEnabled: boolean | null;
   healthMonitorEnabled: boolean | null;
   weeklyReportEnabled: boolean | null;
@@ -405,6 +407,10 @@ export interface InstanceSettings {
   allowSignups: boolean;
   anonLinkTtlHours: number;
   blockedDomains: string[];
+  /** Bio page names and short codes nobody may take, on top of the built-in list. */
+  blockedNames: string[];
+  /** Names the built-in list protects, but that may be taken here. */
+  allowedNames: string[];
   /** Whether links may send visitors through the retargeting-pixel consent page. */
   pixelsEnabled: boolean;
   /** Whether the background job checks link destinations and flags broken ones. */

@@ -47,11 +47,14 @@ describe("DrizzleSettingsRepository", () => {
     expect(await repo.get()).toBeNull();
     await repo.upsert({ allowAnonymousLinks: true });
     await repo.upsert({ blockedDomains: ["evil.example"], pixelsEnabled: true });
+    await repo.upsert({ blockedNames: ["mayor"], allowedNames: ["paypal"] });
     expect(await repo.get()).toEqual({
       allowAnonymousLinks: true,
       allowSignups: null,
       anonLinkTtlHours: null,
       blockedDomains: ["evil.example"],
+      blockedNames: ["mayor"],
+      allowedNames: ["paypal"],
       pixelsEnabled: true,
       healthMonitorEnabled: null,
       weeklyReportEnabled: null,

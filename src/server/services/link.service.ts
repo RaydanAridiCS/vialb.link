@@ -46,6 +46,7 @@ import { parseCardDesign, type CardDesign } from "@/lib/social-card";
 import { isValidTag, normalizeTag, normalizeTags } from "@/lib/tags";
 import { earliest, resolveExpiresAt } from "@/server/lib/expiry";
 import { randomToken, sha256Hex } from "@/server/lib/hashing";
+import { isCleanRandomCode } from "@/server/lib/protected-names";
 import type { Clock } from "@/server/ports/clock";
 import type { CodeGenerator } from "@/server/ports/code-generator";
 import type { PasswordHasher } from "@/server/ports/password-hasher";
@@ -491,6 +492,8 @@ export class LinkService {
     if (isReservedCode(code)) {
       throw new ValidationError("This code is reserved, please choose another", { field: "customCode" });
     }
+    const problem = await this.deps.settings.nameProblem(code, "code");
+    if (problem) throw new ValidationError(problem, { field: "customCode" });
     try {
       return await this.deps.links.create({ ...base, code });
     } catch (error) {
@@ -511,7 +514,7 @@ export class LinkService {
       const length = CODE_DEFAULT_LENGTH + growth;
       for (let attempt = 0; attempt < CODE_MAX_ATTEMPTS_PER_LENGTH; attempt++) {
         const code = this.deps.codes.generate(length);
-        if (isReservedCode(code)) continue;
+        if (isReservedCode(code) || !isCleanRandomCode(code)) continue;
         try {
           return await this.deps.links.create({ ...base, code });
         } catch (error) {

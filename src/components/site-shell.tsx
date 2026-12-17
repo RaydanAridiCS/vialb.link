@@ -138,6 +138,9 @@ const FOOTER_COLUMNS: { title: string; links: SiteNavLink[] }[] = [
     links: [
       { href: GITHUB_URL, label: "GitHub repository", external: true },
       { href: `${GITHUB_URL}/issues`, label: "Request a feature", external: true },
+      ...(env.CONTACT_EMAIL
+        ? [{ href: `mailto:${env.CONTACT_EMAIL}`, label: "Report a problem", external: true }]
+        : []),
       ...footerPages("About"),
     ],
   },

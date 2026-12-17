@@ -169,6 +169,13 @@
       "when": 1797510437176,
       "tag": "0023_qr_shapes",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797527014679,
+      "tag": "0024_protected_names",
+      "breakpoints": true
     }
   ]
 }

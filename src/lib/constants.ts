@@ -116,6 +116,8 @@ export const LIMITS = {
   pageSizeMax: 100,
   csvExportMaxRows: 1_000_000,
   blockedDomainsMax: 5000,
+  /** Names an administrator blocks or allows, per list. */
+  listedNamesMax: 2000,
   /** CSV import: file size, data rows per file, rows per server call, rows shown in the preview. */
   importMaxBytes: 2 * 1024 * 1024,
   importMaxRows: 1000,

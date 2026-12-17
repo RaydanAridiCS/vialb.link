@@ -13,6 +13,8 @@ const OVERRIDE_COLUMNS = {
   allowSignups: instanceSettings.allowSignups,
   anonLinkTtlHours: instanceSettings.anonLinkTtlHours,
   blockedDomains: instanceSettings.blockedDomains,
+  blockedNames: instanceSettings.blockedNames,
+  allowedNames: instanceSettings.allowedNames,
   pixelsEnabled: instanceSettings.pixelsEnabled,
   healthMonitorEnabled: instanceSettings.healthMonitorEnabled,
   weeklyReportEnabled: instanceSettings.weeklyReportEnabled,

@@ -35,6 +35,8 @@ export const updateInstanceSettingsAction = adminActionClient
       anonLinkTtlHours: z.union([z.literal(""), z.coerce.number().int().min(1).max(8760)]),
       blockedDomains: z.string().max(200_000),
       blockedDomainsMode: z.enum(["default", "custom"]),
+      blockedNames: z.string().max(100_000),
+      allowedNames: z.string().max(100_000),
     }),
   )
   .action(async ({ parsedInput, ctx }) => {
@@ -59,6 +61,8 @@ export const updateInstanceSettingsAction = adminActionClient
       anonLinkTtlHours: parsedInput.anonLinkTtlHours === "" ? null : parsedInput.anonLinkTtlHours,
       blockedDomains:
         parsedInput.blockedDomainsMode === "default" ? null : parsedInput.blockedDomains.split(/[\s,]+/),
+      blockedNames: parsedInput.blockedNames.split(/[\s,]+/),
+      allowedNames: parsedInput.allowedNames.split(/[\s,]+/),
     });
     revalidatePath("/admin");
     revalidatePath("/");

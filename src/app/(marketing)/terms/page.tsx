@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContactDetails } from "@/features/marketing/components/contact-details";
 import { LegalPage, type LegalSection } from "@/features/marketing/components/legal-page";
 import { formatLifetime, getLegalFacts, LEGAL_UPDATED_AT } from "@/features/marketing/legal";
 import { APP_NAME, GITHUB_URL } from "@/lib/constants";
@@ -46,10 +47,14 @@ export default async function TermsPage() {
           <ul>
             <li>link to malware, phishing or other content meant to harm or deceive people;</li>
             <li>link to anything that is illegal where you or your visitors are;</li>
+            <li>pose as another person, company or authority, or pick an offensive or adult name;</li>
             <li>send spam or hide the real destination of a link to mislead people;</li>
             <li>get around rate limits, blocked domains or other protections, or overload the service.</li>
           </ul>
-          <p>The operator may disable links, block domains or suspend accounts that break these rules.</p>
+          <p>
+            The operator may disable links, take back names, block domains or suspend accounts that break
+            these rules.
+          </p>
         </>
       ),
     },
@@ -107,7 +112,7 @@ export default async function TermsPage() {
       body: (
         <p>
           These terms may be updated. When they are, the date at the top of this page changes. For questions,
-          contact the person or organization that runs this {APP_NAME} instance.
+          or to report a link or a page, contact <ContactDetails />.
         </p>
       ),
     },

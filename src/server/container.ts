@@ -128,6 +128,8 @@ function buildContainer() {
     allowSignups: env.ALLOW_SIGNUPS,
     anonLinkTtlHours: env.ANON_LINK_TTL_HOURS,
     blockedDomains: [],
+    blockedNames: [],
+    allowedNames: [],
     pixelsEnabled: env.PIXELS_ENABLED,
     healthMonitorEnabled: env.HEALTH_MONITOR_ENABLED,
     weeklyReportEnabled: env.WEEKLY_REPORT_ENABLED,
@@ -280,6 +282,7 @@ function buildContainer() {
   const jobRunner = new JobRunner({ clock, repo: repos.jobs, jobs: jobList, logger });
 
   const bio = new BioService({
+    settings,
     bio: repos.bio,
     media: repos.media,
     links,

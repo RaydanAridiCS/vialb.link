@@ -15,6 +15,10 @@ export const instanceSettings = pgTable("instance_settings", {
   allowSignups: boolean("allow_signups"),
   anonLinkTtlHours: integer("anon_link_ttl_hours"),
   blockedDomains: text("blocked_domains").array(),
+  /** Bio page names and short codes nobody may take, on top of the built-in list (server/lib/protected-names.ts). */
+  blockedNames: text("blocked_names").array(),
+  /** Names that list protects, but that may be taken here. */
+  allowedNames: text("allowed_names").array(),
   pixelsEnabled: boolean("pixels_enabled"),
   healthMonitorEnabled: boolean("health_monitor_enabled"),
   weeklyReportEnabled: boolean("weekly_report_enabled"),

@@ -1,5 +1,6 @@
 import type { Actor, InstanceSettings, InstanceSettingsOverride } from "@/server/domain/types";
 import type { ISettingsRepository } from "@/server/repositories/settings.repository";
+import { NAME_PROBLEM_MESSAGES, nameKey, nameProblem, type NameRules } from "@/server/lib/protected-names";
 import { normalizeDomainEntry } from "@/server/lib/url";
 import { LIMITS } from "@/lib/constants";
 import { cleanBranding, type InstanceBranding } from "@/lib/branding";
@@ -19,6 +20,8 @@ export interface SettingsUpdate {
   allowSignups?: boolean | null;
   anonLinkTtlHours?: number | null;
   blockedDomains?: string[] | null;
+  blockedNames?: string[] | null;
+  allowedNames?: string[] | null;
   pixelsEnabled?: boolean | null;
   healthMonitorEnabled?: boolean | null;
   weeklyReportEnabled?: boolean | null;
@@ -74,6 +77,8 @@ export class SettingsService {
       allowSignups: null,
       anonLinkTtlHours: null,
       blockedDomains: null,
+      blockedNames: null,
+      allowedNames: null,
       pixelsEnabled: null,
       healthMonitorEnabled: null,
       weeklyReportEnabled: null,
@@ -140,9 +145,20 @@ export class SettingsService {
       patch.blockedDomains =
         update.blockedDomains === null ? null : SettingsService.normalizeDomains(update.blockedDomains);
     }
+    if (update.blockedNames !== undefined)
+      patch.blockedNames = SettingsService.normalizeNames(update.blockedNames);
+    if (update.allowedNames !== undefined)
+      patch.allowedNames = SettingsService.normalizeNames(update.allowedNames);
     await this.repo.upsert(patch);
     this.cache = null;
     return this.get();
+  }
+
+  /** Why a bio page or a short link cannot have this name, in words for people; `null` when it can. */
+  async nameProblem(name: string, kind: NameRules["kind"]): Promise<string | null> {
+    const { blockedNames, allowedNames } = await this.get();
+    const problem = nameProblem(name, { kind, blocked: blockedNames, allowed: allowedNames });
+    return problem && NAME_PROBLEM_MESSAGES[problem];
   }
 
   static normalizeDomains(entries: readonly string[]): string[] {
@@ -157,12 +173,23 @@ export class SettingsService {
     return [...domains].sort();
   }
 
+  /** One entry per name however it is written; an empty list is the same as none. */
+  private static normalizeNames(entries: readonly string[] | null): string[] | null {
+    const names = [...new Set((entries ?? []).map(nameKey).filter(Boolean))].sort();
+    if (names.length > LIMITS.listedNamesMax) {
+      throw new ValidationError(`At most ${LIMITS.listedNamesMax} names are supported in a list`);
+    }
+    return names.length === 0 ? null : names;
+  }
+
   private merge(override: InstanceSettingsOverride | null): InstanceSettings {
     return {
       allowAnonymousLinks: override?.allowAnonymousLinks ?? this.defaults.allowAnonymousLinks,
       allowSignups: override?.allowSignups ?? this.defaults.allowSignups,
       anonLinkTtlHours: override?.anonLinkTtlHours ?? this.defaults.anonLinkTtlHours,
       blockedDomains: override?.blockedDomains ?? this.defaults.blockedDomains,
+      blockedNames: override?.blockedNames ?? this.defaults.blockedNames,
+      allowedNames: override?.allowedNames ?? this.defaults.allowedNames,
       pixelsEnabled: override?.pixelsEnabled ?? this.defaults.pixelsEnabled,
       healthMonitorEnabled: override?.healthMonitorEnabled ?? this.defaults.healthMonitorEnabled,
       weeklyReportEnabled: override?.weeklyReportEnabled ?? this.defaults.weeklyReportEnabled,

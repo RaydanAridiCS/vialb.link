@@ -29,6 +29,7 @@ import type { ILinkRepository } from "@/server/repositories/link.repository";
 import type { IMediaRepository } from "@/server/repositories/media.repository";
 import type { IUserRepository } from "@/server/repositories/user.repository";
 import type { AbuseService } from "./abuse.service";
+import type { SettingsService } from "./settings.service";
 import { isAdmin, requireUser } from "./authorization";
 import { linkStatus, toLinkDto, type LinkDto, type LinkStatus } from "./dto";
 import type { LinkService, UpdateLinkCommand } from "./link.service";
@@ -160,6 +161,7 @@ export interface HandleCheck {
 }
 
 export interface BioServiceDeps {
+  settings: SettingsService;
   bio: IBioRepository;
   media: IMediaRepository;
   links: LinkService;
@@ -240,8 +242,13 @@ export class BioService {
     const problem = handleProblem(handle);
     if (problem) return { available: false, reason: problem };
     const holder = await this.deps.bio.findProfileByHandle(handle);
-    if (holder && holder.userId !== user.userId) return { available: false, reason: "This handle is taken" };
-    return { available: true };
+    if (holder) {
+      return holder.userId === user.userId
+        ? { available: true }
+        : { available: false, reason: "This handle is taken" };
+    }
+    const reserved = await this.deps.settings.nameProblem(handle, "page");
+    return reserved ? { available: false, reason: reserved } : { available: true };
   }
 
   async saveProfile(actor: Actor, cmd: SaveBioProfileCommand): Promise<BioProfileDto> {
@@ -257,6 +264,9 @@ export class BioService {
       if (holder && holder.userId !== user.userId) {
         throw new ConflictError("This handle is taken", { field: "handle" });
       }
+      // Only for new names, so a page never loses its address when a list grows.
+      const reserved = await this.deps.settings.nameProblem(handle, "page");
+      if (reserved) throw new ValidationError(reserved, { field: "handle" });
     }
 
     if (!isPaletteKey(cmd.theme)) throw new ValidationError("Unknown theme", { field: "theme" });

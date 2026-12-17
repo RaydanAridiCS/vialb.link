@@ -32,6 +32,7 @@ Booleans accept `true/false`, `1/0`, `yes/no`, `on/off`.
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | —       | Enables "Continue with GitHub". Callback: `${SITE_URL}/api/auth/callback/github`.                                                                                                                                                                                                                                         |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | —       | Enables "Continue with Google". Callback: `${SITE_URL}/api/auth/callback/google`.                                                                                                                                                                                                                                         |
 | `RESEND_API_KEY`, `EMAIL_FROM`              | —       | Email delivery through [Resend](https://resend.com) for password resets, verification, invitations and reports. `EMAIL_FROM` must use a domain verified in Resend, e.g. `Vialb <no-reply@example.com>`. Unless both are set, emails are written to the server log and the "forgot password" link is hidden in production. |
+| `CONTACT_EMAIL`                             | —       | Where people can write to you. Shown in the footer (“Report a problem”), the terms and the privacy policy.                                                                                                                                                                                                                |
 
 ## Links & redirects
 
@@ -142,7 +143,8 @@ See [Backups](self-hosting.md#backups).
 ## Instance settings in the admin UI
 
 `/admin` lets administrators override **anonymous links**, **sign-ups**,
-**anonymous link lifetime** and the **blocked domains** list, plus
+**anonymous link lifetime** and the **blocked domains** list, the
+**names people can take** (see [Handles](link-in-bio.md#handles)), plus
 the 404 / gone page **branding** and the admin two-factor requirement. Overrides are
 stored in the `instance_settings` table; choosing "Default" falls back to the
 environment value again. Changes take effect within ~5 seconds on every

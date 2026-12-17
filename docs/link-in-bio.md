@@ -30,6 +30,9 @@ https://vialb.link/@alice
   staff (`support`, `help`, `team`, `vialb`, ...) cannot be taken.
 - The form checks availability when you leave the field. The server checks again when you save, so two
   people racing for a handle cannot both get it.
+- Banks, known brands, adult words, insults and words like `support` next to a brand are refused, for handles and for
+  custom short codes. The lists are in `src/server/lib/protected-words.ts`. An admin adds names, or releases one to its
+  real owner, under **Names people can take** on `/admin`. This applies to admins too. Names already in use stay.
 - Changing the handle is limited to 5 times per day. The old handle is free for anyone as soon as you move.
 - A short code that merely starts with `u` (for example `/uxyz123`) is unaffected; only `/@name` is a bio page.
 

@@ -321,6 +321,8 @@ export class InMemorySettingsRepository implements ISettingsRepository {
       allowSignups: null,
       anonLinkTtlHours: null,
       blockedDomains: null,
+      blockedNames: null,
+      allowedNames: null,
       pixelsEnabled: null,
       healthMonitorEnabled: null,
       weeklyReportEnabled: null,
