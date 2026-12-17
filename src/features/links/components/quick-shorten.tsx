@@ -17,6 +17,7 @@ import { actionMessage } from "@/lib/action-error";
 import { CLAIM_TOKENS_STORAGE_KEY } from "@/lib/constants";
 import { withReturnPath } from "@/lib/return-path";
 import { completeUrl, keepPendingUrl, pendingUrl } from "@/lib/typed-url";
+import { useEarlyInput } from "@/lib/use-early-input";
 import { cn } from "@/lib/utils";
 import { quickCreateLinkAction } from "../actions";
 import { destinationUrlSchema } from "../schemas";
@@ -83,6 +84,13 @@ export function QuickShorten({
     },
   });
 
+  function change(next: string) {
+    setUrl(next);
+    setError(null);
+    onUrlChange?.(next);
+  }
+  const field = useEarlyInput(change);
+
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
@@ -136,11 +144,8 @@ export function QuickShorten({
             autoComplete="off"
             placeholder="Paste a long URL…"
             value={url}
-            onChange={(e) => {
-              setUrl(e.target.value);
-              setError(null);
-              onUrlChange?.(e.target.value);
-            }}
+            ref={field}
+            onChange={(e) => change(e.target.value)}
             className={cn(
               "border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent",
               large ? "h-13 px-4 text-lg md:text-lg" : "h-12 text-base",

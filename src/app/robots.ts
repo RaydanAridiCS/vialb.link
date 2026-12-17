@@ -6,5 +6,5 @@ import { robotsRules } from "@/lib/robots-rules";
 export const dynamic = "force-dynamic";
 
 export default function robots(): MetadataRoute.Robots {
-  return { rules: robotsRules(), sitemap: `${env.SITE_URL}/sitemap.xml` };
+  return { rules: robotsRules({ marketing: env.MARKETING_PAGES }), sitemap: `${env.SITE_URL}/sitemap.xml` };
 }

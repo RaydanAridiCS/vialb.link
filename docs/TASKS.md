@@ -16,7 +16,7 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 - [x] **9. Share images.** One per kind of public page, and bio pages in their own look.
 - [x] **10. Bio pages.** Ready-made looks, polish for phones, "Add it to your profiles".
 - [x] **11. QR codes.** Logo in the centre and module shapes.
-- [ ] **12. Pages that are also tools.** URL shortener, QR code generator, link in bio, UTM builder, self-hosting.
+- [x] **12. Pages that are also tools.** URL shortener, QR code generator, link in bio, UTM builder, self-hosting.
 - [ ] **13. Comparisons and guides.** Linktree, Bitly, Short.io, Dub, Rebrandly, TinyURL; four guides.
 - [ ] **14. Remotion studio.** `studio/` with one finished reel and stills.
 - [ ] **15. Close-out.** Full checks, README screenshots, docs.

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { currentDatabaseProblem } from "@/lib/db-status";
 import { env } from "@/lib/env";
-import { PUBLIC_PAGES } from "@/lib/public-pages";
+import { listedPages } from "@/lib/public-pages";
 import { getContainer } from "@/server/container";
 
 // Rendered per request so the runtime SITE_URL is used (not the build-time one).
@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           .catch(() => [])
       : [];
   return [
-    ...PUBLIC_PAGES.map(({ path, updated, priority }) => ({
+    ...listedPages(env.MARKETING_PAGES).map(({ path, updated, priority }) => ({
       url: `${env.SITE_URL}${path}`,
       lastModified: updated,
       priority,

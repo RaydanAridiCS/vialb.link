@@ -1,8 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
-import { GithubIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { Button } from "@/components/ui/button";
 import { Heatmap } from "@/features/analytics/components/heatmap";
@@ -14,50 +12,23 @@ import { ClaimHandle } from "@/features/marketing/components/claim-handle";
 import { FeatureTiles } from "@/features/marketing/components/feature-tiles";
 import { HeroShorten, LiveLink, LivePreviewCard, LiveQrCard } from "@/features/marketing/components/hero";
 import { LooksWall } from "@/features/marketing/components/looks-wall";
-import { Questions } from "@/features/marketing/components/questions";
+import { Closing, H2, QuestionsSection, WIDTH } from "@/features/marketing/components/page-parts";
 import { Steps } from "@/features/marketing/components/steps";
 import { topSources } from "@/features/marketing/top-sources";
+import { visitor } from "@/features/marketing/visitor";
 import { BioPhone } from "@/features/showcase/phone";
 import { ReportCard } from "@/features/showcase/report-card";
 import { MAYA } from "@/features/showcase/sample-pages";
 import { ShortAddress } from "@/features/showcase/short-address";
-import { Slash, Stage } from "@/features/showcase/stage";
-import { GITHUB_URL } from "@/lib/constants";
-import { env } from "@/lib/env";
+import { Stage } from "@/features/showcase/stage";
 import { formatNumber } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-metadata";
 import { siteGraph } from "@/lib/structured-data";
-import { getSession } from "@/server/auth/session";
-import { getContainer } from "@/server/container";
 
 export const metadata: Metadata = pageMetadata("/");
 
-const H2 = "font-display text-[2rem] leading-[1.05] text-balance sm:text-[2.75rem]";
-const SECTION = "mx-auto max-w-6xl px-4 sm:px-6";
-
-/** "24 hours", "7 days": how long a link made without an account lasts. */
-function lifetime(hours: number): string {
-  return hours % 24 === 0 && hours > 24 ? `${hours / 24} days` : `${hours} hours`;
-}
-
 export default async function HomePage() {
-  const [session, settings, nonce] = await Promise.all([
-    getSession().catch(() => null),
-    getContainer()
-      .settings.get()
-      .catch(() => ({
-        allowAnonymousLinks: env.ALLOW_ANONYMOUS_LINKS,
-        allowSignups: env.ALLOW_SIGNUPS,
-        anonLinkTtlHours: env.ANON_LINK_TTL_HOURS,
-        blockedDomains: [],
-      })),
-    headers()
-      .then((h) => h.get("x-nonce") ?? undefined)
-      .catch(() => undefined),
-  ]);
-  const { abuse } = getContainer();
-  const siteUrl = env.SITE_URL.replace(/\/$/, "");
-  const host = new URL(siteUrl).host;
+  const { signedIn, allowSignups, anonymousLifetime, siteUrl, host, shortener } = await visitor();
   const launch = buildDemoAnalytics("launch", "30d");
   const podcast = buildDemoAnalytics("podcast", "30d");
   const menu = buildDemoAnalytics("menu", "30d");
@@ -67,10 +38,10 @@ export default async function HomePage() {
 
   return (
     <>
-      <JsonLd data={siteGraph(env.SITE_URL)} />
+      <JsonLd data={siteGraph(siteUrl)} />
 
       <LiveLink>
-        <section className={`${SECTION} pt-10 sm:pt-16`}>
+        <section className={`${WIDTH} pt-10 sm:pt-16`}>
           <h1 className="mx-auto max-w-4xl text-center font-display text-[2.7rem] leading-[0.98] text-balance sm:text-[4.25rem] lg:text-[5rem]">
             Short links, QR codes and a bio page. <span className="text-primary">All of it free.</span>
           </h1>
@@ -79,12 +50,7 @@ export default async function HomePage() {
             source, and no visitor&apos;s IP address is ever stored.
           </p>
           <div className="mt-8 sm:mt-9">
-            <HeroShorten
-              signedIn={!!session}
-              anonymousAllowed={settings.allowAnonymousLinks}
-              turnstileSiteKey={abuse.captchaSiteKey}
-              nonce={nonce}
-            />
+            <HeroShorten {...shortener} />
           </div>
           <Stage
             className="mt-2 sm:h-[33rem] lg:h-[35rem]"
@@ -107,14 +73,14 @@ export default async function HomePage() {
             }
           />
           <p className="mt-3 text-center text-sm text-muted-foreground">
-            {settings.allowAnonymousLinks && !session
-              ? `No account needed to shorten a link; it then works for ${lifetime(settings.anonLinkTtlHours)}. The page, code and report are examples.`
+            {anonymousLifetime && !signedIn
+              ? `No account needed to shorten a link; it then works for ${anonymousLifetime}. The page, code and report are examples.`
               : "An example page, code and report."}
           </p>
         </section>
       </LiveLink>
 
-      <section className={`${SECTION} pt-24 sm:pt-32`} aria-labelledby="steps-title">
+      <section className={`${WIDTH} pt-24 sm:pt-32`} aria-labelledby="steps-title">
         <h2 id="steps-title" className={`${H2} mb-10 max-w-2xl sm:mb-12`}>
           From long address to a clear answer
         </h2>
@@ -122,7 +88,7 @@ export default async function HomePage() {
       </section>
 
       <section id="bio" className="overflow-hidden pt-24 sm:pt-32" aria-labelledby="bio-title">
-        <div className={`${SECTION} grid gap-8 pb-12 lg:grid-cols-2 lg:items-end lg:gap-20`}>
+        <div className={`${WIDTH} grid gap-8 pb-12 lg:grid-cols-2 lg:items-end lg:gap-20`}>
           <div>
             <h2 id="bio-title" className={H2}>
               One address for your profiles, in your own look
@@ -132,8 +98,8 @@ export default async function HomePage() {
               and an email sign-up. Coming from Linktree? Import your links in one go.
             </p>
           </div>
-          {session || settings.allowSignups ? (
-            <ClaimHandle host={host} signedIn={!!session} />
+          {signedIn || allowSignups ? (
+            <ClaimHandle host={host} signedIn={signedIn} />
           ) : (
             <p className="text-sm text-muted-foreground">Sign-ups are closed on this site right now.</p>
           )}
@@ -144,7 +110,7 @@ export default async function HomePage() {
         </p>
       </section>
 
-      <section className={`${SECTION} pt-24 sm:pt-32`} aria-labelledby="report-title">
+      <section className={`${WIDTH} pt-24 sm:pt-32`} aria-labelledby="report-title">
         <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.15fr] lg:items-center">
           <div>
             <h2 id="report-title" className={H2}>
@@ -200,7 +166,7 @@ export default async function HomePage() {
         <p className="mt-3 text-center text-sm text-muted-foreground">Sample traffic, real reports.</p>
       </section>
 
-      <section id="compare" className={`${SECTION} pt-24 sm:pt-32`} aria-labelledby="compare-title">
+      <section id="compare" className={`${WIDTH} pt-24 sm:pt-32`} aria-labelledby="compare-title">
         <h2 id="compare-title" className={`${H2} max-w-2xl`}>
           What you get without paying
         </h2>
@@ -211,57 +177,20 @@ export default async function HomePage() {
         <ComparisonSources tools={OTHERS.slice(0, 3)} className="mt-4" />
       </section>
 
-      <section id="features" className={`${SECTION} pt-24 sm:pt-32`} aria-labelledby="features-title">
+      <section id="features" className={`${WIDTH} pt-24 sm:pt-32`} aria-labelledby="features-title">
         <h2 id="features-title" className={`${H2} mb-10 max-w-2xl sm:mb-12`}>
           What every link can do
         </h2>
         <FeatureTiles siteUrl={siteUrl} />
       </section>
 
-      <section className={`${SECTION} pt-24 sm:pt-32`} aria-labelledby="questions-title">
-        <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[1fr_1.7fr]">
-          <h2 id="questions-title" className={H2}>
-            Good questions
-          </h2>
-          <Questions />
-        </div>
-      </section>
+      <QuestionsSection />
 
-      <section className={`${SECTION} py-24 sm:py-32`} aria-labelledby="closing-title">
-        <div className="relative isolate overflow-hidden rounded-2xl bg-stage px-6 py-16 text-center text-stage-foreground sm:py-24">
-          <Slash className="left-1/2 w-[22%]" />
-          <h2
-            id="closing-title"
-            className="mx-auto max-w-2xl font-display text-[2.4rem] leading-[1] text-balance sm:text-6xl"
-          >
-            Your next link can be a short one
-          </h2>
-          <p className="mx-auto mt-5 max-w-md text-lg text-stage-foreground/85">
-            Use it here, or run the whole thing on your own server.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Button
-              size="lg"
-              className="bg-stage-foreground text-stage hover:bg-white active:bg-stage-foreground"
-              asChild
-            >
-              <Link href={session ? "/dashboard" : "/sign-up"}>
-                {session ? "Open your dashboard" : "Create a free account"}
-              </Link>
-            </Button>
-            <Button
-              size="lg"
-              variant="ghost"
-              className="border border-stage-foreground/40 text-stage-foreground hover:bg-stage-foreground/10 hover:text-stage-foreground"
-              asChild
-            >
-              <a href={GITHUB_URL} target="_blank" rel="noreferrer">
-                <GithubIcon className="size-4" /> Source on GitHub
-              </a>
-            </Button>
-          </div>
-        </div>
-      </section>
+      <Closing
+        title="Your next link can be a short one"
+        body="Use it here, or run the whole thing on your own server."
+        signedIn={signedIn}
+      />
     </>
   );
 }

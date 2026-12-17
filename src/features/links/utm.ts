@@ -14,6 +14,13 @@ export function emptyUtm(): UtmValues {
   return { utm_source: "", utm_medium: "", utm_campaign: "", utm_term: "", utm_content: "" };
 }
 
+/** Lower case and no spaces: Google Analytics counts "Email" and "email" as two different sources. */
+export function tidyUtm(values: UtmValues): UtmValues {
+  const tidy = { ...values };
+  for (const key of UTM_KEYS) tidy[key] = values[key].trim().toLowerCase().replace(/\s+/g, "-");
+  return tidy;
+}
+
 function parse(url: string): URL | null {
   try {
     return new URL(url);

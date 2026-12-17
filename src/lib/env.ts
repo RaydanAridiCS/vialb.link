@@ -36,6 +36,8 @@ export const env = createEnv({
     ALLOW_ANONYMOUS_LINKS: bool(false),
     ALLOW_SIGNUPS: bool(true),
     ANON_LINK_TTL_HOURS: z.coerce.number().int().min(1).max(8760).default(720),
+    /** Pages about the product itself: tools, comparisons and guides. */
+    MARKETING_PAGES: bool(true),
     PIXELS_ENABLED: bool(false),
     /** Runs the in-process job scheduler. Turn off on all but one replica. */
     JOBS_ENABLED: bool(true),

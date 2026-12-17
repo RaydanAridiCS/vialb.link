@@ -3,13 +3,13 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { pageMetadata } from "@/lib/page-metadata";
 import { pageImageSvg } from "@/features/marketing/page-image";
-import { PUBLIC_PAGES, shareImagePath } from "@/lib/public-pages";
+import { listedPages, PUBLIC_PAGES, shareImagePath } from "@/lib/public-pages";
 import { PREVIEW_AGENTS, robotsRules } from "@/lib/robots-rules";
 import { breadcrumbs, profilePage, siteGraph } from "@/lib/structured-data";
 
 /** The way Google reads robots.txt: the longest matching rule wins, and "allow" wins a tie. */
 function allowed(agent: string, url: string): boolean {
-  const rules = robotsRules();
+  const rules = robotsRules({ marketing: true });
   const named = (rule: (typeof rules)[number]) =>
     ([] as string[]).concat(rule.userAgent).some((name) => name.toLowerCase() === agent.toLowerCase());
   const group = rules.find(named) ?? rules.find((rule) => rule.userAgent === "*");
@@ -109,7 +109,9 @@ describe("public pages", () => {
   });
 
   it("exist, and every marketing page is on the list", () => {
-    const groups = ["(marketing)", "(auth)", "."].map((group) => path.join("src/app", group));
+    const groups = ["(marketing)", "(marketing)/(product)", "(auth)", "."].map((group) =>
+      path.join("src/app", group),
+    );
     for (const page of PUBLIC_PAGES) {
       const found = groups.some((group) =>
         ["page.tsx", "route.ts"].some((file) => existsSync(path.join(group, page.path, file))),
@@ -120,7 +122,7 @@ describe("public pages", () => {
     const marketing = readdirSync("src/app/(marketing)", { recursive: true, encoding: "utf8" })
       .map((file) => file.replaceAll("\\", "/"))
       .filter((file) => file.endsWith("page.tsx") && !file.includes("["))
-      .map((file) => `/${file.replace(/\/?page\.tsx$/, "")}`);
+      .map((file) => `/${file.replace(/\([a-z]+\)\//, "").replace(/\/?page\.tsx$/, "")}`);
     for (const route of marketing) expect(listed.has(route), route).toBe(true);
   });
 
@@ -136,9 +138,22 @@ describe("public pages", () => {
     }
   });
 
+  it("leave out everything about the product when that is turned off", () => {
+    const shown = listedPages(false).map((page) => page.path);
+    expect(shown).toEqual(["/", "/demo", "/docs/api", "/sign-up", "/sign-in", "/terms", "/privacy"]);
+    const rules = JSON.stringify(robotsRules({ marketing: false }));
+    expect(rules).not.toContain("/qr-code-generator");
+    // Every page in the folder that is switched off has to be marked, or it would stay in the sitemap as a 404.
+    const folder = readdirSync("src/app/(marketing)/(product)", { withFileTypes: true }).filter((entry) =>
+      entry.isDirectory(),
+    );
+    expect(folder.length).toBeGreaterThan(0);
+    for (const { name } of folder) expect(shown, name).not.toContain(`/${name}`);
+  });
+
   it("take their head from the list", () => {
     for (const page of PUBLIC_PAGES) {
-      const file = ["(marketing)", "(auth)"]
+      const file = ["(marketing)", "(marketing)/(product)", "(auth)"]
         .map((group) => path.join("src/app", group, page.path, "page.tsx"))
         .find((candidate) => existsSync(candidate));
       if (file) expect(readFileSync(file, "utf8"), file).toContain(`pageMetadata("${page.path}")`);

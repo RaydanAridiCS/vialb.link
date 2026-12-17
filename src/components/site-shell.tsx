@@ -5,7 +5,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, GITHUB_URL } from "@/lib/constants";
-import { PUBLIC_PAGES, type FooterColumn, type PublicPage } from "@/lib/public-pages";
+import { env } from "@/lib/env";
+import { listedPages, type FooterColumn } from "@/lib/public-pages";
 import { cn } from "@/lib/utils";
 import { getSession } from "@/server/auth/session";
 
@@ -23,12 +24,20 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
-const NAV_LINKS: SiteNavLink[] = [
-  { href: "/demo", label: "Live demo" },
-  { href: "/#bio", label: "Bio pages" },
-  { href: "/#compare", label: "Compare" },
-  { href: "/#features", label: "Features" },
-];
+/** A private copy has no pages about the product, so its menu points at the parts of the home page. */
+const NAV_LINKS: SiteNavLink[] = env.MARKETING_PAGES
+  ? [
+      { href: "/link-in-bio", label: "Bio pages" },
+      { href: "/qr-code-generator", label: "QR codes" },
+      { href: "/#compare", label: "Compare" },
+      { href: "/demo", label: "Live demo" },
+    ]
+  : [
+      { href: "/demo", label: "Live demo" },
+      { href: "/#bio", label: "Bio pages" },
+      { href: "/#compare", label: "Compare" },
+      { href: "/#features", label: "Features" },
+    ];
 
 export async function SiteHeader() {
   // The public pages stay up without a database; the header then looks signed out.
@@ -90,8 +99,7 @@ export async function SiteHeader() {
 
 /** The public pages that name this column, in the order of the list. */
 function footerPages(column: FooterColumn): SiteNavLink[] {
-  const pages: readonly PublicPage[] = PUBLIC_PAGES;
-  return pages.flatMap(({ path, footer }) =>
+  return listedPages(env.MARKETING_PAGES).flatMap(({ path, footer }) =>
     footer?.column === column ? [{ href: path, label: footer.label }] : [],
   );
 }
@@ -100,12 +108,19 @@ const FOOTER_COLUMNS: { title: string; links: SiteNavLink[] }[] = [
   {
     title: "Product",
     links: [
-      { href: "/#bio", label: "Bio pages" },
-      { href: "/#compare", label: "Compare" },
+      ...(env.MARKETING_PAGES
+        ? []
+        : [
+            { href: "/#bio", label: "Bio pages" },
+            { href: "/#compare", label: "Compare" },
+          ]),
       { href: "/#features", label: "Features" },
       ...footerPages("Product"),
     ],
   },
+  { title: "Free tools", links: footerPages("Free tools") },
+  { title: "Compare", links: footerPages("Compare") },
+  { title: "Guides", links: footerPages("Guides") },
   {
     title: "Example reports",
     links: [
@@ -122,43 +137,45 @@ const FOOTER_COLUMNS: { title: string; links: SiteNavLink[] }[] = [
       ...footerPages("About"),
     ],
   },
-];
+].filter((column) => column.links.length > 0);
 
 export function SiteFooter() {
   return (
     <footer className="border-t">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div className="space-y-3">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 pb-10">
           <Logo />
-          <p className="max-w-xs text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Short links, QR codes, bio pages and click reports. Free and open source.
           </p>
         </div>
-        {FOOTER_COLUMNS.map((column) => (
-          <nav key={column.title} aria-label={column.title} className="space-y-3">
-            <h2 className="text-sm font-medium">{column.title}</h2>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              {column.links.map((link) => (
-                <li key={link.href}>
-                  {link.external ? (
-                    <a
-                      href={link.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="transition-colors hover:text-foreground"
-                    >
-                      {link.label}
-                    </a>
-                  ) : (
-                    <Link href={link.href} className="transition-colors hover:text-foreground">
-                      {link.label}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+          {FOOTER_COLUMNS.map((column) => (
+            <nav key={column.title} aria-label={column.title} className="space-y-3">
+              <h2 className="text-sm font-medium">{column.title}</h2>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    {link.external ? (
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="transition-colors hover:text-foreground"
+                      >
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link href={link.href} className="transition-colors hover:text-foreground">
+                        {link.label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
       </div>
       <div className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">

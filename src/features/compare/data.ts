@@ -37,7 +37,10 @@ export interface Tool {
 }
 
 export interface OtherTool extends Tool {
+  /** Their page with the plans. */
   source: string;
+  /** Another of their own pages that some answers come from. */
+  moreSources?: readonly { label: string; url: string }[];
   /** ISO day. */
   checked: string;
 }
@@ -65,10 +68,16 @@ export const OTHERS = [
     name: "Linktree",
     plan: "Free plan",
     source: "https://linktr.ee/s/pricing",
+    moreSources: [
+      {
+        label: "help article on insights",
+        url: "https://linktr.ee/help/en/articles/5434178-understanding-linktree-s-plans",
+      },
+    ],
     checked: "2026-12-17",
     answers: {
       links: yes("Unlimited basic links"),
-      history: paid("From Starter, $9 a month"),
+      history: limited("28 days"),
       bio: yes(),
       routing: paid("Premium, $35 a month"),
       branding: paid("Pro, $17 a month"),

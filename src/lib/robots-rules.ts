@@ -1,4 +1,4 @@
-import { PUBLIC_PAGES } from "@/lib/public-pages";
+import { listedPages } from "@/lib/public-pages";
 
 /**
  * Short links live at the root, next to the pages, so the rules start from "nothing" and name what is open.
@@ -48,14 +48,14 @@ export interface RobotsRule {
   disallow: string[];
 }
 
-export function robotsRules(): RobotsRule[] {
+export function robotsRules({ marketing }: { marketing: boolean }): RobotsRule[] {
   return [
     {
       userAgent: "*",
       allow: [
         // "$" ends the address, so that "/demo" does not open a short link called "/demolition". "?" is the same page
         // with a query, such as a campaign tag.
-        ...PUBLIC_PAGES.flatMap(({ path }) => [`${path}$`, `${path}?`]),
+        ...listedPages(marketing).flatMap(({ path }) => [`${path}$`, `${path}?`]),
         "/@",
         ...ASSETS,
       ],

@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 
 const LINK = "underline underline-offset-4 hover:decoration-2";
 
-const QUESTIONS: { question: string; answer: ReactNode }[] = [
+export interface Question {
+  question: string;
+  answer: ReactNode;
+}
+
+const QUESTIONS: Question[] = [
   {
     question: "What does it cost?",
     answer:
@@ -48,10 +53,10 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   },
 ];
 
-export function Questions() {
+export function Questions({ items = QUESTIONS }: { items?: readonly Question[] }) {
   return (
     <div className="border-t">
-      {QUESTIONS.map(({ question, answer }) => (
+      {items.map(({ question, answer }) => (
         <details key={question} className="group border-b">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-md py-5 text-lg font-medium outline-none focus-visible:ring-4 focus-visible:ring-ring/25 [&::-webkit-details-marker]:hidden">
             {question}

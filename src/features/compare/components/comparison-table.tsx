@@ -103,9 +103,25 @@ export function ComparisonSources({ tools, className }: { tools: readonly OtherT
           >
             {tool.name}
           </a>
+          {tool.moreSources?.map((more) => (
+            <span key={more.url}>
+              {" "}
+              (and its{" "}
+              <a
+                href={more.url}
+                target="_blank"
+                rel="noreferrer nofollow"
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                {more.label}
+              </a>
+              )
+            </span>
+          ))}
         </span>
       ))}
-      . Prices are per month when paid monthly. &ldquo;Not stated&rdquo; means the page does not say.
+      . Prices are in US dollars, per month when paid monthly, and can differ by country. &ldquo;Not
+      stated&rdquo; means the page does not say.
     </p>
   );
 }

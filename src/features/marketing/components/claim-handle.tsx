@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { handleProblem, normalizeHandle } from "@/lib/bio";
 import { withReturnPath } from "@/lib/return-path";
+import { useEarlyInput } from "@/lib/use-early-input";
 
 /**
  * Takes the wanted name along to the "create your page" step, through sign-up when needed. Whether it is free is only
@@ -17,6 +18,7 @@ export function ClaimHandle({ host, signedIn }: { host: string; signedIn: boolea
   const router = useRouter();
   const [value, setValue] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const field = useEarlyInput(setValue);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -45,6 +47,7 @@ export function ClaimHandle({ host, signedIn }: { host: string; signedIn: boolea
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
+            ref={field}
             value={value}
             onChange={(event) => {
               setValue(event.target.value);
