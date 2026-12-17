@@ -1,5 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import { bioLook } from "@/lib/bio-looks";
+import { DEFAULT_BIO_STYLE } from "@/lib/bio-style";
 import { cardVersion, CARD_HEIGHT, CARD_WIDTH, type CardDesign } from "@/lib/social-card";
 import { ValidationError } from "@/server/errors";
 import { buildFixture, SITE_URL, users } from "../support/fixtures";
@@ -55,11 +57,51 @@ describe("CardService", () => {
 
   it("draws a card for a bio page, again when the page changes", async () => {
     const { f } = await setup();
-    const page = { handle: "alice", displayName: null, bio: "Two\nlines <b>", theme: "ink" as const };
+    const page = {
+      handle: "alice",
+      displayName: null,
+      bio: "Two\nlines <b>",
+      avatarUrl: null,
+      backgroundUrl: null,
+      theme: "ink" as const,
+      style: DEFAULT_BIO_STYLE,
+    };
     const first = await f.card.forBioPage(page);
     expect(await sharp(first.body).metadata()).toMatchObject({ width: CARD_WIDTH, height: CARD_HEIGHT });
     expect((await f.card.forBioPage(page)).body).toBe(first.body);
     expect((await f.card.forBioPage({ ...page, displayName: "Alice" })).body).not.toBe(first.body);
+  });
+
+  it("puts the uploaded picture of a bio page on its card, and carries on without it", async () => {
+    const { f } = await setup();
+    const red = { create: { width: 60, height: 60, channels: 3 as const, background: "#ff0000" } };
+    const file = new Uint8Array(await sharp(red).png().toBuffer());
+    const { id, url } = await f.media.upload(users.alice, "avatar", file);
+    const look = bioLook("terrace");
+    const page = {
+      handle: "alice",
+      displayName: "Alice",
+      bio: null,
+      avatarUrl: url,
+      backgroundUrl: null,
+      theme: look?.theme ?? ("paper" as const),
+      style: DEFAULT_BIO_STYLE,
+    };
+    const pixel = async (over: Partial<typeof page>, left: number, top = 315) => {
+      const { body } = await f.card.forBioPage({ ...page, ...over });
+      const region = sharp(body).extract({ left, top, width: 1, height: 1 }).removeAlpha().raw();
+      return [...(await region.toBuffer())];
+    };
+    const isRed = ([r = 0, g = 0, b = 0]: number[]) => r > 240 && g < 20 && b < 20;
+    expect(isRed(await pixel({}, 219))).toBe(true);
+    // A round picture leaves the corner alone; a large one fills that side from edge to edge.
+    expect(isRed(await pixel({}, 10, 10))).toBe(false);
+    expect(isRed(await pixel({ style: look?.style ?? DEFAULT_BIO_STYLE }, 10, 10))).toBe(true);
+    // Pictures on other websites are not fetched.
+    expect(isRed(await pixel({ avatarUrl: "https://img.example/me.png" }, 219))).toBe(false);
+    expect(
+      isRed(await pixel({ avatarUrl: url.replace(id, "0197a000-0000-7000-8000-000000000000") }, 219)),
+    ).toBe(false);
   });
 
   it("really draws the card: the background takes the palette colour and the text leaves marks", async () => {

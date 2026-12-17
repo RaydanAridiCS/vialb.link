@@ -4,6 +4,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { after } from "next/server";
 import { cache } from "react";
 import { JsonLd } from "@/components/json-ld";
+import { bioCardVersion } from "@/lib/bio-card";
 import { APP_NAME } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { profilePage } from "@/lib/structured-data";
@@ -22,7 +23,9 @@ export async function generateMetadata({ params }: PageProps<"/u/[handle]">): Pr
   if (!page) return { title: "Page not found", robots: { index: false, follow: false } };
   const { title } = page.seo;
   const description = page.seo.description ?? `${page.displayName ?? `@${page.handle}`} on ${APP_NAME}`;
-  const images = [{ url: `/api/bio/${page.handle}/card.png`, width: 1200, height: 630 }];
+  // Apps keep a picture for as long as its address stays the same, so a changed page gets a new one.
+  const url = `/api/bio/${page.handle}/card.png?v=${bioCardVersion(page)}`;
+  const images = [{ url, width: 1200, height: 630, alt: title }];
   return {
     title,
     description,

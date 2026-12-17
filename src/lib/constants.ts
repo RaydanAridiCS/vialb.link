@@ -42,6 +42,7 @@ export const RESERVED_CODES: ReadonlySet<string> = new Set(
     "sitemap.xml",
     "manifest.webmanifest",
     "opengraph-image",
+    "og",
     "twitter-image",
     "icon",
     "apple-icon",

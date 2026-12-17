@@ -13,3 +13,8 @@ export const MEDIA_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,image/avi
 export function mediaUrl(id: string): string {
   return `/api/media/${id}`;
 }
+
+/** The other way round: the id in such an address, or `null` for a picture that lives somewhere else. */
+export function mediaIdOf(url: string): string | null {
+  return /^\/api\/media\/([0-9a-f-]{36})$/.exec(url)?.[1] ?? null;
+}

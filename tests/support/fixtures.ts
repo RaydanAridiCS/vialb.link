@@ -381,6 +381,15 @@ export function buildFixture(options: FixtureOptions = {}) {
     personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
   });
   const bioSubscriberRepo = new InMemoryBioSubscriberRepository();
+  const media = new MediaService({
+    media: mediaRepo,
+    users: userRepo,
+    images,
+    abuse,
+    clock,
+    personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
+  });
+
   return {
     clock,
     workspaceRepo,
@@ -401,14 +410,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     folderRepo,
     mediaRepo,
     images,
-    media: new MediaService({
-      media: mediaRepo,
-      users: userRepo,
-      images,
-      abuse,
-      clock,
-      personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
-    }),
+    media,
     conversions,
     conversionRepo,
     preferencesRepo,
@@ -450,7 +452,7 @@ export function buildFixture(options: FixtureOptions = {}) {
       clock,
       logger,
     }),
-    card: new CardService({ linkRepo, siteUrl: SITE_URL, clock, previews: linkPreviews }),
+    card: new CardService({ linkRepo, siteUrl: SITE_URL, clock, previews: linkPreviews, media }),
     qr: new QrService({ links, linkRepo, siteUrl: SITE_URL }),
     apiKeys: new ApiKeyService({ apiKeys: apiKeyRepo, users: userRepo, workspaces: workspaceRepo, clock }),
     admin: new AdminService({ users: userRepo, links: linkRepo, clicks: clickRepo, clock }),

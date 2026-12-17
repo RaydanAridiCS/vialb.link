@@ -2,7 +2,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { pageMetadata } from "@/lib/page-metadata";
-import { PUBLIC_PAGES } from "@/lib/public-pages";
+import { pageImageSvg } from "@/features/marketing/page-image";
+import { PUBLIC_PAGES, shareImagePath } from "@/lib/public-pages";
 import { PREVIEW_AGENTS, robotsRules } from "@/lib/robots-rules";
 import { breadcrumbs, profilePage, siteGraph } from "@/lib/structured-data";
 
@@ -45,6 +46,7 @@ describe("robots.txt", () => {
       "/favicon.ico",
       "/icon.svg?abc",
       "/opengraph-image?abc",
+      "/og/home.png?v=2026-12-17",
       "/api/media/0192",
       "/api/bio/maya/card.png",
     ]) {
@@ -74,7 +76,14 @@ describe("robots.txt", () => {
     expect(PREVIEW_AGENTS).toContain("Twitterbot");
     expect(PREVIEW_AGENTS).toContain("LinkedInBot");
     for (const agent of PREVIEW_AGENTS) {
-      for (const path of ["/", "/abc1234", "/abc1234/card", "/@maya", "/api/bio/maya/card.png"]) {
+      for (const path of [
+        "/",
+        "/abc1234",
+        "/abc1234/card",
+        "/og/home.png",
+        "/@maya",
+        "/api/bio/maya/card.png",
+      ]) {
         expect(allowed(agent, path), `${agent} ${path}`).toBe(true);
       }
       for (const path of ["/dashboard/links", "/admin", "/api/v1/links", "/invite/token", "/stats/token"]) {
@@ -113,6 +122,18 @@ describe("public pages", () => {
       .filter((file) => file.endsWith("page.tsx") && !file.includes("["))
       .map((file) => `/${file.replace(/\/?page\.tsx$/, "")}`);
     for (const route of marketing) expect(listed.has(route), route).toBe(true);
+  });
+
+  it("each have a share image of their own, with everything inside its edges", () => {
+    const paths = PUBLIC_PAGES.map((page) => shareImagePath(page.path));
+    expect(new Set(paths).size).toBe(PUBLIC_PAGES.length);
+    for (const page of PUBLIC_PAGES) {
+      expect(JSON.stringify(pageMetadata(page.path).twitter)).toContain(shareImagePath(page.path));
+      const svg = pageImageSvg(page, "vialb.link");
+      expect(svg).toContain('width="1200" height="630"');
+      expect(svg, page.path).not.toMatch(/NaN|undefined|null|<text/);
+      expect(pageImageSvg(page, "vialb.link").replaceAll(/c\d+/g, "")).toBe(svg.replaceAll(/c\d+/g, ""));
+    }
   });
 
   it("take their head from the list", () => {

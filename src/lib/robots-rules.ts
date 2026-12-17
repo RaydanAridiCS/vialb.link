@@ -14,6 +14,7 @@ const ASSETS = [
   "/icons/",
   "/manifest.webmanifest",
   "/opengraph-image",
+  "/og/",
   "/api/media/",
   "/api/bio/*/card.png",
   "/api/v1/openapi.json",

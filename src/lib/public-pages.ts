@@ -15,7 +15,12 @@ export interface PublicPage {
   priority: number;
   /** Where the footer links to it; pages without one are linked from elsewhere. */
   footer?: { column: FooterColumn; label: string };
+  /** What other apps show when the page is shared. The headline is the page's title unless given. */
+  share: { art: ShareArt; headline?: string };
 }
+
+/** What is drawn beside the headline of a share image; see `src/features/marketing/page-image.ts`. */
+export type ShareArt = "stage" | "bio" | "qr" | "report" | "shorten" | "utm" | "server" | "api" | "compare";
 
 export type FooterColumn = "Product" | "About";
 
@@ -29,6 +34,7 @@ export const PUBLIC_PAGES = [
       "Shorten links, make QR codes and build a bio page for free. See which clicks came from where, and change a link's destination at any time. Open source.",
     updated: "2026-12-17",
     priority: 1,
+    share: { art: "stage", headline: "Short links, QR codes and a bio page. All of it free." },
   },
   {
     path: "/demo",
@@ -38,6 +44,7 @@ export const PUBLIC_PAGES = [
     updated: "2026-12-17",
     priority: 0.7,
     footer: { column: "Product", label: "Live demo" },
+    share: { art: "report", headline: "See what a single link can tell you" },
   },
   {
     path: "/docs/api",
@@ -46,6 +53,7 @@ export const PUBLIC_PAGES = [
     updated: "2026-12-17",
     priority: 0.5,
     footer: { column: "Product", label: "API reference" },
+    share: { art: "api", headline: "Make short links from your own code" },
   },
   {
     path: "/sign-up",
@@ -54,6 +62,7 @@ export const PUBLIC_PAGES = [
     updated: "2026-12-17",
     priority: 0.6,
     footer: { column: "Product", label: "Create an account" },
+    share: { art: "stage" },
   },
   {
     path: "/sign-in",
@@ -61,6 +70,7 @@ export const PUBLIC_PAGES = [
     description: `Sign in to ${APP_NAME} to manage your short links, QR codes and bio page.`,
     updated: "2026-12-17",
     priority: 0.3,
+    share: { art: "stage" },
   },
   {
     path: "/terms",
@@ -69,6 +79,7 @@ export const PUBLIC_PAGES = [
     updated: "2026-12-03",
     priority: 0.2,
     footer: { column: "About", label: "Terms of use" },
+    share: { art: "shorten" },
   },
   {
     path: "/privacy",
@@ -77,10 +88,16 @@ export const PUBLIC_PAGES = [
     updated: "2026-12-03",
     priority: 0.2,
     footer: { column: "About", label: "Privacy policy" },
+    share: { art: "shorten" },
   },
 ] as const satisfies readonly PublicPage[];
 
 export type PublicPath = (typeof PUBLIC_PAGES)[number]["path"];
+
+/** The page's share image: `/og/home.png`, `/og/docs-api.png`. */
+export function shareImagePath(path: string): string {
+  return `/og/${path === "/" ? "home" : path.slice(1).replaceAll("/", "-")}.png`;
+}
 
 export function publicPage(path: PublicPath): PublicPage {
   // The type only allows paths from the list above.
