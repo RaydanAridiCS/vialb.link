@@ -29,7 +29,8 @@ const NAV_LINKS: SiteNavLink[] = env.MARKETING_PAGES
   ? [
       { href: "/link-in-bio", label: "Bio pages" },
       { href: "/qr-code-generator", label: "QR codes" },
-      { href: "/#compare", label: "Compare" },
+      { href: "/compare", label: "Compare" },
+      { href: "/guides", label: "Guides" },
       { href: "/demo", label: "Live demo" },
     ]
   : [
@@ -45,14 +46,14 @@ export async function SiteHeader() {
   return (
     <SiteHeaderFrame>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-5 lg:gap-8">
           <Logo />
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap text-foreground/70 transition-colors hover:text-foreground lg:px-3"
+                className="rounded-md px-2 py-1.5 text-sm whitespace-nowrap text-foreground/70 transition-colors hover:text-foreground lg:px-3"
               >
                 {link.label}
               </Link>
@@ -60,7 +61,7 @@ export async function SiteHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" asChild className="hidden sm:inline-flex">
+          <Button variant="ghost" size="icon" asChild className="hidden lg:inline-flex">
             <a href={GITHUB_URL} target="_blank" rel="noreferrer" aria-label="GitHub repository">
               <GithubIcon className="size-4" />
             </a>
@@ -122,12 +123,15 @@ const FOOTER_COLUMNS: { title: string; links: SiteNavLink[] }[] = [
   { title: "Compare", links: footerPages("Compare") },
   { title: "Guides", links: footerPages("Guides") },
   {
+    // Left out where the other columns need the room; the demo page itself links to all three.
     title: "Example reports",
-    links: [
-      { href: "/demo?scenario=menu", label: "Restaurant menu" },
-      { href: "/demo?scenario=launch", label: "Product launch" },
-      { href: "/demo?scenario=podcast", label: "Podcast" },
-    ],
+    links: env.MARKETING_PAGES
+      ? []
+      : [
+          { href: "/demo?scenario=menu", label: "Restaurant menu" },
+          { href: "/demo?scenario=launch", label: "Product launch" },
+          { href: "/demo?scenario=podcast", label: "Podcast" },
+        ],
   },
   {
     title: "About",

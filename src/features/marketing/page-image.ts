@@ -1,4 +1,12 @@
-import { OTHERS, VIALB, type AnswerKind } from "@/features/compare/data";
+import {
+  answerOf,
+  FEATURES,
+  OTHERS,
+  otherTool,
+  VIALB,
+  type AnswerKind,
+  type OtherTool,
+} from "@/features/compare/data";
 import { buildDemoAnalytics } from "@/features/demo/generate";
 import { topSources } from "./top-sources";
 import { MAYA, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
@@ -50,23 +58,32 @@ const MARK_OF: Record<AnswerKind, Mark> = {
   unknown: "unknown",
 };
 
+/** Short enough for the picture. */
+const ROW_NAMES: Record<(typeof FEATURES)[number]["id"], string> = {
+  links: "New links",
+  edit: "Change the target",
+  history: "Click history",
+  qr: "QR codes",
+  bio: "Bio page",
+  protect: "End date",
+  routing: "By device, country",
+  branding: "No branding",
+  domain: "Own domain",
+};
+
+/** Only what the other tool's pages answer: in a picture without a legend, "not stated" would look like "no". */
 function comparison(path: string): string {
-  const other = OTHERS.find((tool) => path === `/compare/${tool.id}`);
-  const answers: Partial<Record<string, { kind: AnswerKind }>> = other?.answers ?? {};
-  const rows = (
-    [
-      ["edit", "Change the target"],
-      ["history", "Click history"],
-      ["qr", "QR codes"],
-      ["bio", "Bio page"],
-      ["protect", "Expiry date"],
-      ["domain", "Own domain"],
-    ] as const
-  ).map(
-    ([id, label]) =>
-      [label, MARK_OF[VIALB.answers[id].kind], MARK_OF[answers[id]?.kind ?? "unknown"]] as const,
-  );
-  return place(versus([VIALB.name, other?.name ?? "Others"], rows), 640, 92);
+  const id = path.replace("/compare/", "");
+  const other: OtherTool = otherTool(id) ?? OTHERS[0];
+  const rows = FEATURES.flatMap((feature) => {
+    const { kind } = answerOf(other, feature.id);
+    return kind === "unknown"
+      ? []
+      : [[ROW_NAMES[feature.id], MARK_OF[answerOf(VIALB, feature.id).kind], MARK_OF[kind]] as const];
+  });
+  // The last row stays: it is the domain, where the others are ahead.
+  const shown = rows.length > 6 ? [...rows.slice(0, 5), ...rows.slice(-1)] : rows;
+  return place(versus([VIALB.name, other.name], shown), 640, 92 + (6 - shown.length) * 29);
 }
 
 const ART: Record<ShareArt, (context: { host: string; path: string }) => string> = {

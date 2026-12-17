@@ -1,6 +1,6 @@
 import { Check, Minus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { answerOf, FEATURES, VIALB, type Answer, type OtherTool } from "../data";
+import { answerOf, FEATURES, MORE_FEATURES, VIALB, type Answer, type OtherTool } from "../data";
 
 const ICONS = { yes: Check, no: X, paid: Minus, limited: Minus, unknown: null } as const;
 
@@ -23,7 +23,17 @@ function Cell({ answer, own = false }: { answer: Answer; own?: boolean }) {
 }
 
 /** Free plans side by side. Wide tables scroll inside their own box on small screens. */
-export function ComparisonTable({ tools, className }: { tools: readonly OtherTool[]; className?: string }) {
+export function ComparisonTable({
+  tools,
+  detailed = false,
+  className,
+}: {
+  tools: readonly OtherTool[];
+  /** With the rows that only matter next to a single tool. */
+  detailed?: boolean;
+  className?: string;
+}) {
+  const features = detailed ? [...FEATURES, ...MORE_FEATURES] : FEATURES;
   const labels = tools.map((tool) => tool.name).join(", ");
   return (
     <div
@@ -38,12 +48,17 @@ export function ComparisonTable({ tools, className }: { tools: readonly OtherToo
       <table
         className={cn(
           "w-full border-collapse text-left text-sm",
-          tools.length > 1 && "min-w-[43rem] sm:min-w-[52rem]",
+          tools.length > 3 ? "min-w-[68rem]" : tools.length > 1 && "min-w-[43rem] sm:min-w-[52rem]",
         )}
       >
         <thead>
           <tr className="align-bottom">
-            <td className="sticky left-0 z-10 w-[8.25rem] bg-card p-4 sm:w-[22%] sm:p-5" />
+            <td
+              className={cn(
+                "sticky left-0 z-10 w-[8.25rem] bg-card p-4 sm:p-5",
+                tools.length > 3 ? "sm:w-[13%]" : "sm:w-[22%]",
+              )}
+            />
             <th scope="col" className="bg-stage p-4 font-normal text-stage-foreground sm:p-5">
               <span className="block font-display text-xl">{VIALB.name}</span>
               <span className="opacity-75">{VIALB.plan}</span>
@@ -57,7 +72,7 @@ export function ComparisonTable({ tools, className }: { tools: readonly OtherToo
           </tr>
         </thead>
         <tbody>
-          {FEATURES.map((feature) => (
+          {features.map((feature) => (
             <tr key={feature.id} className="border-t align-top">
               <th scope="row" className="sticky left-0 z-10 bg-card px-4 py-3.5 font-medium sm:px-5">
                 {feature.label}
@@ -90,8 +105,7 @@ export function ComparisonSources({ tools, className }: { tools: readonly OtherT
   const days = [...new Set(tools.map((tool) => tool.checked))].sort();
   return (
     <p className={cn("text-sm text-muted-foreground", className)}>
-      Read on {days.map((day) => DAY.format(new Date(`${day}T00:00:00Z`))).join(" and ")} from the pricing
-      pages of{" "}
+      Read on {days.map((day) => DAY.format(new Date(`${day}T00:00:00Z`))).join(" and ")} on their own pages:{" "}
       {tools.map((tool, index) => (
         <span key={tool.id}>
           {index > 0 ? (index === tools.length - 1 ? " and " : ", ") : null}
@@ -105,8 +119,7 @@ export function ComparisonSources({ tools, className }: { tools: readonly OtherT
           </a>
           {tool.moreSources?.map((more) => (
             <span key={more.url}>
-              {" "}
-              (and its{" "}
+              , its{" "}
               <a
                 href={more.url}
                 target="_blank"
@@ -115,12 +128,11 @@ export function ComparisonSources({ tools, className }: { tools: readonly OtherT
               >
                 {more.label}
               </a>
-              )
             </span>
           ))}
         </span>
       ))}
-      . Prices are in US dollars, per month when paid monthly, and can differ by country. &ldquo;Not
+      . Prices are in US dollars as shown there, and can differ by country and by how you pay. &ldquo;Not
       stated&rdquo; means the page does not say.
     </p>
   );

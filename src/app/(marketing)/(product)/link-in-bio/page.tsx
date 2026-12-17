@@ -1,5 +1,8 @@
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
+import { Button } from "@/components/ui/button";
 import { ProfileStepsList } from "@/features/bio/components/profile-steps-list";
 import { ComparisonSources, ComparisonTable } from "@/features/compare/components/comparison-table";
 import { otherTool } from "@/features/compare/data";
@@ -118,7 +121,7 @@ export default async function LinkInBioPage() {
       <PageSection
         id="profiles"
         title="Where the link goes in each app"
-        intro="Every app hides it somewhere else. These steps come from their own help pages."
+        intro="Every app hides it somewhere else, and renames the button now and then."
       >
         <ProfileStepsList roomy className="overflow-hidden rounded-xl border bg-card" />
       </PageSection>
@@ -131,6 +134,11 @@ export default async function LinkInBioPage() {
         >
           <ComparisonTable tools={[linktree]} />
           <ComparisonSources tools={[linktree]} className="mt-4" />
+          <Button variant="outline" className="mt-6" asChild>
+            <Link href="/compare/linktree">
+              The longer comparison <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </Button>
         </PageSection>
       ) : null}
 

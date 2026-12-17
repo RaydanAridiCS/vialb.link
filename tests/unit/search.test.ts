@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { isOtherToolId, OTHERS } from "@/features/compare/data";
 import { pageMetadata } from "@/lib/page-metadata";
 import { pageImageSvg } from "@/features/marketing/page-image";
 import { listedPages, PUBLIC_PAGES, shareImagePath } from "@/lib/public-pages";
 import { PREVIEW_AGENTS, robotsRules } from "@/lib/robots-rules";
-import { breadcrumbs, profilePage, siteGraph } from "@/lib/structured-data";
+import { article, breadcrumbs, profilePage, siteGraph } from "@/lib/structured-data";
 
 /** The way Google reads robots.txt: the longest matching rule wins, and "allow" wins a tie. */
 function allowed(agent: string, url: string): boolean {
@@ -113,8 +114,12 @@ describe("public pages", () => {
       path.join("src/app", group),
     );
     for (const page of PUBLIC_PAGES) {
+      // "/compare/linktree" is served by "compare/[tool]", which knows the tools in the comparison data.
+      const tool = /^\/compare\/(.+)$/.exec(page.path)?.[1];
+      if (tool) expect(isOtherToolId(tool), page.path).toBe(true);
+      const folder = tool ? "/compare/[tool]" : page.path;
       const found = groups.some((group) =>
-        ["page.tsx", "route.ts"].some((file) => existsSync(path.join(group, page.path, file))),
+        ["page.tsx", "route.ts"].some((file) => existsSync(path.join(group, folder, file))),
       );
       expect(found, page.path).toBe(true);
     }
@@ -124,6 +129,7 @@ describe("public pages", () => {
       .filter((file) => file.endsWith("page.tsx") && !file.includes("["))
       .map((file) => `/${file.replace(/\([a-z]+\)\//, "").replace(/\/?page\.tsx$/, "")}`);
     for (const route of marketing) expect(listed.has(route), route).toBe(true);
+    for (const { id } of OTHERS) expect(listed.has(`/compare/${id}`), id).toBe(true);
   });
 
   it("each have a share image of their own, with everything inside its edges", () => {
@@ -148,7 +154,10 @@ describe("public pages", () => {
       entry.isDirectory(),
     );
     expect(folder.length).toBeGreaterThan(0);
-    for (const { name } of folder) expect(shown, name).not.toContain(`/${name}`);
+    for (const { name } of folder) {
+      const left = shown.filter((page) => page === `/${name}` || page.startsWith(`/${name}/`));
+      expect(left, name).toEqual([]);
+    }
   });
 
   it("take their head from the list", () => {
@@ -167,6 +176,17 @@ describe("structured data", () => {
     expect(text).toContain('"@type":"SoftwareApplication"');
     expect(text).toContain('"price":"0"');
     expect(text).not.toMatch(/"(aggregateRating|review|interactionStatistic)"/);
+  });
+
+  it("describes a guide with its date and its own address", () => {
+    const data = article("https://vialb.link", "/guides/qr-code-menu");
+    expect(data).toMatchObject({
+      "@type": "Article",
+      headline: "How to make a QR code for a menu",
+      mainEntityOfPage: "https://vialb.link/guides/qr-code-menu",
+      image: "https://vialb.link/og/guides-qr-code-menu.png",
+    });
+    expect(data.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("numbers the steps of a trail", () => {

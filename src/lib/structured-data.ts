@@ -1,5 +1,5 @@
 import { APP_NAME, GITHUB_URL } from "@/lib/constants";
-import { publicPage, type PublicPath } from "@/lib/public-pages";
+import { publicPage, shareImagePath, type PublicPath } from "@/lib/public-pages";
 
 /**
  * schema.org descriptions for search engines. Only what the page itself shows: no ratings, no user numbers.
@@ -84,6 +84,23 @@ export function profilePage(siteUrl: string, page: ProfileFacts): JsonLdNode {
       ...(page.avatarUrl ? { image: new URL(page.avatarUrl, siteUrl).href } : {}),
       ...(sameAs.length > 0 ? { sameAs } : {}),
     },
+  };
+}
+
+/** A guide: what it explains and when it was last checked. */
+export function article(siteUrl: string, path: PublicPath): JsonLdNode {
+  const { title, description, updated } = publicPage(path);
+  const publisher = { "@type": "Organization", "@id": `${siteUrl}/#organization`, name: APP_NAME };
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: title,
+    description,
+    dateModified: updated,
+    image: `${siteUrl}${shareImagePath(path)}`,
+    mainEntityOfPage: `${siteUrl}${path}`,
+    author: publisher,
+    publisher,
   };
 }
 

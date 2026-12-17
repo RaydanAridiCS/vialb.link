@@ -20,7 +20,13 @@ export const FEATURES = [
   { id: "branding", label: "Without their branding" },
   { id: "domain", label: "Your own domain" },
 ] as const;
-export type FeatureId = (typeof FEATURES)[number]["id"];
+
+/** Rows that only the page about one tool has room for. */
+export const MORE_FEATURES = [
+  { id: "team", label: "Working as a team" },
+  { id: "source", label: "Open source" },
+] as const;
+export type FeatureId = (typeof FEATURES | typeof MORE_FEATURES)[number]["id"];
 
 const yes = (text = "Yes"): Answer => ({ kind: "yes", text });
 const no = (text = "No"): Answer => ({ kind: "no", text });
@@ -37,9 +43,9 @@ export interface Tool {
 }
 
 export interface OtherTool extends Tool {
-  /** Their page with the plans. */
+  /** Their page about the plans. */
   source: string;
-  /** Another of their own pages that some answers come from. */
+  /** Other pages of their own that some answers come from. */
   moreSources?: readonly { label: string; url: string }[];
   /** ISO day. */
   checked: string;
@@ -59,6 +65,8 @@ export const VIALB = {
     routing: yes("Included"),
     branding: yes("One switch"),
     domain: no("Not yet"),
+    team: yes("Included"),
+    source: yes("MIT licence"),
   },
 } as const satisfies Tool;
 
@@ -91,12 +99,37 @@ export const OTHERS = [
     checked: "2026-12-17",
     answers: {
       links: limited("5 a month"),
-      edit: no(),
-      history: no("None"),
+      edit: paid("Core, 5 a month"),
+      history: paid("Core, 30 days"),
       qr: limited("2 a month"),
       bio: limited("2 landing pages"),
       protect: no("No expiry dates"),
-      domain: no(),
+      domain: paid("Core, $10 a month"),
+      team: paid("Enterprise"),
+    },
+  },
+  {
+    id: "tinyurl",
+    name: "TinyURL",
+    plan: "Free plan",
+    source: "https://tinyurl.com/blog/whats-included-in-tinyurls-free-plan/",
+    moreSources: [
+      {
+        label: "article on changing a link",
+        url: "https://tinyurl.com/blog/change-destination-short-links-tinyurl-free/",
+      },
+      {
+        label: "article on domains",
+        url: "https://tinyurl.com/blog/how-shorten-url-using-domain/",
+      },
+    ],
+    checked: "2026-12-17",
+    answers: {
+      links: yes("No end date, no account"),
+      edit: paid("Pro or Bulk"),
+      history: paid("Pro or Bulk"),
+      qr: yes("One for every link"),
+      domain: paid("Paid plans"),
     },
   },
   {
@@ -104,6 +137,7 @@ export const OTHERS = [
     name: "Dub",
     plan: "Free plan",
     source: "https://dub.co/pricing",
+    moreSources: [{ label: "source code", url: "https://github.com/dubinc/dub" }],
     checked: "2026-12-17",
     answers: {
       links: limited("25 a month"),
@@ -112,6 +146,8 @@ export const OTHERS = [
       protect: paid("Pro, $30 a month"),
       routing: paid("Pro, $30 a month"),
       domain: yes("Up to 3"),
+      team: paid("Pro, $30 a month"),
+      source: yes("AGPLv3, a small part commercial"),
     },
   },
   {
@@ -122,10 +158,12 @@ export const OTHERS = [
     checked: "2026-12-17",
     answers: {
       links: limited("10 a month"),
-      edit: no(),
+      edit: paid("Essentials"),
       history: limited("30 days"),
       qr: limited("10 a month, with a watermark"),
-      protect: no(),
+      protect: paid("Professional"),
+      domain: yes("One"),
+      team: paid("Professional"),
     },
   },
   {
@@ -136,8 +174,11 @@ export const OTHERS = [
     checked: "2026-12-17",
     answers: {
       links: limited("1,000 in total"),
+      history: limited("50,000 tracked clicks a month"),
       protect: paid("Pro, $18 a month"),
+      routing: paid("Hobby, $5 a month"),
       domain: yes("Up to 5"),
+      team: paid("Team, $48 a month"),
     },
   },
 ] as const satisfies readonly OtherTool[];
@@ -146,6 +187,10 @@ export type OtherToolId = (typeof OTHERS)[number]["id"];
 
 export function answerOf(tool: Tool, feature: FeatureId): Answer {
   return tool.answers[feature] ?? UNKNOWN;
+}
+
+export function isOtherToolId(id: string): id is OtherToolId {
+  return OTHERS.some((tool) => tool.id === id);
 }
 
 export function otherTool(id: string): OtherTool | null {

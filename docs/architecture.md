@@ -263,6 +263,19 @@ Almost every page is user-specific anyway (dashboard, analytics, settings), so
 static shells would bring little benefit. The root layout reads the nonce and
 passes it to `next-themes`; Next.js applies it to its own scripts automatically.
 
+### Public pages
+
+Every page that search engines should know is one entry in `src/lib/public-pages.ts`: its path, title, description,
+date, footer column and share image. robots.txt, the sitemap, the footer, each page's head and `/og/<name>.png` read from
+there, and `tests/unit/search.test.ts` fails when a page and the list disagree. Pages marked `marketing` live in
+`src/app/(marketing)/(product)` and disappear with `MARKETING_PAGES=false`.
+
+**Comparisons** (`/compare`): the facts are in `src/features/compare/data.ts`, each tool with the pages they were read on and
+the day. Write only what those pages say; leave a row out and the table shows "Not stated". The words around the table are
+in `pages.ts` next to it. When a price changes, change the fact, the text and `checked` together: a test compares the prices
+in both. **Guides** (`/guides`) are one page each, built from `src/features/guides/components/guide.tsx`; where an app keeps
+the link on a profile is in `src/lib/profile-steps.ts`.
+
 ## Security model
 
 - **Destinations**: only `http:`/`https:`; no embedded credentials; links back to

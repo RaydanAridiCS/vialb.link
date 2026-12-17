@@ -58,7 +58,7 @@ export function PageSection({
       <h2 id={`${id}-title`} className={cn(H2, "max-w-3xl")}>
         {title}
       </h2>
-      {intro ? <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{intro}</p> : null}
+      {intro ? <p className="mt-4 max-w-2xl text-lg text-pretty text-muted-foreground">{intro}</p> : null}
       <div className="mt-9 sm:mt-11">{children}</div>
     </section>
   );
@@ -88,6 +88,65 @@ export function Facts({ items }: { items: readonly { title: string; body: ReactN
         </div>
       ))}
     </dl>
+  );
+}
+
+export interface Step {
+  title: string;
+  body: ReactNode;
+}
+
+/** Things to do in this order: side by side when there are three short ones, otherwise one under the other. */
+export function Steps({ items, across = false }: { items: readonly Step[]; across?: boolean }) {
+  return (
+    <ol className={cn(across ? "grid gap-x-10 md:grid-cols-3" : "border-b")}>
+      {items.map((step, index) => (
+        <li
+          key={step.title}
+          className={cn(
+            "border-t py-6",
+            across ? "md:pb-0" : "grid grid-cols-[2.75rem_1fr] sm:grid-cols-[4rem_1fr]",
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "font-display text-4xl leading-none text-primary sm:text-5xl",
+              across && "block pb-4",
+            )}
+          >
+            {index + 1}
+          </span>
+          <div>
+            <h3 className="text-xl font-semibold">{step.title}</h3>
+            <div className="mt-1.5 max-w-prose leading-relaxed text-muted-foreground">{step.body}</div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Two choices next to each other; the green one is ours. */
+export function TwoSides({
+  ours,
+  other,
+}: {
+  ours: { title: string; children: ReactNode };
+  other: { title: string; children: ReactNode };
+}) {
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="relative isolate overflow-hidden rounded-xl bg-stage p-6 text-stage-foreground sm:p-9">
+        <Slash className="left-[82%] w-[24%]" />
+        <h3 className="font-display text-2xl sm:text-3xl">{ours.title}</h3>
+        <div className="mt-5 text-lg leading-relaxed">{ours.children}</div>
+      </div>
+      <div className="rounded-xl border bg-card p-6 sm:p-9">
+        <h3 className="font-display text-2xl sm:text-3xl">{other.title}</h3>
+        <div className="mt-5 text-lg leading-relaxed text-foreground/85">{other.children}</div>
+      </div>
+    </div>
   );
 }
 
@@ -125,21 +184,40 @@ export function Trail({
   );
 }
 
+const ALL_PAGES: readonly PublicPage[] = PUBLIC_PAGES;
+
 /** The other tools, by the line that describes them in search results. */
 export function MoreTools({ except }: { except: PublicPath }) {
-  const pages: readonly PublicPage[] = PUBLIC_PAGES;
-  const tools = pages.filter((page) => page.footer?.column === "Free tools" && page.path !== except);
   return (
-    <PageSection id="more" title="More free tools">
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {tools.map((page) => (
+    <MorePages
+      title="More free tools"
+      pages={ALL_PAGES.filter((page) => page.footer?.column === "Free tools" && page.path !== except)}
+    />
+  );
+}
+
+/** The other guides, without the overview. */
+export function MoreGuides({ except }: { except: PublicPath }) {
+  return (
+    <MorePages
+      title="More guides"
+      pages={ALL_PAGES.filter((page) => page.path.startsWith("/guides/") && page.path !== except)}
+    />
+  );
+}
+
+function MorePages({ title, pages }: { title: string; pages: readonly PublicPage[] }) {
+  return (
+    <PageSection id="more" title={title}>
+      <ul className={cn("grid gap-4", pages.length === 3 ? "lg:grid-cols-3" : "sm:grid-cols-2")}>
+        {pages.map((page) => (
           <li key={page.path}>
             <Link
               href={page.path}
               className="group flex h-full flex-col rounded-xl border bg-card p-6 outline-none hover:border-primary focus-visible:ring-4 focus-visible:ring-ring/25"
             >
               <span className="flex items-center justify-between gap-4 font-display text-xl">
-                {page.footer?.label}
+                {page.footer?.column === "Free tools" ? page.footer.label : page.title}
                 <ArrowRight
                   className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary"
                   aria-hidden

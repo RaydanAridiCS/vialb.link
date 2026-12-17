@@ -11,6 +11,8 @@ async function addFolder(page: Page, name: string) {
   await page.getByRole("button", { name: /^add$/i }).click();
   await expect(page.getByTestId("folder-item").filter({ hasText: name })).toBeVisible();
   await page.keyboard.press("Escape");
+  // The button closes the panel as long as it is still open.
+  await expect(page.getByLabel("New folder name")).toBeHidden();
 }
 
 async function apiKey(page: Page, name: string) {
