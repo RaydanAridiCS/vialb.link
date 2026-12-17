@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, BarChart3, Link2, Loader2, QrCode } from "lucide-react";
+import { ArrowRight, BarChart3, Loader2, QrCode } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import QRCode from "qrcode";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { Turnstile } from "@/components/turnstile";
@@ -14,6 +15,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { actionMessage } from "@/lib/action-error";
 import { CLAIM_TOKENS_STORAGE_KEY } from "@/lib/constants";
+import { withReturnPath } from "@/lib/return-path";
+import { completeUrl, keepPendingUrl, pendingUrl } from "@/lib/typed-url";
+import { cn } from "@/lib/utils";
 import { quickCreateLinkAction } from "../actions";
 import { destinationUrlSchema } from "../schemas";
 import { downloadDataUrl, QrPreview } from "./qr-preview";
@@ -28,18 +32,33 @@ export function storeClaimToken(token: string) {
   }
 }
 
+export interface QuickShortenProps {
+  signedIn: boolean;
+  anonymousAllowed: boolean;
+  turnstileSiteKey: string | null;
+  nonce?: string;
+  /** For the top of a public page. */
+  large?: boolean;
+  onUrlChange?: (url: string) => void;
+  onCreated?: (shortUrl: string, destinationUrl: string) => void;
+}
+
+const noUpdates = () => () => {};
+
 export function QuickShorten({
   signedIn,
   anonymousAllowed,
   turnstileSiteKey,
   nonce,
-}: {
-  signedIn: boolean;
-  anonymousAllowed: boolean;
-  turnstileSiteKey: string | null;
-  nonce?: string;
-}) {
-  const [url, setUrl] = useState("");
+  large = false,
+  onUrlChange,
+  onCreated,
+}: QuickShortenProps) {
+  const router = useRouter();
+  // What was typed before signing up, until something else is typed here.
+  const pending = useSyncExternalStore(noUpdates, pendingUrl, () => null);
+  const [typed, setUrl] = useState<string | null>(null);
+  const url = typed ?? (signedIn ? pending : null) ?? "";
   const [error, setError] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | undefined>();
   const [captchaReset, setCaptchaReset] = useState(0);
@@ -50,6 +69,8 @@ export function QuickShorten({
   const { execute, result, isPending, reset } = useAction(quickCreateLinkAction, {
     onSuccess: ({ data }) => {
       if (data?.claimToken) storeClaimToken(data.claimToken);
+      if (data) onCreated?.(data.link.shortUrl, data.link.destinationUrl);
+      keepPendingUrl(null);
       setUrl("");
       setShowQr(false);
     },
@@ -65,9 +86,14 @@ export function QuickShorten({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
-    const parsed = destinationUrlSchema.safeParse(url);
+    const parsed = destinationUrlSchema.safeParse(completeUrl(url));
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Invalid URL");
+      return;
+    }
+    if (!canCreate) {
+      keepPendingUrl(parsed.data);
+      router.push(withReturnPath("/sign-up", "/dashboard"));
       return;
     }
     if (needsCaptcha && !captchaToken) {
@@ -91,13 +117,17 @@ export function QuickShorten({
   }
 
   return (
-    <div className="w-full max-w-2xl space-y-4">
-      <form onSubmit={submit} className="space-y-3" noValidate>
+    <div className={cn("w-full space-y-4", large ? "mx-auto max-w-3xl" : "max-w-2xl")}>
+      <form onSubmit={submit} className="space-y-2" noValidate>
         <Label htmlFor="quick-url" className="sr-only">
           Paste a long URL
         </Label>
-        <div className="flex flex-col gap-2 rounded-lg border border-input bg-card p-1.5 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-ring/20 sm:flex-row sm:items-center">
-          <Link2 className="ml-3 hidden size-5 shrink-0 text-muted-foreground sm:block" aria-hidden />
+        <div
+          className={cn(
+            "flex flex-col gap-2 rounded-xl border bg-card p-1.5 transition-shadow focus-within:border-primary focus-within:ring-4 focus-within:ring-ring/20 sm:flex-row sm:items-center",
+            large ? "border-foreground/80 p-2 shadow-lifted dark:border-input" : "border-input",
+          )}
+        >
           <Input
             id="quick-url"
             name="url"
@@ -106,23 +136,28 @@ export function QuickShorten({
             autoComplete="off"
             placeholder="Paste a long URL…"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            className="h-12 border-0 bg-transparent text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
+            onChange={(e) => {
+              setUrl(e.target.value);
+              setError(null);
+              onUrlChange?.(e.target.value);
+            }}
+            className={cn(
+              "border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent",
+              large ? "h-13 px-4 text-lg md:text-lg" : "h-12 text-base",
+            )}
             aria-invalid={!!error}
             aria-describedby={error ? "quick-url-error" : undefined}
-            disabled={!canCreate}
           />
-          {canCreate ? (
-            <Button type="submit" size="lg" disabled={isPending} className="h-12 px-6">
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-              Shorten
-              <ArrowRight className="size-4" />
-            </Button>
-          ) : (
-            <Button size="lg" asChild className="h-12 px-6">
-              <Link href="/sign-up">Sign up to shorten</Link>
-            </Button>
-          )}
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isPending}
+            className={large ? "h-13 px-7 text-base" : "h-12 px-6"}
+          >
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+            {canCreate ? "Shorten" : "Sign up to shorten"}
+            <ArrowRight className="size-4" />
+          </Button>
         </div>
         {needsCaptcha && canCreate ? (
           <Turnstile
@@ -132,7 +167,11 @@ export function QuickShorten({
             resetSignal={captchaReset}
           />
         ) : null}
-        <p id="quick-url-error" role="alert" className="min-h-5 text-sm text-destructive">
+        <p
+          id="quick-url-error"
+          role="alert"
+          className={cn("min-h-5 text-sm text-destructive", large && "text-center")}
+        >
           {error}
         </p>
       </form>

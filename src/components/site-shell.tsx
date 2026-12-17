@@ -25,8 +25,9 @@ export function Logo({ className }: { className?: string }) {
 
 const NAV_LINKS: SiteNavLink[] = [
   { href: "/demo", label: "Live demo" },
+  { href: "/#bio", label: "Bio pages" },
+  { href: "/#compare", label: "Compare" },
   { href: "/#features", label: "Features" },
-  { href: "/#use-cases", label: "Who it's for" },
 ];
 
 export async function SiteHeader() {
@@ -99,8 +100,9 @@ const FOOTER_COLUMNS: { title: string; links: SiteNavLink[] }[] = [
   {
     title: "Product",
     links: [
+      { href: "/#bio", label: "Bio pages" },
+      { href: "/#compare", label: "Compare" },
       { href: "/#features", label: "Features" },
-      { href: "/#use-cases", label: "Who it's for" },
       ...footerPages("Product"),
     ],
   },
@@ -124,7 +126,7 @@ const FOOTER_COLUMNS: { title: string; links: SiteNavLink[] }[] = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t bg-card/50">
+    <footer className="border-t">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="space-y-3">
           <Logo />

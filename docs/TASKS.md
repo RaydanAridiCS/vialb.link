@@ -9,8 +9,8 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 - [x] **2. Stay up without the database.** The container starts and public pages work while Postgres is away; everything else answers 503 and recovers by itself.
 - [x] **3. SEO foundation.** One list of public pages behind robots, sitemap and footer. Canonical links, structured data, bio pages in the sitemap, short links readable for link-preview bots.
 - [x] **4. New logo.** One source for the mark, all icon sizes, exports for social profiles.
-- [ ] **5. Showcase kit.** Product pieces as plain components driven by `progress`, for the site and for Remotion.
-- [ ] **6. New landing page.** The live stage, three steps, bio looks, report, comparison, questions.
+- [x] **5. Showcase kit.** Product pieces as plain components driven by `progress`, for the site and for Remotion.
+- [x] **6. New landing page.** The live stage, three steps, bio looks, report, comparison, questions.
 - [ ] **7. Dashboard redesign.** Overview, links, link form, link report, bio editor, teams, settings, admin, demo, sign-in.
 - [ ] **8. Short links use their destination's share image.** Title, description and picture, with an automatic card when there is none.
 - [ ] **9. Share images.** One per kind of public page, and bio pages in their own look.

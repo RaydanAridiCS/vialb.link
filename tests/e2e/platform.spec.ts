@@ -15,15 +15,16 @@ test.describe("platform", () => {
 
     await setAnonymous("Off");
     await v.goto("/");
-    await expect(v.getByRole("link", { name: "Sign up to shorten" })).toBeVisible();
+    await expect(v.getByRole("button", { name: "Sign up to shorten" })).toBeVisible();
 
     await setAnonymous("On");
     // Settings are cached for a few seconds per process.
     await expect(async () => {
       await v.goto("/");
-      await expect(v.getByRole("button", { name: "Shorten" })).toBeVisible({ timeout: 1000 });
+      await expect(v.getByRole("button", { name: "Shorten", exact: true })).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
-    await v.getByLabel("Paste a long URL").fill("https://example.com/anonymous");
+    // As people type it: https:// is added.
+    await v.getByLabel("Paste a long URL").fill("example.com/anonymous");
     await v.getByRole("button", { name: "Shorten" }).click();
     await expect(v.getByTestId("quick-result")).toBeVisible();
     await expect(v.getByTestId("quick-short-url")).toContainText("localhost");
