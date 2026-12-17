@@ -5,6 +5,7 @@
  */
 import type { WorkspaceReport } from "@/server/domain/types";
 import { escapeHtml } from "@/server/lib/html";
+import { emailLogo } from "./email-logo";
 
 interface ShellProps {
   appName: string;
@@ -16,8 +17,6 @@ interface ShellProps {
 }
 
 function renderShell({ appName, siteUrl, title, bodyHtml, footerHtml }: ShellProps): string {
-  const app = escapeHtml(appName);
-  const initial = escapeHtml(appName.charAt(0).toUpperCase());
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,8 +31,7 @@ function renderShell({ appName, siteUrl, title, bodyHtml, footerHtml }: ShellPro
         <table role="presentation" width="100%" style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 14px; border: 1px solid #e7e5e0; overflow: hidden;" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td style="padding: 32px 36px 12px 36px;">
-              <span style="display: inline-block; width: 38px; height: 38px; background-color: #166534; border-radius: 10px; text-align: center; line-height: 38px; color: #ffffff; font-size: 20px; font-weight: bold;">${initial}</span>
-              <span style="font-size: 19px; font-weight: 700; color: #0f172a; margin-left: 12px; vertical-align: middle;">${app}</span>
+              ${emailLogo(siteUrl, appName)}
             </td>
           </tr>
           <tr>
@@ -56,7 +54,7 @@ ${footerHtml}
 }
 
 function button(href: string, label: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0 8px 0;"><tr><td align="left" style="border-radius: 8px; background-color: #166534;"><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 12px 24px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px; background-color: #166534;">${escapeHtml(label)}</a></td></tr></table>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0 8px 0;"><tr><td align="left" style="border-radius: 8px; background-color: #0f7a55;"><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 12px 24px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px; background-color: #0f7a55;">${escapeHtml(label)}</a></td></tr></table>`;
 }
 
 function heading(text: string): string {
@@ -79,7 +77,7 @@ export function describeChange(current: number, previous: number): string {
 
 function changeColor(current: number, previous: number): string {
   if (current === previous) return "#64748b";
-  return current > previous ? "#166534" : "#b91c1c";
+  return current > previous ? "#0f7a55" : "#b91c1c";
 }
 
 function footerFor(workspaceName: string, settingsUrl: string): string {

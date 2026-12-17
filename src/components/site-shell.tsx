@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { GithubIcon, LogoMark } from "@/components/icons";
+import { GithubIcon, LogoWordmark } from "@/components/icons";
 import { MobileNav, SiteHeaderFrame, type SiteNavLink } from "@/components/site-header-frame";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, GITHUB_URL } from "@/lib/constants";
+import { PUBLIC_PAGES, type FooterColumn, type PublicPage } from "@/lib/public-pages";
 import { cn } from "@/lib/utils";
 import { getSession } from "@/server/auth/session";
 
@@ -13,12 +14,11 @@ export function Logo({ className }: { className?: string }) {
     <Link
       href="/"
       className={cn(
-        "flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
+        "flex items-center rounded-md outline-none focus-visible:ring-4 focus-visible:ring-ring/25",
         className,
       )}
     >
-      <LogoMark className="size-7" />
-      <span className="font-display text-[1.3rem] leading-none">{APP_NAME}</span>
+      <LogoWordmark className="h-6 w-auto" />
     </Link>
   );
 }
@@ -87,14 +87,21 @@ export async function SiteHeader() {
   );
 }
 
+/** The public pages that name this column, in the order of the list. */
+function footerPages(column: FooterColumn): SiteNavLink[] {
+  const pages: readonly PublicPage[] = PUBLIC_PAGES;
+  return pages.flatMap(({ path, footer }) =>
+    footer?.column === column ? [{ href: path, label: footer.label }] : [],
+  );
+}
+
 const FOOTER_COLUMNS: { title: string; links: SiteNavLink[] }[] = [
   {
     title: "Product",
     links: [
-      { href: "/demo", label: "Live demo" },
       { href: "/#features", label: "Features" },
       { href: "/#use-cases", label: "Who it's for" },
-      { href: "/sign-up", label: "Create an account" },
+      ...footerPages("Product"),
     ],
   },
   {
@@ -106,12 +113,11 @@ const FOOTER_COLUMNS: { title: string; links: SiteNavLink[] }[] = [
     ],
   },
   {
-    title: "Open Source",
+    title: "About",
     links: [
       { href: GITHUB_URL, label: "GitHub repository", external: true },
       { href: `${GITHUB_URL}/issues`, label: "Request a feature", external: true },
-      { href: "/terms", label: "Terms of use" },
-      { href: "/privacy", label: "Privacy policy" },
+      ...footerPages("About"),
     ],
   },
 ];

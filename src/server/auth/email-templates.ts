@@ -2,6 +2,7 @@
  * HTML and plain-text auth emails. Table layout with inline styles so they
  * render in Gmail, Apple Mail, Outlook and mobile clients.
  */
+import { emailLogo } from "./email-logo";
 
 export interface VerificationEmailProps {
   appName: string;
@@ -43,7 +44,6 @@ export function renderVerificationEmail({
   const greeting = escapeHtml(greet(userName));
   const escapedEmail = escapeHtml(userEmail);
   const escapedApp = escapeHtml(appName);
-  const escapedInitial = escapeHtml(appName.charAt(0).toUpperCase());
   const escapedUrl = escapeHtml(verificationUrl);
   const escapedSiteUrl = escapeHtml(siteUrl);
 
@@ -78,7 +78,7 @@ export function renderVerificationEmail({
       -webkit-font-smoothing: antialiased;
     }
     table { border-collapse: collapse; }
-    a { color: #166534; text-decoration: none; }
+    a { color: #0f7a55; text-decoration: none; }
   </style>
 </head>
 <body style="margin: 0; padding: 32px 16px; background-color: #f7f6f3;">
@@ -91,19 +91,7 @@ export function renderVerificationEmail({
           <!-- Header with Logo -->
           <tr>
             <td style="padding: 36px 36px 20px 36px; text-align: left;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td style="vertical-align: middle;">
-                    <!-- Brand Icon Tile -->
-                    <div style="width: 38px; height: 38px; background-color: #166534; border-radius: 10px; text-align: center; line-height: 38px; display: inline-block;">
-                      <span style="color: #ffffff; font-size: 20px; font-weight: bold; line-height: 38px;">${escapedInitial}</span>
-                    </div>
-                  </td>
-                  <td style="vertical-align: middle; padding-left: 12px;">
-                    <span style="font-size: 19px; font-weight: 700; color: #0f172a; letter-spacing: -0.3px;">${escapedApp}</span>
-                  </td>
-                </tr>
-              </table>
+              ${emailLogo(siteUrl, appName)}
             </td>
           </tr>
 
@@ -125,8 +113,8 @@ export function renderVerificationEmail({
               <!-- Call to Action Button -->
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 28px 0 32px 0;">
                 <tr>
-                  <td align="left" style="border-radius: 8px; background-color: #166534;">
-                    <a href="${escapedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px; background-color: #166534; letter-spacing: 0.2px;">
+                  <td align="left" style="border-radius: 8px; background-color: #0f7a55;">
+                    <a href="${escapedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px; background-color: #0f7a55; letter-spacing: 0.2px;">
                       Verify email address &rarr;
                     </a>
                   </td>
@@ -139,7 +127,7 @@ export function renderVerificationEmail({
                   If the button above doesn't work, copy and paste this URL into your browser:
                 </p>
                 <p style="margin: 0; font-size: 12px; line-height: 1.4; word-break: break-all;">
-                  <a href="${escapedUrl}" style="color: #166534; text-decoration: underline;">${escapedUrl}</a>
+                  <a href="${escapedUrl}" style="color: #0f7a55; text-decoration: underline;">${escapedUrl}</a>
                 </p>
               </div>
 
@@ -181,7 +169,6 @@ export function renderPasswordResetEmail({
   const greeting = escapeHtml(greet(userName));
   const escapedEmail = escapeHtml(userEmail);
   const escapedApp = escapeHtml(appName);
-  const escapedInitial = escapeHtml(appName.charAt(0).toUpperCase());
   const escapedUrl = escapeHtml(resetUrl);
   const escapedSiteUrl = escapeHtml(siteUrl);
 
@@ -215,7 +202,7 @@ export function renderPasswordResetEmail({
       -webkit-font-smoothing: antialiased;
     }
     table { border-collapse: collapse; }
-    a { color: #166534; text-decoration: none; }
+    a { color: #0f7a55; text-decoration: none; }
   </style>
 </head>
 <body style="margin: 0; padding: 32px 16px; background-color: #f7f6f3;">
@@ -228,18 +215,7 @@ export function renderPasswordResetEmail({
           <!-- Header with Logo -->
           <tr>
             <td style="padding: 36px 36px 20px 36px; text-align: left;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td style="vertical-align: middle;">
-                    <div style="width: 38px; height: 38px; background-color: #166534; border-radius: 10px; text-align: center; line-height: 38px; display: inline-block;">
-                      <span style="color: #ffffff; font-size: 20px; font-weight: bold; line-height: 38px;">${escapedInitial}</span>
-                    </div>
-                  </td>
-                  <td style="vertical-align: middle; padding-left: 12px;">
-                    <span style="font-size: 19px; font-weight: 700; color: #0f172a; letter-spacing: -0.3px;">${escapedApp}</span>
-                  </td>
-                </tr>
-              </table>
+              ${emailLogo(siteUrl, appName)}
             </td>
           </tr>
 
@@ -261,8 +237,8 @@ export function renderPasswordResetEmail({
               <!-- Call to Action Button -->
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 28px 0 32px 0;">
                 <tr>
-                  <td align="left" style="border-radius: 8px; background-color: #166534;">
-                    <a href="${escapedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px; background-color: #166534; letter-spacing: 0.2px;">
+                  <td align="left" style="border-radius: 8px; background-color: #0f7a55;">
+                    <a href="${escapedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px; background-color: #0f7a55; letter-spacing: 0.2px;">
                       Reset password &rarr;
                     </a>
                   </td>
@@ -275,7 +251,7 @@ export function renderPasswordResetEmail({
                   If the button doesn't work, copy and paste this URL into your browser:
                 </p>
                 <p style="margin: 0; font-size: 12px; line-height: 1.4; word-break: break-all;">
-                  <a href="${escapedUrl}" style="color: #166534; text-decoration: underline;">${escapedUrl}</a>
+                  <a href="${escapedUrl}" style="color: #0f7a55; text-decoration: underline;">${escapedUrl}</a>
                 </p>
               </div>
 
@@ -327,7 +303,6 @@ export function renderWorkspaceInviteEmail({
   expiresInDays,
 }: WorkspaceInviteEmailProps): { text: string; html: string } {
   const escapedApp = escapeHtml(appName);
-  const escapedInitial = escapeHtml(appName.charAt(0).toUpperCase());
   const escapedUrl = escapeHtml(inviteUrl);
   const escapedWorkspace = escapeHtml(workspaceName);
   const escapedInviter = escapeHtml(inviterName);
@@ -362,8 +337,7 @@ export function renderWorkspaceInviteEmail({
         <table role="presentation" width="100%" style="max-width: 540px; margin: 0 auto; background: #ffffff; border-radius: 14px; border: 1px solid #e7e5e0; overflow: hidden;" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td style="padding: 36px 36px 20px 36px;">
-              <span style="display: inline-block; width: 38px; height: 38px; background-color: #166534; border-radius: 10px; text-align: center; line-height: 38px; color: #ffffff; font-size: 20px; font-weight: bold;">${escapedInitial}</span>
-              <span style="font-size: 19px; font-weight: 700; color: #0f172a; margin-left: 12px; vertical-align: middle;">${escapedApp}</span>
+              ${emailLogo(siteUrl, appName)}
             </td>
           </tr>
           <tr>
@@ -374,13 +348,13 @@ export function renderWorkspaceInviteEmail({
               </p>
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 28px 0 32px 0;">
                 <tr>
-                  <td align="left" style="border-radius: 8px; background-color: #166534;">
-                    <a href="${escapedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px; background-color: #166534;">Accept invitation &rarr;</a>
+                  <td align="left" style="border-radius: 8px; background-color: #0f7a55;">
+                    <a href="${escapedUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px; background-color: #0f7a55;">Accept invitation &rarr;</a>
                   </td>
                 </tr>
               </table>
               <p style="margin: 0 0 6px 0; font-size: 12px; color: #64748b;">Or copy this link into your browser (sign in with the address this email was sent to):</p>
-              <p style="margin: 0 0 24px 0; font-size: 12px; line-height: 1.4; word-break: break-all;"><a href="${escapedUrl}" style="color: #166534; text-decoration: underline;">${escapedUrl}</a></p>
+              <p style="margin: 0 0 24px 0; font-size: 12px; line-height: 1.4; word-break: break-all;"><a href="${escapedUrl}" style="color: #0f7a55; text-decoration: underline;">${escapedUrl}</a></p>
               <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #64748b; border-top: 1px solid #f1f5f9; padding-top: 20px;">
                 This invitation expires in <strong>${expiresInDays} days</strong>. If you were not expecting it, you can safely ignore this email.
               </p>

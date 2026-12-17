@@ -1,3 +1,4 @@
+import { wordmarkSvg } from "@/lib/brand";
 import type { InstanceBranding } from "@/lib/branding";
 import { APP_NAME } from "@/lib/constants";
 import { escapeHtml } from "@/lib/html-escape";
@@ -75,6 +76,19 @@ interface PageParts {
   refreshSeconds?: number;
 }
 
+/** The operator's own logo; nothing when they only set a name, which is in the title; otherwise ours. */
+function logo(branding: InstanceBranding): string {
+  if (branding.logoUrl) {
+    const name = branding.brandName ?? APP_NAME;
+    return `<img class="logo" src="${escapeHtml(branding.logoUrl)}" alt="${escapeHtml(name)}">`;
+  }
+  if (branding.brandName) return "";
+  return wordmarkSvg(
+    { ink: "currentColor", slash: "var(--accent)" },
+    `class="mark" role="img" aria-label="${escapeHtml(APP_NAME)}"`,
+  );
+}
+
 function page({
   title,
   status,
@@ -110,6 +124,7 @@ function page({
          font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { width:100%; max-width:34rem; padding:2.5rem 1.5rem; overflow-wrap:anywhere; }
   .logo { max-height:3rem; max-width:12rem; margin:0 0 2rem; display:block; }
+  .mark { height:1.6rem; width:auto; margin:0 0 2.25rem; display:block; }
   .code { font:500 1rem/1 ui-monospace, monospace; color:var(--accent); margin:0 0 .75rem; }
   h1 { font-weight:700; letter-spacing:-.03em; font-size:2rem; line-height:1.12; margin:0 0 1rem; }
   p { color:var(--muted); margin:0 0 1rem; }
@@ -131,7 +146,7 @@ function page({
 </head>
 <body${inert ? " inert" : ""}>
 <main${testId ? ` data-testid="${escapeHtml(testId)}"` : ""}${attributes ?? ""}>
-  ${branding.logoUrl ? `<img class="logo" src="${escapeHtml(branding.logoUrl)}" alt="${escapeHtml(name)}">` : ""}
+  ${logo(branding)}
   ${status ? `<p class="code">${escapeHtml(status)}</p>` : ""}
   <h1>${escapeHtml(heading)}</h1>
   ${bodyHtml}

@@ -74,7 +74,7 @@ describe("renderWeeklyReportEmail", () => {
   it("links to the dashboard and the opt-out, and uses the brand green, never orange", () => {
     expect(mail.html).toContain('href="https://sho.rt/dashboard"');
     expect(mail.html).toContain('href="https://sho.rt/dashboard/settings"');
-    expect(mail.html).toContain("#166534");
+    expect(mail.html).toContain("#0f7a55");
     expect(mail.html.toLowerCase()).not.toMatch(/#(e5531a|d04a12|f0703a|ff8c00|f97316|ea580c)/);
   });
 

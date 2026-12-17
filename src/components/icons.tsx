@@ -1,4 +1,6 @@
 import type { SVGProps } from "react";
+import { MARK, WORDMARK } from "@/lib/brand";
+import { APP_NAME } from "@/lib/constants";
 
 /** GitHub mark (lucide-react dropped brand icons in v1). */
 export function GithubIcon(props: SVGProps<SVGSVGElement>) {
@@ -9,15 +11,23 @@ export function GithubIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/** The Vialb mark: two chain links on a deep green tile. */
-export function LogoMark({ className, ...props }: SVGProps<SVGSVGElement>) {
+/** The mark on its own: text colour, and the slash in the theme's green. */
+export function LogoMark(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={className} {...props}>
-      <rect width="32" height="32" rx="9" className="fill-primary" />
-      <g transform="rotate(-45 16 16)" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round">
-        <rect x="5.5" y="12.5" width="12.5" height="7" rx="3.5" />
-        <rect x="14" y="12.5" width="12.5" height="7" rx="3.5" />
-      </g>
+    <svg viewBox={MARK.viewBox} aria-hidden {...props}>
+      <path d={MARK.stroke} fill="currentColor" />
+      <path d={MARK.slash} className="fill-primary" />
+    </svg>
+  );
+}
+
+/** The name, with the mark as its first letter. Set a height; the width follows. */
+export function LogoWordmark(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox={WORDMARK.viewBox} role="img" aria-label={APP_NAME} {...props}>
+      <path d={MARK.stroke} fill="currentColor" />
+      <path d={WORDMARK.letters} fill="currentColor" />
+      <path d={MARK.slash} className="fill-primary" />
     </svg>
   );
 }
