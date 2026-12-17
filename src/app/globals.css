@@ -11,6 +11,10 @@
   --font-display: var(--font-bricolage);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
+  --color-stage: var(--stage);
+  --color-stage-band: var(--stage-band);
+  --color-stage-foreground: var(--stage-foreground);
+  --color-leaf: var(--leaf);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-chart-5: var(--chart-5);
@@ -45,8 +49,8 @@
 /* Warm paper and ink, with one deep green accent. Chart colors are validated for
    CVD separation and 3:1 contrast against the card surface in each theme. */
 :root {
-  /* Small on purpose: at 12px every short label turned into a pill. */
-  --radius: 0.375rem;
+  /* Buttons and fields 8px, cards 12px, large panels 16px. */
+  --radius: 0.5rem;
   --background: oklch(0.98 0.005 78.3);
   --foreground: oklch(0.21 0.008 84.6);
   --card: oklch(0.995 0.005 78.3);
@@ -69,6 +73,11 @@
   --ring: oklch(0.514 0.107 162.8 / 45%);
   --ink: oklch(0.21 0.008 84.6);
   --ink-foreground: oklch(0.948 0.011 76.6);
+  /* The deep green table things are shown on: the same in both themes. */
+  --stage: #0e3b2e;
+  --stage-band: #15533f;
+  --stage-foreground: #f2ede6;
+  --leaf: #8fe0bb;
   --chart-1: oklch(0.554 0.115 163.1);
   --chart-2: oklch(0.532 0.121 251.5);
   --chart-3: oklch(0.652 0.132 81.6);
@@ -138,6 +147,27 @@
   }
 }
 
+/* One number moves the whole opening (see features/showcase/motion.ts). Without support for it, or without motion,
+   everything is simply in place. */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes play-in {
+  from {
+    --p: 0;
+  }
+  to {
+    --p: 1;
+  }
+}
+
+@utility play-in {
+  animation: play-in 2.4s linear both;
+}
+
 @utility font-display {
   font-family: var(--font-display);
   font-weight: 600;
@@ -148,6 +178,13 @@
 /* Barely-there card elevation: the border does the work. */
 @utility shadow-paper {
   box-shadow: 0 1px 2px 0 color-mix(in oklch, var(--foreground) 5%, transparent);
+}
+
+/* For things lying on the green stage or on paper: a crisp edge and a short, dark contact shadow. */
+@utility shadow-object {
+  box-shadow:
+    0 1px 0 0 rgb(0 0 0 / 0.18),
+    0 22px 28px -20px rgb(0 0 0 / 0.5);
 }
 
 @utility shadow-lifted {

@@ -3,39 +3,22 @@
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
-import { useId, useState, type CSSProperties } from "react";
+import { useId, useState } from "react";
 import { Turnstile } from "@/components/turnstile";
 import { actionMessage } from "@/lib/action-error";
-import type { BioPublicBlock } from "@/lib/bio-blocks";
-import type { BioLook } from "@/lib/bio-style";
 import { contrastRatio } from "@/lib/qr-options";
 import { cn } from "@/lib/utils";
 import { bioSignUpAction } from "../actions";
-
-/** What the page needs to ask for a captcha; `null` when the instance has none. */
-export interface SignupCaptcha {
-  siteKey: string;
-  nonce?: string;
-}
+import {
+  SIGNUP_BUTTON,
+  SIGNUP_INPUT,
+  SignupHeading,
+  signupInputStyle,
+  type SignupBlockProps,
+} from "./signup-preview";
 
 /** An email form. The address goes to the page's owner; nothing is sent to it. */
-export function SignupBlock({
-  block,
-  look,
-  inert,
-  captcha,
-  boxStyle,
-  buttonStyle,
-  focusClass,
-}: {
-  block: Extract<BioPublicBlock, { kind: "signup" }>;
-  look: BioLook;
-  inert: boolean;
-  captcha: SignupCaptcha | null;
-  boxStyle: CSSProperties;
-  buttonStyle: CSSProperties;
-  focusClass: string;
-}) {
+export function SignupBlock({ block, look, captcha, boxStyle, buttonStyle, focusClass }: SignupBlockProps) {
   const id = useId();
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -54,45 +37,10 @@ export function SignupBlock({
     },
   });
 
-  const Title = inert ? "p" : "h2";
-  const heading = (
-    <>
-      <Title className="font-semibold" dir="auto">
-        {block.label}
-      </Title>
-      {block.text ? (
-        <p className="mt-1 text-[0.95rem] leading-relaxed whitespace-pre-line" dir="auto">
-          {block.text}
-        </p>
-      ) : null}
-    </>
-  );
-  const inputStyle: CSSProperties = {
-    background: look.bg,
-    color: look.fg,
-    border: `1px solid ${look.muted}`,
-    borderRadius: look.radius,
-  };
+  const heading = <SignupHeading block={block} as="h2" />;
+  const inputStyle = signupInputStyle(look);
   // The page has its own colours. Without this, a dark device draws an empty tick box as a dark, ticked-looking one.
   const scheme = contrastRatio(look.bg, "#000000") > contrastRatio(look.bg, "#ffffff") ? "light" : "dark";
-  const inputClass = "block w-full px-4 py-3 text-start text-base";
-  const buttonClass = "flex w-full items-center justify-center gap-2 px-5 py-3 font-medium";
-
-  if (inert) {
-    return (
-      <div className="p-4 text-start" style={boxStyle}>
-        {heading}
-        <span className={cn("mt-3", inputClass)} style={inputStyle}>
-          <span style={{ color: look.muted }}>you@example.com</span>
-        </span>
-        <span className="mt-3 block text-xs">{block.consent}</span>
-        <span className={cn("mt-3", buttonClass)} style={buttonStyle}>
-          {block.button}
-        </span>
-      </div>
-    );
-  }
-
   if (done) {
     return (
       <div className="p-4 text-start" style={boxStyle}>
@@ -142,7 +90,7 @@ export function SignupBlock({
         onChange={(event) => setEmail(event.target.value)}
         aria-invalid={problem !== null}
         aria-describedby={`${id}-problem`}
-        className={cn("mt-3 placeholder:text-current placeholder:opacity-70", inputClass, focusClass)}
+        className={cn("mt-3 placeholder:text-current placeholder:opacity-70", SIGNUP_INPUT, focusClass)}
         style={inputStyle}
       />
       <div aria-hidden className="sr-only">
@@ -187,7 +135,7 @@ export function SignupBlock({
         disabled={signUp.isPending}
         className={cn(
           "mt-3 cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-70",
-          buttonClass,
+          SIGNUP_BUTTON,
           focusClass,
         )}
         style={buttonStyle}

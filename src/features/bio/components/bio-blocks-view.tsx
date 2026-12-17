@@ -1,10 +1,10 @@
 import { ChevronDown, Download } from "lucide-react";
-import type { CSSProperties } from "react";
+import type { ComponentType, CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import type { BioPublicBlock } from "@/lib/bio-blocks";
 import type { BioLook } from "@/lib/bio-style";
 import { EmbedBlock } from "./embed-block";
-import { SignupBlock, type SignupCaptcha } from "./signup-block";
+import { SignupPreview, type SignupBlockProps, type SignupCaptcha } from "./signup-preview";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bio-ring)";
 
@@ -24,23 +24,27 @@ export function buttonStyle(
   return filled;
 }
 
+export type SignupForm = ComponentType<SignupBlockProps>;
+
 /** Everything on a bio page under the name and the bio. With `inert`, nothing in it can be followed. */
 export function BioBlocksView({
   blocks,
   look,
   inert,
   captcha = null,
+  Signup,
 }: {
   blocks: readonly BioPublicBlock[];
   look: BioLook;
   inert: boolean;
   captcha?: SignupCaptcha | null;
+  Signup?: SignupForm;
 }) {
   return (
     <ul className="mt-7 flex w-full flex-col gap-3">
       {blocks.map((block) => (
         <li key={block.id} className={block.kind === "heading" ? "mt-4 first:mt-0" : undefined}>
-          <Block block={block} look={look} inert={inert} captcha={captcha} />
+          <Block block={block} look={look} inert={inert} captcha={captcha} Signup={Signup} />
         </li>
       ))}
     </ul>
@@ -52,11 +56,13 @@ function Block({
   look,
   inert,
   captcha,
+  Signup,
 }: {
   block: BioPublicBlock;
   look: BioLook;
   inert: boolean;
   captcha: SignupCaptcha | null;
+  Signup?: SignupForm;
 }) {
   // Inside the editor's preview these are not headings of the page around it.
   const Heading = inert ? "p" : "h2";
@@ -98,18 +104,19 @@ function Block({
         />
       );
 
-    case "signup":
-      return (
-        <SignupBlock
-          block={block}
-          look={look}
-          inert={inert}
-          captcha={captcha}
-          boxStyle={boxStyle(look)}
-          buttonStyle={{ ...buttonStyle(look), borderRadius: look.radius }}
-          focusClass={FOCUS}
-        />
+    case "signup": {
+      const parts = {
+        block,
+        look,
+        boxStyle: boxStyle(look),
+        buttonStyle: { ...buttonStyle(look), borderRadius: look.radius },
+      };
+      return inert || !Signup ? (
+        <SignupPreview {...parts} />
+      ) : (
+        <Signup {...parts} captcha={captcha} focusClass={FOCUS} />
       );
+    }
 
     case "faq":
       return (
