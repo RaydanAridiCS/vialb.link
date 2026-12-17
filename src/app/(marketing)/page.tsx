@@ -13,9 +13,11 @@ import { FeatureTiles } from "@/features/marketing/components/feature-tiles";
 import { HeroShorten, LiveLink, LivePreviewCard, LiveQrCard } from "@/features/marketing/components/hero";
 import { LooksWall } from "@/features/marketing/components/looks-wall";
 import { Closing, H2, QuestionsSection, WIDTH } from "@/features/marketing/components/page-parts";
+import { Scene, StageDepth } from "@/features/marketing/components/scene";
 import { Steps } from "@/features/marketing/components/steps";
 import { topSources } from "@/features/marketing/top-sources";
 import { visitor } from "@/features/marketing/visitor";
+import { eased } from "@/features/showcase/motion";
 import { BioPhone } from "@/features/showcase/phone";
 import { ReportCard } from "@/features/showcase/report-card";
 import { YOUR_PAGE } from "@/features/showcase/sample-pages";
@@ -52,26 +54,28 @@ export default async function HomePage() {
           <div className="mt-8 sm:mt-9">
             <HeroShorten {...shortener} />
           </div>
-          <Stage
-            className="mt-2 sm:h-[33rem] lg:h-[35rem]"
-            phone={
-              <div className="[zoom:0.8] sm:[zoom:1]">
-                <BioPhone page={YOUR_PAGE} width={268} />
-              </div>
-            }
-            qr={<LiveQrCard siteUrl={siteUrl} />}
-            preview={<LivePreviewCard host={host} />}
-            report={
-              <ReportCard
-                className="shadow-object"
-                title={<ShortAddress host={host} code="spring" className="text-base" />}
-                period="30 days"
-                total={launch.summary.totalClicks}
-                values={launch.timeseries.map((point) => point.clicks)}
-                sources={topSources(launch, 4)}
-              />
-            }
-          />
+          <StageDepth>
+            <Stage
+              className="mt-2 sm:h-[33rem] lg:h-[35rem]"
+              phone={
+                <div className="[zoom:0.8] sm:[zoom:1]">
+                  <BioPhone page={YOUR_PAGE} width={268} />
+                </div>
+              }
+              qr={<LiveQrCard siteUrl={siteUrl} />}
+              preview={<LivePreviewCard host={host} />}
+              report={
+                <ReportCard
+                  className="shadow-object"
+                  title={<ShortAddress host={host} code="spring" className="text-base" />}
+                  period="30 days"
+                  total={launch.summary.totalClicks}
+                  values={launch.timeseries.map((point) => point.clicks)}
+                  sources={topSources(launch, 4)}
+                />
+              }
+            />
+          </StageDepth>
           <p className="mt-3 text-center text-sm text-muted-foreground">
             {anonymousLifetime && !signedIn
               ? `No account needed to shorten a link; it then works for ${anonymousLifetime}. The page, code and report are examples.`
@@ -126,15 +130,17 @@ export default async function HomePage() {
               </Link>
             </Button>
           </div>
-          <ReportCard
-            className="border p-6 shadow-lifted sm:p-8"
-            title={<ShortAddress host={host} code="ep-41" className="text-lg" />}
-            period="30 days"
-            total={podcast.summary.totalClicks}
-            changePct={podcast.changePct}
-            values={podcast.timeseries.map((point) => point.clicks)}
-            sources={topSources(podcast, 5)}
-          />
+          <Scene>
+            <ReportCard
+              className="border p-6 shadow-lifted sm:p-8"
+              title={<ShortAddress host={host} code="ep-41" className="text-lg" />}
+              period="30 days"
+              total={podcast.summary.totalClicks}
+              changePct={podcast.changePct}
+              values={podcast.timeseries.map((point) => point.clicks)}
+              sources={topSources(podcast, 5)}
+            />
+          </Scene>
         </div>
         <div className="mt-6 grid gap-x-16 gap-y-10 rounded-xl border bg-card p-6 shadow-paper sm:p-8 lg:grid-cols-[1fr_1.9fr] lg:items-center [&>*]:min-w-0">
           <div>
@@ -160,7 +166,15 @@ export default async function HomePage() {
             <p className="mb-4 text-sm text-muted-foreground">
               When people scanned the menu, {formatNumber(menu.summary.totalClicks)} scans in 30 days
             </p>
-            <Heatmap cells={menu.heatmap} />
+            <Scene className="relative overflow-hidden">
+              <Heatmap cells={menu.heatmap} />
+              {/* Slides off to the right, so the week fills up hour by hour. */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 right-0 left-11 origin-right bg-card"
+                style={{ transform: `scaleX(calc(1 - ${eased(0, 0.95)}))` }}
+              />
+            </Scene>
           </div>
         </div>
         <p className="mt-3 text-center text-sm text-muted-foreground">Sample traffic, real reports.</p>
@@ -177,7 +191,9 @@ export default async function HomePage() {
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
           The free plans of the tools people ask about most, next to Vialb. Where they do more, it says so.
         </p>
-        <ComparisonTable tools={OTHERS.slice(0, 3)} className="mt-10" />
+        <Scene className="mt-10">
+          <ComparisonTable tools={OTHERS.slice(0, 3)} />
+        </Scene>
         <ComparisonSources tools={OTHERS.slice(0, 3)} className="mt-4" />
       </section>
 

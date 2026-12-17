@@ -1,8 +1,11 @@
 import { Globe, Lock, Monitor, Smartphone } from "lucide-react";
 import type { ReactNode } from "react";
+import { arrive, eased } from "@/features/showcase/motion";
 import { qrDataUri } from "@/features/showcase/qr-card";
+import { RollingNumber } from "@/features/showcase/rolling-number";
 import type { QrDesign } from "@/lib/qr-options";
 import { cn } from "@/lib/utils";
+import { Scene } from "./scene";
 
 function Tile({
   title,
@@ -16,13 +19,16 @@ function Tile({
   children: ReactNode;
 }) {
   return (
-    <li className={cn("flex flex-col justify-between gap-8 rounded-xl border bg-card p-6 sm:p-7", className)}>
+    <Scene
+      as="li"
+      className={cn("flex flex-col justify-between gap-8 rounded-xl border bg-card p-6 sm:p-7", className)}
+    >
       <div className="flex flex-1 items-center">{children}</div>
       <div>
         <h3 className="text-lg font-semibold">{title}</h3>
         <p className="mt-1.5 text-[0.95rem] leading-relaxed text-muted-foreground">{body}</p>
       </div>
-    </li>
+    </Scene>
   );
 }
 
@@ -56,6 +62,7 @@ export function FeatureTiles({ siteUrl }: { siteUrl: string }) {
               src={qrDataUri(`${siteUrl}/menu`, design)}
               alt=""
               className={cn("w-[28%] max-w-36 rounded-lg border", index === 1 && "mb-6")}
+              style={arrive(index * 0.14, 0.45 + index * 0.14, { y: "2.5rem" })}
             />
           ))}
         </div>
@@ -66,11 +73,16 @@ export function FeatureTiles({ siteUrl }: { siteUrl: string }) {
         className="md:col-span-3"
       >
         <dl className="w-full divide-y border-y text-[0.95rem]">
-          {ROUTES.map(({ icon: Icon, when, then }) => (
+          {ROUTES.map(({ icon: Icon, when, then }, index) => (
             <div key={when} className="flex items-center gap-3 py-2.5">
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <dt className="flex-1">{when}</dt>
-              <dd className="font-medium">{then}</dd>
+              <dd
+                className="font-medium"
+                style={arrive(0.1 + index * 0.13, 0.45 + index * 0.13, { x: "-2.5rem" })}
+              >
+                {then}
+              </dd>
             </div>
           ))}
         </dl>
@@ -94,7 +106,9 @@ export function FeatureTiles({ siteUrl }: { siteUrl: string }) {
           </p>
           <p className="flex items-center justify-between rounded-lg border bg-background px-3 py-2.5">
             <span>Visits</span>
-            <span className="font-medium tabular-nums">48 of 100</span>
+            <span className="font-medium tabular-nums">
+              <RollingNumber value={48} from={0} to={0.8} /> of 100
+            </span>
           </p>
         </div>
       </Tile>
@@ -106,10 +120,14 @@ export function FeatureTiles({ siteUrl }: { siteUrl: string }) {
         <ul className="w-full space-y-3 text-sm">
           {[
             { name: "You", role: "Owner", tone: "bg-stage text-stage-foreground" },
-            { name: "Your teammate", role: "Editor", tone: "bg-accent text-accent-foreground" },
-            { name: "Your client", role: "Viewer", tone: "bg-secondary text-secondary-foreground" },
-          ].map((person) => (
-            <li key={person.name} className="flex items-center gap-3">
+            { name: "Teammate", role: "Editor", tone: "bg-accent text-accent-foreground" },
+            { name: "Client", role: "Viewer", tone: "bg-secondary text-secondary-foreground" },
+          ].map((person, index) => (
+            <li
+              key={person.name}
+              className="flex items-center gap-3"
+              style={arrive(index * 0.16, 0.4 + index * 0.16, { x: "-1.25rem" })}
+            >
               <span
                 aria-hidden
                 className={cn(
@@ -131,12 +149,14 @@ export function FeatureTiles({ siteUrl }: { siteUrl: string }) {
         className="md:col-span-2"
       >
         <pre className="w-full overflow-x-auto rounded-lg bg-ink p-4 font-mono text-[0.8rem] leading-relaxed text-ink-foreground">
-          {`POST /api/v1/links
+          <code className="block" style={{ clipPath: `inset(0 0 calc((1 - ${eased(0, 0.8)}) * 100%) 0)` }}>
+            {`POST /api/v1/links
 
 {
   "url": "https://…",
   "code": "spring"
 }`}
+          </code>
         </pre>
       </Tile>
     </ul>

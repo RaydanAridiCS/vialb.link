@@ -1,4 +1,5 @@
 import { Check, Minus, X } from "lucide-react";
+import { arrive } from "@/features/showcase/motion";
 import { cn } from "@/lib/utils";
 import { answerOf, FEATURES, MORE_FEATURES, VIALB, type Answer, type OtherTool } from "../data";
 
@@ -72,13 +73,15 @@ export function ComparisonTable({
           </tr>
         </thead>
         <tbody>
-          {features.map((feature) => (
+          {features.map((feature, row) => (
             <tr key={feature.id} className="border-t align-top">
               <th scope="row" className="sticky left-0 z-10 bg-card px-4 py-3.5 font-medium sm:px-5">
                 {feature.label}
               </th>
               <td className="border-t border-stage-foreground/15 bg-stage px-4 py-3.5 text-stage-foreground sm:px-5">
-                <Cell answer={answerOf(VIALB, feature.id)} own />
+                <div style={arrive(0.05 + row * 0.06, 0.4 + row * 0.06, { x: "-1rem" })}>
+                  <Cell answer={answerOf(VIALB, feature.id)} own />
+                </div>
               </td>
               {tools.map((tool) => (
                 <td key={tool.id} className="px-4 py-3.5 text-foreground/85 sm:px-5">

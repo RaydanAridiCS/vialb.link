@@ -10,6 +10,7 @@ import { PUBLIC_PAGES, type PublicPage, type PublicPath } from "@/lib/public-pag
 import { breadcrumbs } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
 import { Questions, type Question } from "./questions";
+import { Scene } from "./scene";
 
 /** The pieces public pages are built from, so every page has the same measure, type and rhythm. */
 
@@ -149,11 +150,11 @@ export function TwoSides({
 }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <div className="relative isolate overflow-hidden rounded-xl bg-stage p-6 text-stage-foreground sm:p-9">
+      <Scene className="relative isolate overflow-hidden rounded-xl bg-stage p-6 text-stage-foreground sm:p-9">
         <Slash className="left-[82%] w-[24%]" />
         <Heading className="font-display text-2xl sm:text-3xl">{ours.title}</Heading>
         <div className="mt-5 text-lg leading-relaxed">{ours.children}</div>
-      </div>
+      </Scene>
       <div className="rounded-xl border bg-card p-6 sm:p-9">
         <Heading className="font-display text-2xl sm:text-3xl">{other.title}</Heading>
         <div className="mt-5 text-lg leading-relaxed text-foreground/85">{other.children}</div>
@@ -262,7 +263,7 @@ export function Closing({
   const { href, label } = action ?? { href: "/dashboard", label: "Open your dashboard" };
   return (
     <section className={cn(WIDTH, "py-24 sm:py-32")} aria-labelledby="closing-title">
-      <div className="relative isolate overflow-hidden rounded-2xl bg-stage px-6 py-16 text-center text-stage-foreground sm:py-24">
+      <Scene className="relative isolate overflow-hidden rounded-2xl bg-stage px-6 py-16 text-center text-stage-foreground sm:py-24">
         <Slash className="left-1/2 w-[22%]" />
         <h2
           id="closing-title"
@@ -290,7 +291,7 @@ export function Closing({
             </a>
           </Button>
         </div>
-      </div>
+      </Scene>
     </section>
   );
 }

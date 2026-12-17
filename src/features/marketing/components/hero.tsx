@@ -34,22 +34,36 @@ export function HeroShorten(props: Omit<QuickShortenProps, "large" | "onUrlChang
   );
 }
 
+const EXAMPLE_TITLE = "See the new batch";
+
 export function LiveQrCard({ siteUrl }: { siteUrl: string }) {
   const [{ typed, created }] = useContext(LiveContext);
   if (created)
     return <Card value={created} title="Your new code" note={created.replace(/^https?:\/\//, "")} />;
   if (typed) return <Card value={typed} title="Scan to open" note={hostOf(typed)} />;
   return (
-    <Card
-      value={`${siteUrl}/@username`}
-      title="See the new batch"
-      note={`${new URL(siteUrl).host}/@username`}
-    />
+    <Card value={`${siteUrl}/@username`} title={EXAMPLE_TITLE} note={`${new URL(siteUrl).host}/@username`} />
   );
 }
 
 function Card(props: { value: string; title: string; note: string }) {
-  return <QrCard {...props} width={204} className="drop-shadow-[0_20px_14px_rgb(0_0_0/0.28)]" />;
+  return (
+    <Swap id={props.title} still={props.title === EXAMPLE_TITLE}>
+      <QrCard {...props} width={204} className="drop-shadow-[0_20px_14px_rgb(0_0_0/0.28)]" />
+    </Swap>
+  );
+}
+
+/** A new thing in the same place, put down with a small movement. What was there first simply is there. */
+function Swap({ id, still, children }: { id: string; still: boolean; children: ReactNode }) {
+  return (
+    <div
+      key={id}
+      className={still ? undefined : "animate-in duration-500 zoom-in-90 fade-in slide-in-from-bottom-6"}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function LivePreviewCard({ host }: { host: string }) {
@@ -68,13 +82,15 @@ export function LivePreviewCard({ host }: { host: string }) {
   }
   const site = hostOf(typed);
   return (
-    <LinkPreviewCard
-      className="shadow-object"
-      title={site}
-      host={host}
-      code={created ? new URL(created).pathname.slice(1) : "your-name"}
-      imageUrl={hostPicture(site)}
-      message="Have a look:"
-    />
+    <Swap id={created ? "created" : "typed"} still={false}>
+      <LinkPreviewCard
+        className="shadow-object"
+        title={site}
+        host={host}
+        code={created ? new URL(created).pathname.slice(1) : "your-name"}
+        imageUrl={hostPicture(site)}
+        message="Have a look:"
+      />
+    </Swap>
   );
 }

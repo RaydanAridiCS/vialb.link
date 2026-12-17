@@ -16,6 +16,7 @@ import {
   WIDTH,
 } from "@/features/marketing/components/page-parts";
 import type { Question } from "@/features/marketing/components/questions";
+import { Scene } from "@/features/marketing/components/scene";
 import { topSources } from "@/features/marketing/top-sources";
 import { visitor } from "@/features/marketing/visitor";
 import { ReportCard } from "@/features/showcase/report-card";
@@ -135,15 +136,17 @@ export default async function UrlShortenerPage() {
             </Button>
           </div>
           <div>
-            <ReportCard
-              className="border p-6 shadow-lifted sm:p-8"
-              title={<ShortAddress host={host} code="ep-41" className="text-lg" />}
-              period="30 days"
-              total={podcast.summary.totalClicks}
-              changePct={podcast.changePct}
-              values={podcast.timeseries.map((point) => point.clicks)}
-              sources={topSources(podcast, 4)}
-            />
+            <Scene>
+              <ReportCard
+                className="border p-6 shadow-lifted sm:p-8"
+                title={<ShortAddress host={host} code="ep-41" className="text-lg" />}
+                period="30 days"
+                total={podcast.summary.totalClicks}
+                changePct={podcast.changePct}
+                values={podcast.timeseries.map((point) => point.clicks)}
+                sources={topSources(podcast, 4)}
+              />
+            </Scene>
             <p className="mt-3 text-center text-sm text-muted-foreground">Sample traffic.</p>
           </div>
         </div>

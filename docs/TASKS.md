@@ -20,11 +20,14 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 - [x] **13. Comparisons and guides.** Linktree, Bitly, Short.io, Dub, Rebrandly, TinyURL; four guides.
 - [x] **14. Remotion studio.** `studio/` with one finished reel and stills.
 - [x] **15. Close-out.** Full checks, README screenshots, docs.
+- [x] **16. Protected names.** Banks, brands, adult words and insults are refused as handles and custom codes; admins can add or release names.
+- [x] **17. Motion.** The front page moves while people scroll, without an animation library.
 
 ## Waiting on Raydan
 
 - [ ] Server: set `RESEND_API_KEY` and `EMAIL_FROM` before deploying (the `SMTP_*` settings no longer do anything), and back up the database first: the deploy runs several migrations.
 - [ ] Server: set `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and `SAFE_BROWSING_API_KEY`. Anonymous shortening is open without a captcha, and spam links can get the whole domain blacklisted.
+- [ ] Server: set `CONTACT_EMAIL`, so people can report a bad link or page. It shows in the footer, the terms and the privacy page.
 - [ ] Hosting panel: if it has its own health check path, use `/api/health?live`.
 - [ ] Push to `main`.
 - [ ] Cloudflare: send `www.vialb.link` to `vialb.link` with a 301 (it answers 503 today) and turn on Always Use HTTPS.
@@ -37,7 +40,7 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 2. **Webhooks** on click thresholds, expiry, limit reached and broken destinations. Signed requests, retries, a delivery log.
 3. **Bio pages in the REST API**, with confirmation emails for sign-ups.
 4. **Languages**, Arabic first (right to left), then French. All interface text is in the components today.
-5. **Moderation**: reporting a bio page or link, an admin queue, Turnstile on sign-up.
+5. **Moderation**: reporting a bio page or link, an admin queue, Turnstile on sign-up. Names are covered (task 16); display names and page texts are not.
 6. **Browser extension** to shorten the current page, on top of the REST API.
 7. **Faster start on slow phones** for the landing page and `/demo`. They show quickly, but a slow phone stays busy for a while after that: many example parts on the first, the interactive charts on the second.
 8. **Dependency updates**: the open Dependabot pull requests (#5, #6, #12, #18, #24, #28).

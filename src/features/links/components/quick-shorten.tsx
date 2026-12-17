@@ -182,7 +182,11 @@ export function QuickShorten({
       </form>
 
       {created ? (
-        <Card data-testid="quick-result" className="gap-4 py-5 text-left">
+        <Card
+          key={created.link.id}
+          data-testid="quick-result"
+          className="animate-in gap-4 py-5 text-left duration-300 fade-in slide-in-from-top-2"
+        >
           <CardContent className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">

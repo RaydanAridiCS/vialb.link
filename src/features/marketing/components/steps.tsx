@@ -1,9 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 import { SocialIcon } from "@/features/bio/components/social-icon";
 import { LinkMorph } from "@/features/showcase/link-morph";
+import { arrive, eased } from "@/features/showcase/motion";
 import { qrDataUri } from "@/features/showcase/qr-card";
 import { ShortAddress } from "@/features/showcase/short-address";
 import { cn } from "@/lib/utils";
+import { Scene } from "./scene";
 
 /** How far a panel's edge leans over its full height: the angle of the slash in the logo. */
 const LEAN = { "--lean": "8.4rem" } as CSSProperties;
@@ -29,7 +31,10 @@ function Step({
 }) {
   const inside = index > 0;
   return (
-    <li
+    <Scene
+      as="li"
+      // Each a little after the one before it.
+      follow={{ from: 0.92 - index * 0.07, to: 0.42 - index * 0.07 }}
       className={cn(
         "flex flex-col justify-between gap-10 p-6 sm:p-8 md:max-xl:flex-row md:max-xl:items-center xl:h-[21rem]",
         CUTS[index],
@@ -56,7 +61,7 @@ function Step({
         </h3>
         <p className="mt-2 text-[0.95rem] leading-relaxed opacity-85">{body}</p>
       </div>
-    </li>
+    </Scene>
   );
 }
 
@@ -104,12 +109,18 @@ export function Steps({ host, siteUrl }: { host: string; siteUrl: string }) {
             width={96}
             height={96}
             className="size-24 rounded-lg bg-white"
+            // Comes out like from a printer.
+            style={{ clipPath: `inset(0 0 calc((1 - ${eased(0.1, 0.7)}) * 100%) 0 round 0.5rem)` }}
           />
           <div className="space-y-3">
-            <ShortAddress host="" code="@username" className="block text-3xl xl:text-2xl" />
+            <div style={arrive(0.35, 0.75, { x: "-0.75rem" })}>
+              <ShortAddress host="" code="@username" className="block text-3xl xl:text-2xl" />
+            </div>
             <p className="flex gap-3 text-foreground/80">
-              {(["instagram", "tiktok", "youtube", "whatsapp"] as const).map((platform) => (
-                <SocialIcon key={platform} platform={platform} className="size-5" />
+              {(["instagram", "tiktok", "youtube", "whatsapp"] as const).map((platform, at) => (
+                <span key={platform} style={arrive(0.5 + at * 0.08, 0.76 + at * 0.08, { y: "0.5rem" })}>
+                  <SocialIcon platform={platform} className="size-5" />
+                </span>
               ))}
             </p>
           </div>
@@ -122,10 +133,16 @@ export function Steps({ host, siteUrl }: { host: string; siteUrl: string }) {
         className="bg-stage text-stage-foreground"
       >
         <ul className="w-full max-w-[17rem] space-y-3 text-sm">
-          {SOURCES.map((source) => (
+          {SOURCES.map((source, at) => (
             <li key={source.name} className="grid grid-cols-[6.2rem_1fr] items-center gap-3">
               <span>{source.name}</span>
-              <span className="h-3 rounded-sm bg-leaf" style={{ width: `${source.share}%` }} />
+              <span
+                className="h-3 origin-left rounded-sm bg-leaf"
+                style={{
+                  width: `${source.share}%`,
+                  transform: `scaleX(calc(${eased(0.15 + at * 0.12, 0.7 + at * 0.12)}))`,
+                }}
+              />
             </li>
           ))}
         </ul>

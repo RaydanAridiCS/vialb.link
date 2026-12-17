@@ -280,8 +280,13 @@ the link on a profile is in `src/lib/profile-steps.ts`.
 
 `src/features/showcase` holds the product as pictures made of code: a phone with a bio page, a QR table card, a click
 report, a link preview, the green stage. They take props only, with no timers, `next/*` or server imports, and draw
-themselves from a progress of 0 to 1 (the CSS variable `--p`). On the site a CSS animation moves it once; in a video the
-frame does. A test keeps those imports out.
+themselves from a progress of 0 to 1 (the CSS variable `--p`). On the site a CSS animation moves it once at the top
+of the page, and `Scene` (`src/features/marketing/components/scene.tsx`) moves it further down as people scroll; in a
+video the frame does. A test keeps those imports out.
+
+There is no animation library: `Scene` sets the number only on the pieces drawn with it (a style that contains
+`var(--p,`), so a moving section does not restyle the whole page. Without JavaScript, on paper and for people who asked
+for less motion, everything is in place. Headings and body text never move or fade.
 
 `studio/` turns the same components into reels and pictures for social media with Remotion (`studio/README.md`). It is a
 project of its own with its own lockfile: the app's install, build and Docker image never touch it. That is why the site

@@ -4,11 +4,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LinkMorph } from "@/features/showcase/link-morph";
-import { arrive, part } from "@/features/showcase/motion";
+import { arrive, part, steady } from "@/features/showcase/motion";
 import { BioPhone } from "@/features/showcase/phone";
 import { hostPicture, PICTURES } from "@/features/showcase/pictures";
 import { QrCard } from "@/features/showcase/qr-card";
 import { condense, ReportCard } from "@/features/showcase/report-card";
+import { RollingNumber } from "@/features/showcase/rolling-number";
 import { YOUR_PAGE, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
 import { Stage } from "@/features/showcase/stage";
 import { handleProblem } from "@/lib/bio";
@@ -96,10 +97,19 @@ describe("the showcase kit", () => {
           progress,
         }),
       );
-    expect(at(0.1)).not.toContain("example.com/a/very/long/path");
-    expect(at(0.5)).toContain("example.com/a/very/long/path");
-    expect(at(0.5)).toContain("opacity:0");
-    expect(at(1)).toContain("opacity:1");
+    // One drawing for every moment: only the number changes, so people and search engines always get the whole text.
+    expect(at(0.1).replace("--p:0.1", "")).toBe(at(1).replace("--p:1", ""));
+    expect(at(0.1)).toContain("example.com/a/very/long/path");
+    expect(steady(0, 0.42)).toBe("clamp(0, (var(--p, 1) - 0) / 0.42, 1)");
+  });
+
+  it("rolls every digit to its place and reads as one number", () => {
+    const html = renderToStaticMarkup(createElement(RollingNumber, { value: 2143 }));
+    expect(html).toContain("2,143</span>");
+    const columns = [...html.matchAll(/white-?space-pre[^>]*>([\d\s]+)</g)].map((match) =>
+      match[1]?.trim().slice(-1),
+    );
+    expect(columns.join("")).toBe("2143");
   });
 
   it("keeps to the part of the sequence it is given", () => {

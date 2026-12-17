@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { eased } from "./motion";
+import { RollingNumber } from "./rolling-number";
 
 export interface ReportSource {
   name: string;
@@ -66,7 +67,9 @@ export function ReportCard({
         <span className="shrink-0 text-xs text-muted-foreground">{period}</span>
       </div>
       <p className="mt-2 flex items-baseline gap-2.5">
-        <span className="font-display text-[2.6rem] leading-none tabular-nums">{formatNumber(total)}</span>
+        <span className="font-display text-[2.6rem] leading-none tabular-nums">
+          <RollingNumber value={total} />
+        </span>
         <span className="text-sm text-muted-foreground">clicks</span>
         {changePct != null && changePct > 0 ? (
           <span className="ml-auto text-sm font-medium text-success">+{changePct}%</span>

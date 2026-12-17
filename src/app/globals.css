@@ -183,8 +183,52 @@
   }
 }
 
+/* The number changes only on the pieces that are drawn with it, found by their own style. On a common parent it would
+   restyle everything inside, sixty times a second. */
 @utility play-in {
-  animation: play-in 2.4s linear both;
+  [style*="var(--p,"] {
+    animation: play-in 2.4s linear both;
+  }
+}
+
+/* Scenes further down (features/marketing/components/scene.tsx): waiting below the window, then playing once. */
+[data-scene="wait"] [style*="var(--p,"] {
+  --p: 0;
+}
+[data-scene="play"] [style*="var(--p,"] {
+  animation: play-in 2.2s linear both;
+  will-change: transform, opacity;
+}
+
+/* How far the phones of the wall have spread, and how the pieces of the stage lean. Each is set on the piece itself. */
+@property --fan {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --drift {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --mx {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --my {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* On paper everything is in place, whatever had been seen on screen. */
+@media print {
+  * {
+    --p: 1 !important;
+    --fan: 1 !important;
+    animation: none !important;
+  }
 }
 
 /* For long sections well below the first screen: the browser lays them out when they come near. */
