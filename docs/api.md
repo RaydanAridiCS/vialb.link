@@ -70,7 +70,7 @@ and unknown or deleted ones with `404`.
 | `PATCH`          | `/api/v1/links/{id}`                        | Update a link (`null` clears optional fields; the code is immutable)                                       |
 | `DELETE`         | `/api/v1/links/{id}`                        | Delete (soft) a link; its code stays reserved                                                              |
 | `GET`            | `/api/v1/links/{id}/stats?from&to`          | Aggregated stats (humans only, default last 30 days)                                                       |
-| `GET`            | `/api/v1/links/{id}/qr.png` / `qr.svg`      | QR code (`?fg=&bg=&size=512&ecc=H&frame=badge&frameText=Scan%20me`)                                        |
+| `GET`            | `/api/v1/links/{id}/qr.png` / `qr.svg`      | QR code (`?fg=&bg=&size=512&ecc=H&frame=badge&frameText=Scan%20me&shape=dots&logo=none`)                   |
 
 Two fields on a link come from background features:
 
@@ -125,11 +125,13 @@ curl -o qr.svg "$TW/api/v1/links/<id>/qr.svg?frame=badge&frameText=Scan%20to%20o
 ```
 
 QR design is part of the link: `qrFgColor`, `qrBgColor`, `qrEcc` (`L`, `M`, `Q`, `H`), `qrFrame`
-(`none`, `badge`) and `qrFrameText` (up to 24 characters; `null` on `PATCH` resets to "Scan me").
+(`none`, `badge`), `qrFrameText` (up to 24 characters; `null` on `PATCH` resets to "Scan me"),
+`qrShape` (`square`, `rounded`, `dots`) and `qrLogoId` (a picture uploaded in the dashboard; `null`
+removes it, and error correction is always `H` while there is one).
 They are accepted by `POST`/`PATCH` and returned on every link. New links default to
 `qrEcc: "H"`, `qrFrame: "none"`; links created before these options existed keep `"M"`.
 Colour pairs that no scanner can read (contrast ratio below 2) are rejected with
-`400 VALIDATION_ERROR`; the QR endpoints reject unknown `ecc` or `frame` values the same way.
+`400 VALIDATION_ERROR`; the QR endpoints reject unknown `ecc`, `frame` or `shape` values the same way.
 `size` (PNG only) is clamped to 128-2048. See [CSV import and QR codes](import-and-qr.md).
 
 Smart routing and social cards are part of the link too, and returned on every link:

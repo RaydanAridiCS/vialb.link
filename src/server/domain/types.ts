@@ -14,7 +14,7 @@ import type { LinkPixels } from "@/lib/pixels";
 import type { PreviewPageText } from "@/lib/preview-page";
 import type { CardDesign } from "@/lib/social-card";
 import type { RoutingRule } from "@/lib/routing";
-import type { QrEcc, QrFrame } from "@/lib/qr-options";
+import type { QrEcc, QrFrame, QrShape } from "@/lib/qr-options";
 
 export type Role = "user" | "admin";
 
@@ -65,6 +65,9 @@ export interface Link {
   qrEcc: QrEcc;
   qrFrame: QrFrame;
   qrFrameText: string | null;
+  qrShape: QrShape;
+  /** The picture in the middle of the code (`media.id`). */
+  qrLogoMediaId: string | null;
   createdIpHash: string | null;
   claimTokenHash: string | null;
   /** Token in the URL of the public, read-only stats page; `null` when the owner has not turned it on. */
@@ -107,6 +110,8 @@ export type NewLink = Pick<Link, "code" | "destinationUrl"> &
       | "qrEcc"
       | "qrFrame"
       | "qrFrameText"
+      | "qrShape"
+      | "qrLogoMediaId"
       | "createdIpHash"
       | "claimTokenHash"
       | "statsToken"
@@ -140,6 +145,8 @@ export type LinkPatch = Partial<
     | "qrEcc"
     | "qrFrame"
     | "qrFrameText"
+    | "qrShape"
+    | "qrLogoMediaId"
     | "userId"
     | "workspaceId"
     | "claimTokenHash"

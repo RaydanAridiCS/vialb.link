@@ -162,6 +162,13 @@
       "when": 1797508084636,
       "tag": "0022_link_previews",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797510437176,
+      "tag": "0023_qr_shapes",
+      "breakpoints": true
     }
   ]
 }

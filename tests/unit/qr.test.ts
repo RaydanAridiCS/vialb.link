@@ -176,7 +176,7 @@ describe("composeQrSvg", () => {
   it("escapes the badge text so it can never inject markup", () => {
     const svg = composeQrSvg(text, design({ frame: "badge", frameText: `<b onload="x()">&'` }));
     expect(svg).not.toContain("<b ");
-    expect(svg).toContain("&lt;b onload=&quot;x()&quot;&gt;&amp;&apos;");
+    expect(svg).toContain("&lt;b onload=&quot;x()&quot;&gt;&amp;&#39;");
     // the only elements are the ones the composer writes
     expect([...svg.matchAll(/<([a-z]+)[ >/]/g)].map((m) => m[1])).toEqual([
       "svg",
@@ -541,8 +541,16 @@ describe("QR schemas and API", () => {
       qrEcc: "H",
       qrFrame: "none",
       qrFrameText: "",
+      qrShape: "dots",
+      qrLogo: {
+        id: "0190d8a6-7a8e-7c3e-8f33-0f6a2f4a9d12",
+        url: "/api/media/0190d8a6-7a8e-7c3e-8f33-0f6a2f4a9d12",
+      },
     };
     expect(qrOptionsSchema.safeParse(input).success).toBe(true);
+    expect(qrOptionsSchema.safeParse({ ...input, qrLogo: null }).success).toBe(true);
+    expect(qrOptionsSchema.safeParse({ ...input, qrShape: "hearts" }).success).toBe(false);
+    expect(qrOptionsSchema.safeParse({ ...input, qrLogo: { id: "x", url: "" } }).success).toBe(false);
     expect(qrOptionsSchema.safeParse({ ...input, qrFgColor: "#EEEEEE" }).success).toBe(false);
     expect(qrOptionsSchema.safeParse({ ...input, qrEcc: undefined }).success).toBe(false);
   });

@@ -23,7 +23,7 @@ These were consciously left out of the first release or only partially done:
 - Per-link UTM builder in the link form
 - Tags on links, tag filter in the dashboard, `tags` in the REST API
 - CSV bulk import from the dashboard
-- QR customizer: error correction levels, badge frame, SVG and high-res PNG downloads
+- QR customizer: error correction levels, badge frame, shapes, a logo in the middle, SVG and high-res PNG downloads
 - Link-in-bio pages (`/@handle`)
 - Smart device and geo routing
 - Retargeting pixels (Meta, Google) behind a consent page
@@ -39,7 +39,6 @@ These were consciously left out of the first release or only partially done:
 
 ## Next
 
-- Centre logo on QR codes (uploads exist now; error correction `H` is already the default)
 - Webhooks on click thresholds, expiry, limit reached
 - Bio pages: REST API, a sitemap, admin moderation tools, confirmation emails for sign-ups, copying pictures when importing
 - Smart routing: more conditions (language, time), CSV import columns

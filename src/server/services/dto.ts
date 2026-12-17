@@ -1,7 +1,7 @@
 import { mediaUrl } from "@/lib/media";
 import type { LinkPixels } from "@/lib/pixels";
 import type { PreviewPageView } from "@/lib/preview-page";
-import type { QrEcc, QrFrame } from "@/lib/qr-options";
+import type { QrEcc, QrFrame, QrShape } from "@/lib/qr-options";
 import type { RoutingRule } from "@/lib/routing";
 import type { CardDesign } from "@/lib/social-card";
 import type { ApiKey, HealthReason, HealthState, Link, LinkHealth } from "@/server/domain/types";
@@ -69,6 +69,10 @@ export interface LinkDto {
   qrEcc: QrEcc;
   qrFrame: QrFrame;
   qrFrameText: string | null;
+  qrShape: QrShape;
+  /** An uploaded picture in the middle of the code, and where to see it. */
+  qrLogoId: string | null;
+  qrLogoUrl: string | null;
   /** `null` when the link was never checked (or the monitor is off). */
   health: LinkHealthDto | null;
   ownerId: string | null;
@@ -137,6 +141,9 @@ export function toLinkDto(
     qrEcc: link.qrEcc,
     qrFrame: link.qrFrame,
     qrFrameText: link.qrFrameText,
+    qrShape: link.qrShape,
+    qrLogoId: link.qrLogoMediaId,
+    qrLogoUrl: link.qrLogoMediaId ? mediaUrl(link.qrLogoMediaId) : null,
     health: health ? toHealthDto(health) : null,
     ownerId: link.userId,
     createdAt: link.createdAt.toISOString(),

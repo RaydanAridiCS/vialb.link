@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { LIMITS } from "@/lib/constants";
 import type { CreateLinkCommand, UpdateLinkCommand } from "@/server/services/link.service";
-import { QR_ECC_LEVELS, QR_FRAME_TEXT_MAX, QR_FRAMES } from "@/lib/qr-options";
+import { QR_ECC_LEVELS, QR_FRAME_TEXT_MAX, QR_FRAMES, QR_SHAPES } from "@/lib/qr-options";
 import { PREVIEW_WARNINGS } from "@/lib/preview-page";
 import { ROUTING_PLATFORMS } from "@/lib/routing";
 import {
@@ -15,6 +15,7 @@ import {
   qrEccSchema,
   qrFrameSchema,
   qrFrameTextSchema,
+  qrShapeSchema,
   routingRulesSchema,
   tagSchema,
 } from "./schemas";
@@ -27,6 +28,10 @@ import {
 const password = z.string().min(LIMITS.passwordMin).max(LIMITS.passwordMax);
 const tags = z.array(tagSchema).max(LIMITS.tagsPerLinkMax);
 const maxClicks = z.int().min(LIMITS.maxClicksMin).max(LIMITS.maxClicksMax);
+const qrLogoId = z.uuid().meta({
+  description:
+    "Picture in the middle of the QR code, uploaded in the dashboard. Error correction is H whenever there is one.",
+});
 
 export const apiCreateLinkSchema = z
   .object({
@@ -91,6 +96,8 @@ export const apiCreateLinkSchema = z
     qrFrameText: qrFrameTextSchema.optional().meta({
       description: `Badge text, up to ${QR_FRAME_TEXT_MAX} characters (default "Scan me")`,
     }),
+    qrShape: qrShapeSchema.optional().meta({ description: "How the small squares are drawn" }),
+    qrLogoId: qrLogoId.optional(),
     previewInterstitial: z.boolean().optional().meta({
       description: "Show a preview page before redirecting; cannot be combined with pixels.",
     }),
@@ -151,6 +158,8 @@ export const apiUpdateLinkSchema = z
       .nullable()
       .optional()
       .meta({ description: "null resets to the default text" }),
+    qrShape: qrShapeSchema.optional(),
+    qrLogoId: qrLogoId.nullable().optional(),
   })
   .meta({ id: "UpdateLinkRequest" });
 
@@ -311,6 +320,9 @@ export const linkSchema = z
     qrEcc: z.enum(QR_ECC_LEVELS),
     qrFrame: z.enum(QR_FRAMES),
     qrFrameText: z.string().nullable(),
+    qrShape: z.enum(QR_SHAPES),
+    qrLogoId: z.string().nullable(),
+    qrLogoUrl: z.string().nullable(),
     health: z
       .object({
         state: z.enum(["ok", "failing", "flagged"]),
@@ -407,6 +419,8 @@ export function toCreateCommand(input: z.output<typeof apiCreateLinkSchema>): Cr
     qrEcc: input.qrEcc,
     qrFrame: input.qrFrame,
     qrFrameText: input.qrFrameText,
+    qrShape: input.qrShape,
+    qrLogoId: input.qrLogoId,
     previewInterstitial: input.previewInterstitial,
     previewPage: input.previewPage,
   };
@@ -442,5 +456,7 @@ export function toUpdateCommand(input: z.output<typeof apiUpdateLinkSchema>): Up
     qrEcc: input.qrEcc,
     qrFrame: input.qrFrame,
     qrFrameText: input.qrFrameText,
+    qrShape: input.qrShape,
+    qrLogoId: input.qrLogoId,
   };
 }

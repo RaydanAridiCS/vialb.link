@@ -33,7 +33,7 @@
 - 🔒 **Password protection**: argon2id, rate-limited unlock page; link-preview bots never see the destination
 - 🖼️ **Link previews**: a shared link shows the title and picture of the page it leads to, or your own, in WhatsApp, Slack, X, LinkedIn… ([details](docs/link-previews.md))
 - 📊 **Analytics without tracking**: clicks over time, weekday × hour heatmap, countries & cities, devices, browsers, OS, referrers, UTM campaigns, languages, bot filtering, CSV export. Raw IPs are never stored.
-- 🧾 **QR codes**: PNG/SVG (and high-res PNG) on demand with your colours, error-correction level and an optional "Scan me" badge frame; warns about codes that will not scan ([details](docs/import-and-qr.md#qr-codes))
+- 🧾 **QR codes**: PNG/SVG (and high-res PNG) on demand with your colours, your logo in the middle, square, rounded or dotted shapes, an error-correction level and an optional "Scan me" badge frame; warns about codes that will not scan ([details](docs/import-and-qr.md#qr-codes))
 - 🧰 **Dashboard**: search, filters, sorting, bulk disable/delete/export, edit everything except the code
 - 🏷️ **Tags**: label links (`promo`, `client-work`) and filter the dashboard by tag, also via the API
 - 🎯 **UTM builder**: add `utm_*` campaign parameters to a destination with presets and a live preview

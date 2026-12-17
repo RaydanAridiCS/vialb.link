@@ -38,7 +38,9 @@ export class InMemoryMediaRepository implements IMediaRepository {
 
   async deleteUnused(before: Date) {
     const used = new Set([
-      ...[...this.linkRepo.rows.values()].filter((l) => !l.deletedAt).map((l) => l.previewMediaId),
+      ...[...this.linkRepo.rows.values()]
+        .filter((l) => !l.deletedAt)
+        .flatMap((l) => [l.previewMediaId, l.qrLogoMediaId]),
       ...[...this.bioRepo.buttons.values()].map((b) => b.thumbnailMediaId),
       ...[...this.bioRepo.profiles.values()].flatMap((p) => [p.avatarMediaId, p.backgroundMediaId]),
     ]);

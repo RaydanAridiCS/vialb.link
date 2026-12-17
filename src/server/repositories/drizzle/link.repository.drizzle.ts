@@ -237,8 +237,8 @@ export class DrizzleLinkRepository implements ILinkRepository {
             isNull(links.deletedAt),
           ),
         )
-        .returning({ id: links.id, mediaId: links.previewMediaId });
-      const pictures = rows.flatMap((row) => (row.mediaId ? [row.mediaId] : []));
+        .returning({ preview: links.previewMediaId, logo: links.qrLogoMediaId });
+      const pictures = rows.flatMap((row) => [row.preview, row.logo].filter((id) => id !== null));
       if (pictures.length > 0) {
         await tx.update(media).set({ workspaceId: toWorkspaceId }).where(inArray(media.id, pictures));
       }

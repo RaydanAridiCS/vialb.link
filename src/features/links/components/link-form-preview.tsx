@@ -44,6 +44,8 @@ export function LinkFormPreview({
           ecc={values.qrEcc}
           frame={values.qrFrame}
           frameText={values.qrFrameText}
+          shape={values.qrShape}
+          logoUrl={values.qrLogo?.url}
           size={168}
           className="border-0"
         />

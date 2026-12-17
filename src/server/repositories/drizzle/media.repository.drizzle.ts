@@ -44,7 +44,12 @@ export class DrizzleMediaRepository implements IMediaRepository {
     const usedByLink = this.db
       .select({ one: sql`1` })
       .from(links)
-      .where(and(eq(links.previewMediaId, media.id), isNull(links.deletedAt)));
+      .where(
+        and(
+          or(eq(links.previewMediaId, media.id), eq(links.qrLogoMediaId, media.id)),
+          isNull(links.deletedAt),
+        ),
+      );
     const usedByBlock = this.db
       .select({ one: sql`1` })
       .from(bioButtons)

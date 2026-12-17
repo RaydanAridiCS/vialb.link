@@ -2,9 +2,10 @@
 
 import { useMemo } from "react";
 import { DEFAULT_QR_BG, DEFAULT_QR_FG, HEX_COLOR_PATTERN } from "@/lib/constants";
-import { normalizeFrameText, type QrEcc, type QrFrame } from "@/lib/qr-options";
+import { normalizeFrameText, type QrEcc, type QrFrame, type QrShape } from "@/lib/qr-options";
 import { composeQrSvg } from "@/lib/qr-svg";
 import { cn } from "@/lib/utils";
+import { useDataUrl } from "../use-data-url";
 
 /**
  * Client-side QR preview, drawn by the same composer the server uses for SVG downloads and PNG
@@ -18,6 +19,8 @@ export function QrPreview({
   ecc = "M",
   frame = "none",
   frameText = null,
+  shape = "square",
+  logoUrl = null,
   size = 192,
   className,
 }: {
@@ -28,10 +31,14 @@ export function QrPreview({
   ecc?: QrEcc;
   frame?: QrFrame;
   frameText?: string | null;
+  shape?: QrShape;
+  /** An uploaded picture for the middle. */
+  logoUrl?: string | null;
   /** Rendered width in CSS pixels; a framed code is taller. */
   size?: number;
   className?: string;
 }) {
+  const logo = useDataUrl(logoUrl);
   const src = useMemo(() => {
     const svg = composeQrSvg(value, {
       fg: HEX_COLOR_PATTERN.test(fg) ? fg : DEFAULT_QR_FG,
@@ -39,9 +46,11 @@ export function QrPreview({
       ecc,
       frame,
       frameText: normalizeFrameText(frameText),
+      shape,
+      logo,
     });
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  }, [value, fg, bg, ecc, frame, frameText]);
+  }, [value, fg, bg, ecc, frame, frameText, shape, logo]);
 
   return (
     // eslint-disable-next-line @next/next/no-img-element -- generated data URL, no optimisation needed

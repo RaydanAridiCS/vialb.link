@@ -4,7 +4,7 @@ import { withSession } from "@/server/http/session-route";
 
 /**
  * Dashboard QR download:
- * /api/app/links/{id}/qr?format=png|svg&fg=%23000000&bg=%23FFFFFF&size=1024&ecc=H&frame=badge&frameText=Scan%20me
+ * /api/app/links/{id}/qr?format=png|svg&fg=%23000000&bg=%23FFFFFF&size=1024&ecc=H&frame=badge&frameText=Scan%20me&shape=dots&logo=none
  * Anything not given falls back to the design saved on the link.
  */
 export const GET = withSession<{ id: string }>(async (request, actor, { id }) => {

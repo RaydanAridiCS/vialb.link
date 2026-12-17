@@ -34,8 +34,10 @@ import {
   normalizeFrameText,
   QR_ECC_LEVELS,
   QR_FRAMES,
+  isQrShape,
   type QrEcc,
   type QrFrame,
+  type QrShape,
 } from "@/lib/qr-options";
 import { normalizePixels, pixelsProblem, type LinkPixels } from "@/lib/pixels";
 import { cleanPreviewPage, type PreviewPageInput } from "@/lib/preview-page";
@@ -85,6 +87,9 @@ export interface CreateLinkCommand {
   qrEcc?: QrEcc;
   qrFrame?: QrFrame;
   qrFrameText?: string | null;
+  qrShape?: QrShape;
+  /** An uploaded picture for the middle of the code; `null` removes it. */
+  qrLogoId?: string | null;
   previewInterstitial?: boolean;
   previewPage?: PreviewPageInput | null;
 }
@@ -124,6 +129,9 @@ export interface UpdateLinkCommand {
   qrEcc?: QrEcc;
   qrFrame?: QrFrame;
   qrFrameText?: string | null;
+  qrShape?: QrShape;
+  /** An uploaded picture for the middle of the code; `null` removes it. */
+  qrLogoId?: string | null;
 }
 
 export interface ImportRowCommand {
@@ -291,9 +299,11 @@ export class LinkService {
     if (anonymous && (cmd.previewInterstitial || cmd.previewPage)) {
       throw new ValidationError("Sign in to add a preview page");
     }
+    if (anonymous && cmd.qrLogoId) throw new ValidationError("Sign in to put a logo on a QR code");
     const { base, claimToken } = await this.buildLink(actor, cmd, expiresAt, ctx);
     if (cmd.previewPage)
       Object.assign(base, await this.cleanPreview(cmd.previewPage, base.workspaceId ?? null));
+    if (cmd.qrLogoId) base.qrLogoMediaId = await this.cleanQrLogo(cmd.qrLogoId, base.workspaceId ?? null);
     base.previewInterstitial = cmd.previewInterstitial ?? false;
     this.assertNoPixelsWithPreview(base.previewInterstitial, base.pixels ?? null);
     const link = await this.insertWithCode(cmd.customCode, base);
@@ -610,15 +620,18 @@ export class LinkService {
    * colour when only one of them changes.
    */
   private cleanQr(
-    cmd: Pick<CreateLinkCommand, "qrFgColor" | "qrBgColor" | "qrEcc" | "qrFrame" | "qrFrameText">,
+    cmd: Pick<CreateLinkCommand, "qrFgColor" | "qrBgColor" | "qrEcc" | "qrFrame" | "qrFrameText" | "qrShape">,
     fallback: Pick<Link, "qrFgColor" | "qrBgColor"> & Partial<Pick<Link, "qrEcc">>,
     partial = false,
-  ): Partial<Pick<Link, "qrFgColor" | "qrBgColor" | "qrEcc" | "qrFrame" | "qrFrameText">> {
+  ): Partial<Pick<Link, "qrFgColor" | "qrBgColor" | "qrEcc" | "qrFrame" | "qrFrameText" | "qrShape">> {
     if (cmd.qrEcc !== undefined && !QR_ECC_LEVELS.includes(cmd.qrEcc)) {
       throw new ValidationError("Unknown QR error correction level", { field: "qrEcc" });
     }
     if (cmd.qrFrame !== undefined && !QR_FRAMES.includes(cmd.qrFrame)) {
       throw new ValidationError("Unknown QR frame", { field: "qrFrame" });
+    }
+    if (cmd.qrShape !== undefined && !isQrShape(cmd.qrShape)) {
+      throw new ValidationError("Unknown QR shape", { field: "qrShape" });
     }
     const fg = cmd.qrFgColor ?? fallback.qrFgColor;
     const bg = cmd.qrBgColor ?? fallback.qrBgColor;
@@ -636,7 +649,22 @@ export class LinkService {
     else if (!partial) out.qrFrame = "none";
     if (cmd.qrFrameText !== undefined) out.qrFrameText = normalizeFrameText(cmd.qrFrameText);
     else if (!partial) out.qrFrameText = null;
+    if (cmd.qrShape !== undefined) out.qrShape = cmd.qrShape;
+    else if (!partial) out.qrShape = "square";
     return out;
+  }
+
+  /** The picture in the middle of a QR code: one uploaded for this, in the link's workspace. */
+  private async cleanQrLogo(id: string | null, workspaceId: string | null, current: string | null = null) {
+    if (id && id !== current) {
+      const picture = await this.deps.media.findById(id);
+      if (!picture || picture.purpose !== "logo" || picture.workspaceId !== workspaceId) {
+        throw new ValidationError("This logo is no longer available. Upload it again.", {
+          field: "qrLogoId",
+        });
+      }
+    }
+    return id || null;
   }
 
   /** The owner's content for the preview page. The picture must be one uploaded for this, in the link's workspace. */
@@ -754,6 +782,9 @@ export class LinkService {
       patch.ogImageUrl = cmd.ogImageUrl?.trim() || null;
     }
     Object.assign(patch, this.cleanQr(cmd, link, true));
+    if (cmd.qrLogoId !== undefined) {
+      patch.qrLogoMediaId = await this.cleanQrLogo(cmd.qrLogoId, link.workspaceId, link.qrLogoMediaId);
+    }
 
     const updated = await this.deps.links.update(link.id, patch);
     if (!updated) throw new NotFoundError("Link not found");

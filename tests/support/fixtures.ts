@@ -453,7 +453,7 @@ export function buildFixture(options: FixtureOptions = {}) {
       logger,
     }),
     card: new CardService({ linkRepo, siteUrl: SITE_URL, clock, previews: linkPreviews, media }),
-    qr: new QrService({ links, linkRepo, siteUrl: SITE_URL }),
+    qr: new QrService({ links, linkRepo, siteUrl: SITE_URL, media }),
     apiKeys: new ApiKeyService({ apiKeys: apiKeyRepo, users: userRepo, workspaces: workspaceRepo, clock }),
     admin: new AdminService({ users: userRepo, links: linkRepo, clicks: clickRepo, clock }),
   };

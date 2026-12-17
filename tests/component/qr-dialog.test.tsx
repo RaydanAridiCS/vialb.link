@@ -155,6 +155,8 @@ describe("QrDialog", () => {
       bg: "#FFFFFF",
       ecc: "H",
       frame: "badge",
+      shape: "square",
+      logo: "none",
       frameText: "Menu & more",
       size: "1024",
       download: "1",
@@ -163,6 +165,31 @@ describe("QrDialog", () => {
     expect(urlOf(/^PNG$/).searchParams.get("size")).toBe("1024");
     expect(urlOf(/High-res PNG/).searchParams.get("size")).toBe("2048");
     for (const name of [/^SVG$/, /^PNG$/, /High-res PNG/]) expect(download(name)).toHaveAttribute("download");
+  });
+
+  it("sends the shape and the logo, and sets error correction to high while there is a logo", async () => {
+    const id = "0197a000-0000-7000-8000-000000000001";
+    const { user } = open({ qrEcc: "L", qrLogoId: id, qrLogoUrl: "data:image/png;base64,AAAA" });
+    const ecc = screen.getByLabelText("Error correction");
+    expect(ecc).toBeDisabled();
+    expect(ecc).toHaveValue("H");
+    expect(previewSvg()).toContain('href="data:image/png;base64,AAAA"');
+
+    await user.click(screen.getByRole("radio", { name: "Dots" }));
+    const params = () => new URL(download(/^SVG$/).getAttribute("href") ?? "", "https://x.test").searchParams;
+    expect(params().get("shape")).toBe("dots");
+    expect(params().get("logo")).toBe(id);
+
+    await user.click(screen.getByRole("button", { name: /^Remove/ }));
+    expect(params().get("logo")).toBe("none");
+    expect(previewSvg()).not.toContain("<image");
+    expect(ecc).toBeEnabled();
+    expect(ecc).toHaveValue("L");
+
+    await user.click(screen.getByRole("button", { name: /Save as default/ }));
+    await waitFor(() =>
+      expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ qrShape: "dots", qrLogo: null })),
+    );
   });
 
   it("does not send badge text when there is no frame", async () => {
@@ -223,6 +250,8 @@ describe("QrDialog", () => {
       qrEcc: "Q",
       qrFrame: "badge",
       qrFrameText: "Menu",
+      qrShape: "square",
+      qrLogo: null,
     });
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });

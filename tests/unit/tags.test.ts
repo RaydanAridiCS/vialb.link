@@ -106,6 +106,8 @@ describe("tag schemas", () => {
     qrEcc: "H",
     qrFrame: "none",
     qrFrameText: "",
+    qrShape: "square",
+    qrLogo: null,
   } as const;
 
   it("accepts what people type in the form and rejects junk or too many", () => {

@@ -25,6 +25,19 @@ export const QR_FRAME_LABELS: Record<QrFrame, string> = {
   badge: "Badge under the code",
 };
 
+/** How the small squares are drawn. Every shape keeps the colours, so the same contrast rules apply. */
+export const QR_SHAPES = ["square", "rounded", "dots"] as const;
+export type QrShape = (typeof QR_SHAPES)[number];
+
+export const QR_SHAPE_LABELS: Record<QrShape, string> = {
+  square: "Squares",
+  rounded: "Rounded",
+  dots: "Dots",
+};
+
+/** A logo covers part of the code, so the code has to carry as many spare parts as it can. */
+export const QR_LOGO_ECC: QrEcc = "H";
+
 export const QR_FRAME_TEXT_MAX = 24;
 export const DEFAULT_QR_FRAME_TEXT = "Scan me";
 
@@ -40,6 +53,10 @@ export interface QrDesign {
   frame: QrFrame;
   /** Text on the badge; `null` falls back to "Scan me". */
   frameText: string | null;
+  /** Squares when left out, as every code was before there was a choice. */
+  shape?: QrShape;
+  /** Picture for the middle, as a `data:` address: an SVG shown as a picture cannot load anything else. */
+  logo?: string | null;
 }
 
 export function isQrEcc(value: string): value is QrEcc {
@@ -48,6 +65,10 @@ export function isQrEcc(value: string): value is QrEcc {
 
 export function isQrFrame(value: string): value is QrFrame {
   return (QR_FRAMES as readonly string[]).includes(value);
+}
+
+export function isQrShape(value: string): value is QrShape {
+  return (QR_SHAPES as readonly string[]).includes(value);
 }
 
 /** Strips control characters, collapses whitespace and caps the length. Empty input becomes `null`. */

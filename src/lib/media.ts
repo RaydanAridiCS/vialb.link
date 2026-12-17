@@ -1,5 +1,5 @@
 /** What an uploaded picture is for. Decides its size, and which workspace it belongs to. */
-export const MEDIA_PURPOSES = ["preview", "avatar", "background", "thumbnail"] as const;
+export const MEDIA_PURPOSES = ["preview", "avatar", "background", "thumbnail", "logo"] as const;
 export type MediaPurpose = (typeof MEDIA_PURPOSES)[number];
 
 export function isMediaPurpose(value: unknown): value is MediaPurpose {

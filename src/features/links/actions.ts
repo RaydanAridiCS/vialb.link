@@ -63,6 +63,8 @@ export const createLinkAction = authActionClient
         qrEcc: input.qrEcc,
         qrFrame: input.qrFrame,
         qrFrameText: emptyToNull(input.qrFrameText),
+        qrShape: input.qrShape,
+        qrLogoId: input.qrLogo?.id ?? null,
         previewInterstitial: input.previewInterstitial,
         previewPage: input.previewPage,
       },
@@ -125,6 +127,8 @@ export const updateLinkAction = authActionClient
       qrEcc: input.qrEcc,
       qrFrame: input.qrFrame,
       qrFrameText: emptyToNull(input.qrFrameText),
+      qrShape: input.qrShape,
+      qrLogoId: input.qrLogo?.id ?? null,
     });
     after(() => linkPreviews.keepUp(link.id));
     revalidateDashboard();
@@ -278,6 +282,8 @@ export const saveQrOptionsAction = authActionClient
       qrEcc: parsedInput.qrEcc,
       qrFrame: parsedInput.qrFrame,
       qrFrameText: emptyToNull(parsedInput.qrFrameText),
+      qrShape: parsedInput.qrShape,
+      qrLogoId: parsedInput.qrLogo?.id ?? null,
     });
     revalidateDashboard();
     return { link };

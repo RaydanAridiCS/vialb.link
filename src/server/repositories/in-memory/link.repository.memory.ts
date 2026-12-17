@@ -51,6 +51,8 @@ export class InMemoryLinkRepository implements ILinkRepository {
       qrEcc: input.qrEcc ?? "M",
       qrFrame: input.qrFrame ?? "none",
       qrFrameText: input.qrFrameText ?? null,
+      qrShape: input.qrShape ?? "square",
+      qrLogoMediaId: input.qrLogoMediaId ?? null,
       createdIpHash: input.createdIpHash ?? null,
       claimTokenHash: input.claimTokenHash ?? null,
       statsToken: input.statsToken ?? null,

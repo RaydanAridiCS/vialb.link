@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { QrEcc, QrFrame } from "@/lib/qr-options";
+import type { QrEcc, QrFrame, QrShape } from "@/lib/qr-options";
 import type { LinkPixels } from "@/lib/pixels";
 import type { PreviewPageText } from "@/lib/preview-page";
 import type { RoutingRule } from "@/lib/routing";
@@ -71,6 +71,9 @@ export const links = pgTable(
     qrFrame: text("qr_frame").$type<QrFrame>().notNull().default("none"),
     /** Text on the badge frame; `null` means the default "Scan me". */
     qrFrameText: text("qr_frame_text"),
+    qrShape: text("qr_shape").$type<QrShape>().notNull().default("square"),
+    /** The owner's picture in the middle of the code. */
+    qrLogoMediaId: uuid("qr_logo_media_id").references(() => media.id, { onDelete: "set null" }),
     createdIpHash: text("created_ip_hash"),
     /** sha256 of the one-time claim token handed to anonymous creators. */
     claimTokenHash: text("claim_token_hash"),
@@ -100,6 +103,9 @@ export const links = pgTable(
     index("links_preview_media_idx")
       .on(t.previewMediaId)
       .where(sql`${t.previewMediaId} is not null`),
+    index("links_qr_logo_media_idx")
+      .on(t.qrLogoMediaId)
+      .where(sql`${t.qrLogoMediaId} is not null`),
     uniqueIndex("links_stats_token_unique")
       .on(t.statsToken)
       .where(sql`${t.statsToken} is not null`),

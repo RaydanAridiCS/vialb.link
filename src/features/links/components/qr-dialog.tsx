@@ -23,7 +23,17 @@ import { QrPreview } from "./qr-preview";
 
 type QrLink = Pick<
   LinkDto,
-  "id" | "code" | "shortUrl" | "qrFgColor" | "qrBgColor" | "qrEcc" | "qrFrame" | "qrFrameText"
+  | "id"
+  | "code"
+  | "shortUrl"
+  | "qrFgColor"
+  | "qrBgColor"
+  | "qrEcc"
+  | "qrFrame"
+  | "qrFrameText"
+  | "qrShape"
+  | "qrLogoId"
+  | "qrLogoUrl"
 >;
 
 export function QrDialog({
@@ -51,6 +61,8 @@ function QrDialogBody({ link, onDone }: { link: QrLink; onDone: () => void }) {
     ecc: link.qrEcc,
     frame: link.qrFrame,
     frameText: link.qrFrameText ?? "",
+    shape: link.qrShape,
+    logo: link.qrLogoId && link.qrLogoUrl ? { id: link.qrLogoId, url: link.qrLogoUrl } : null,
   });
   const valid = HEX_COLOR_PATTERN.test(design.fg) && HEX_COLOR_PATTERN.test(design.bg);
   const blocked = !valid || qrWarnings(design.fg, design.bg).some((w) => w.severity === "block");
@@ -70,6 +82,8 @@ function QrDialogBody({ link, onDone }: { link: QrLink; onDone: () => void }) {
       bg: design.bg,
       ecc: design.ecc,
       frame: design.frame,
+      shape: design.shape,
+      logo: design.logo?.id ?? "none",
       size: String(size),
       download: "1",
     });
@@ -92,6 +106,8 @@ function QrDialogBody({ link, onDone }: { link: QrLink; onDone: () => void }) {
           ecc={design.ecc}
           frame={design.frame}
           frameText={design.frameText}
+          shape={design.shape}
+          logoUrl={design.logo?.url}
           size={220}
         />
       </div>
@@ -120,6 +136,8 @@ function QrDialogBody({ link, onDone }: { link: QrLink; onDone: () => void }) {
               qrEcc: design.ecc,
               qrFrame: design.frame,
               qrFrameText: design.frame === "badge" ? design.frameText : "",
+              qrShape: design.shape,
+              qrLogo: design.logo,
             })
           }
         >

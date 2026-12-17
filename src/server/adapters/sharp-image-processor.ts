@@ -15,6 +15,8 @@ const BOXES: Record<MediaPurpose, { width: number; height: number; fit: "cover" 
   avatar: { width: 800, height: 800, fit: "cover" },
   // Also used large, above the label of a link, so it keeps its shape.
   thumbnail: { width: 800, height: 800, fit: "inside" },
+  // The middle of a QR code.
+  logo: { width: 512, height: 512, fit: "inside" },
 };
 
 const ascii = (bytes: Uint8Array, start: number, end: number) =>

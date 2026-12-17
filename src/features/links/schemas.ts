@@ -10,7 +10,14 @@ import {
   LIMITS,
   RESERVED_CODES,
 } from "@/lib/constants";
-import { DEFAULT_QR_ECC, isScannable, QR_ECC_LEVELS, QR_FRAME_TEXT_MAX, QR_FRAMES } from "@/lib/qr-options";
+import {
+  DEFAULT_QR_ECC,
+  isScannable,
+  QR_ECC_LEVELS,
+  QR_FRAME_TEXT_MAX,
+  QR_FRAMES,
+  QR_SHAPES,
+} from "@/lib/qr-options";
 import { PALETTE_KEYS } from "@/lib/palettes";
 import { GOOGLE_TAG_PATTERN, hasPixels, META_PIXEL_PATTERN, normalizePixels } from "@/lib/pixels";
 import { PREVIEW_PAGE_LIMITS, PREVIEW_WARNINGS } from "@/lib/preview-page";
@@ -48,6 +55,9 @@ export const hexColorSchema = z.string().regex(HEX_COLOR_PATTERN, "Use a hex col
 
 export const qrEccSchema = z.enum(QR_ECC_LEVELS);
 export const qrFrameSchema = z.enum(QR_FRAMES);
+export const qrShapeSchema = z.enum(QR_SHAPES);
+/** The form keeps the address next to the id to show the picture; only the id counts. */
+const qrLogoSchema = z.object({ id: z.uuid(), url: z.string() }).nullable();
 /** Empty means "use the default text". */
 export const qrFrameTextSchema = z
   .string()
@@ -217,6 +227,8 @@ const linkFieldsShape = {
   qrEcc: qrEccSchema,
   qrFrame: qrFrameSchema,
   qrFrameText: qrFrameTextSchema,
+  qrShape: qrShapeSchema,
+  qrLogo: qrLogoSchema,
 };
 
 function refineLimits(
@@ -365,6 +377,8 @@ export const DEFAULT_LINK_FORM: CreateLinkFormValues = {
   qrEcc: DEFAULT_QR_ECC,
   qrFrame: "none",
   qrFrameText: "",
+  qrShape: "square" as const,
+  qrLogo: null,
 };
 
 /** Converts the access-limit preset fields into a concrete limit. */
@@ -414,5 +428,7 @@ export const qrOptionsSchema = z
     qrEcc: qrEccSchema,
     qrFrame: qrFrameSchema,
     qrFrameText: qrFrameTextSchema,
+    qrShape: qrShapeSchema,
+    qrLogo: qrLogoSchema,
   })
   .superRefine(refineQrColors);

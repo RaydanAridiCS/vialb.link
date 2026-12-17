@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import jsQR from "jsqr";
+import sharp from "sharp";
 import { createLinkViaForm, openOption } from "./helpers";
 
 async function openQrDialog(page: Page, code: string) {
@@ -95,6 +97,38 @@ test.describe("QR customizer", () => {
     const download = await svgDownload;
     expect(download.suggestedFilename()).toBe(`qr-${id}.svg`);
     expect(readFileSync(await download.path(), "utf8")).toContain(">Menu</text>");
+  });
+
+  test("a logo and round shapes: upload, save, download, and the file still scans", async ({ page }) => {
+    const { code } = await createLinkViaForm(page, { url: "https://example.com/qr-logo" });
+    let dialog = await openQrDialog(page, code);
+    const logo = await sharp({ create: { width: 300, height: 300, channels: 3, background: "#7a1f3d" } })
+      .png()
+      .toBuffer();
+    await dialog.getByText("Dots", { exact: true }).click();
+    await dialog
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: logo });
+    await expect(dialog.getByLabel("Error correction")).toBeDisabled();
+    await expect.poll(() => previewSvg(dialog)).toContain('<image href="data:image/');
+
+    const read = async () => {
+      const href = (await dialog.getByRole("link", { name: "PNG", exact: true }).getAttribute("href")) ?? "";
+      const { data, info } = await sharp(await (await page.request.get(href)).body())
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      return jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data;
+    };
+    expect(await read()).toMatch(new RegExp(`/${code}$`));
+
+    await dialog.getByRole("button", { name: /Save as default/ }).click();
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    dialog = await openQrDialog(page, code);
+    await expect(dialog.getByRole("radio", { name: "Dots" })).toBeChecked();
+    await expect.poll(() => previewSvg(dialog)).toContain('<image href="data:image/');
+    expect(await read()).toMatch(new RegExp(`/${code}$`));
   });
 
   test("an unframed code is still a plain PNG at the old size", async ({ page }) => {

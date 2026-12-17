@@ -7,6 +7,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
+import type { UploadedImage } from "@/components/image-upload";
 import { UnsavedGuard } from "@/components/unsaved-guard";
 import { toIso, toLocalInput } from "@/lib/datetime-local";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,14 @@ import {
   type ExpirationPreset,
 } from "@/lib/constants";
 import { formatDateTime, formatNumber } from "@/lib/format";
-import { DEFAULT_QR_ECC, QR_FRAME_LABELS, type QrEcc, type QrFrame } from "@/lib/qr-options";
+import {
+  DEFAULT_QR_ECC,
+  QR_FRAME_LABELS,
+  QR_SHAPE_LABELS,
+  type QrEcc,
+  type QrFrame,
+  type QrShape,
+} from "@/lib/qr-options";
 import type { RoutingRule } from "@/lib/routing";
 import type { CardDesign } from "@/lib/social-card";
 import type { LinkDto } from "@/server/services/dto";
@@ -85,6 +93,8 @@ export interface LinkFormValues {
   qrEcc: QrEcc;
   qrFrame: QrFrame;
   qrFrameText: string;
+  qrShape: QrShape;
+  qrLogo: UploadedImage | null;
 }
 
 interface MessageNode {
@@ -147,6 +157,8 @@ function defaultsFor(link?: LinkDto): LinkFormValues {
     qrEcc: link?.qrEcc ?? DEFAULT_QR_ECC,
     qrFrame: link?.qrFrame ?? "none",
     qrFrameText: link?.qrFrameText ?? "",
+    qrShape: link?.qrShape ?? "square",
+    qrLogo: link?.qrLogoId && link.qrLogoUrl ? { id: link.qrLogoId, url: link.qrLogoUrl } : null,
   };
 }
 
@@ -240,6 +252,8 @@ export function LinkForm({
       qrEcc: values.qrEcc,
       qrFrame: values.qrFrame,
       qrFrameText: values.qrFrame === "badge" ? values.qrFrameText : "",
+      qrShape: values.qrShape,
+      qrLogo: values.qrLogo,
     };
     if (mode === "create") {
       create.execute({
@@ -286,6 +300,8 @@ export function LinkForm({
   const qrDesign = [
     (values.qrFgColor.toUpperCase() !== DEFAULT_QR_FG || values.qrBgColor.toUpperCase() !== DEFAULT_QR_BG) &&
       "own colours",
+    values.qrShape !== "square" && QR_SHAPE_LABELS[values.qrShape].toLowerCase(),
+    values.qrLogo && "a logo",
     values.qrFrame !== "none" && QR_FRAME_LABELS[values.qrFrame].toLowerCase(),
   ]
     .filter(Boolean)
@@ -700,7 +716,7 @@ export function LinkForm({
               <OptionGroup
                 icon={QrCode}
                 title="QR code design"
-                hint="Colours and a frame"
+                hint="Colours, shape, your logo and a frame"
                 summary={qrDesign}
                 invalid={Boolean(errors.qrFgColor ?? errors.qrBgColor ?? errors.qrFrameText)}
               >
@@ -712,6 +728,8 @@ export function LinkForm({
                     ecc: values.qrEcc,
                     frame: values.qrFrame,
                     frameText: values.qrFrameText ?? "",
+                    shape: values.qrShape,
+                    logo: values.qrLogo,
                   }}
                   onChange={(patch) => {
                     const options = { shouldDirty: true, shouldValidate: true } as const;
@@ -720,6 +738,8 @@ export function LinkForm({
                     if (patch.ecc !== undefined) form.setValue("qrEcc", patch.ecc, options);
                     if (patch.frame !== undefined) form.setValue("qrFrame", patch.frame, options);
                     if (patch.frameText !== undefined) form.setValue("qrFrameText", patch.frameText, options);
+                    if (patch.shape !== undefined) form.setValue("qrShape", patch.shape, options);
+                    if (patch.logo !== undefined) form.setValue("qrLogo", patch.logo, options);
                   }}
                 />
               </OptionGroup>

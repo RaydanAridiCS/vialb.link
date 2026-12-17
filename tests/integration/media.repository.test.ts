@@ -50,13 +50,15 @@ describe("DrizzleMediaRepository", () => {
   it("deletes only old pictures that no live link shows", async () => {
     const user = await createUser(db);
     const workspaceId = await personalWorkspace(db, user.id);
-    const [used, ofDeletedLink, unused] = [
+    const [used, logo, ofDeletedLink, unused] = [
+      await add(user.id, workspaceId),
       await add(user.id, workspaceId),
       await add(user.id, workspaceId),
       await add(user.id, workspaceId),
     ];
     await db.insert(schema.links).values([
       { code: "shows", destinationUrl: "https://a.example", workspaceId, previewMediaId: used.id },
+      { code: "qr", destinationUrl: "https://a.example", workspaceId, qrLogoMediaId: logo.id },
       {
         code: "gone",
         destinationUrl: "https://a.example",
@@ -68,6 +70,7 @@ describe("DrizzleMediaRepository", () => {
     expect(await repo.deleteUnused(new Date(Date.now() - 3_600_000))).toBe(0); // all too recent
     expect(await repo.deleteUnused(new Date(Date.now() + 3_600_000))).toBe(2);
     expect(await repo.findById(used.id)).not.toBeNull();
+    expect(await repo.findById(logo.id)).not.toBeNull();
     expect(await repo.findById(unused.id)).toBeNull();
     const rows = await db
       .select({ code: schema.links.code, id: schema.links.previewMediaId })
@@ -75,6 +78,7 @@ describe("DrizzleMediaRepository", () => {
     expect(new Map(rows.map((r) => [r.code, r.id]))).toEqual(
       new Map([
         ["shows", used.id],
+        ["qr", null],
         ["gone", null],
       ]),
     );
@@ -85,17 +89,28 @@ describe("DrizzleMediaRepository", () => {
     const from = await personalWorkspace(db, user.id);
     const [team] = await db.insert(schema.workspaces).values({ name: "Team" }).returning();
     if (!team) throw new Error("no team");
-    const [mine, other] = [await add(user.id, from), await add(user.id, from)];
+    const [mine, logo, other] = [
+      await add(user.id, from),
+      await add(user.id, from),
+      await add(user.id, from),
+    ];
     const [moved] = await db
       .insert(schema.links)
       .values([
-        { code: "moves", destinationUrl: "https://a.example", workspaceId: from, previewMediaId: mine.id },
+        {
+          code: "moves",
+          destinationUrl: "https://a.example",
+          workspaceId: from,
+          previewMediaId: mine.id,
+          qrLogoMediaId: logo.id,
+        },
         { code: "stays", destinationUrl: "https://a.example", workspaceId: from, previewMediaId: other.id },
       ])
       .returning();
     if (!moved) throw new Error("no link");
     expect(await new DrizzleLinkRepository(db).moveToWorkspace([moved.id], from, team.id)).toBe(1);
     expect((await repo.findById(mine.id))?.workspaceId).toBe(team.id);
+    expect((await repo.findById(logo.id))?.workspaceId).toBe(team.id);
     expect((await repo.findById(other.id))?.workspaceId).toBe(from);
   });
 

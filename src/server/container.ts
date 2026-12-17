@@ -366,7 +366,7 @@ function buildContainer() {
       logger,
     }),
     card: new CardService({ linkRepo: repos.links, siteUrl, clock, previews: linkPreviews, media }),
-    qr: new QrService({ links, linkRepo: repos.links, siteUrl }),
+    qr: new QrService({ links, linkRepo: repos.links, siteUrl, media }),
     apiKeys: new ApiKeyService({
       apiKeys: repos.apiKeys,
       users: repos.users,

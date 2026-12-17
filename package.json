@@ -96,6 +96,7 @@
     "eslint": "^10.15.0",
     "eslint-config-next": "16.4.6",
     "jsdom": "^31.0.1",
+    "jsqr": "^1.4.0",
     "lint-staged": "^17.6.2",
     "pino-pretty": "^13.2.0",
     "prettier": "^3.10.1",

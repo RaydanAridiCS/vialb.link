@@ -145,14 +145,29 @@ links table (and the QR card in the link form) lets you design it and download i
 | Foreground colour | `#RRGGBB`                              | `#000000`             | `qr_fg_color`                    |
 | Background colour | `#RRGGBB`                              | `#FFFFFF`             | `qr_bg_color`                    |
 | Error correction  | `L` 7%, `M` 15%, `Q` 25%, `H` 30%      | **`H`**               | `qr_ecc`                         |
+| Shape             | `square`, `rounded`, `dots`            | `square`              | `qr_shape`                       |
+| Logo              | an uploaded picture, or none           | none                  | `qr_logo_media_id`               |
 | Frame             | `none`, `badge` (label under the code) | `none`                | `qr_frame`                       |
 | Badge text        | up to 24 characters                    | "Scan me"             | `qr_frame_text` (null = default) |
 
 **Why `H` for new links:** a higher level keeps the code readable when it is printed on
-rough paper, scuffed or partly covered, and it leaves room for a centre logo later. The cost is
+rough paper, scuffed or partly covered, and it leaves room for a logo in the middle. The cost is
 a denser code (a typical short link such as `https://vialb.link/AbC1234` goes from 25x25
 modules at `M` to 33x33 at `H`), which is still easy to scan at normal print sizes. Links created before this feature keep `M`: the migration's column default is `M`
 and no existing link changes appearance.
+
+### Shapes and a logo
+
+- **Shapes:** plain squares, squares that melt together with round corners, or dots. The three
+  large squares in the corners and the smaller ones inside are always drawn whole: made of loose
+  dots, scanners miss them in large pictures.
+- **Logo:** PNG, JPEG, WebP, GIF or AVIF, uploaded like every other picture (checked by content,
+  made smaller, stored in the database, counted towards the workspace's storage). It must belong to
+  the link's workspace. It covers about a quarter of the width, so error correction is always `H`
+  while there is one, whatever is stored, and very short links get a slightly larger code.
+- Downloads carry the logo inside the file, SVG too.
+- `tests/unit/qr-shapes.test.ts` reads every shape back with a QR reader, with and without a logo
+  and a badge, for short and long addresses. Still scan a printed copy before you order a thousand.
 
 ### Scannability guard
 
@@ -180,41 +195,37 @@ what you get. PNG sizes are clamped to 128-2048.
   module runs, an optional rounded badge in the foreground colour with the text in the
   background colour, the text XML-escaped and shrunk to fit. It is pure and runs in the browser
   and on the server.
-- SVG downloads are that string. PNG downloads without a frame use `qrcode`'s own PNG writer,
-  as before. PNG downloads **with a frame** are that same SVG rasterised by **sharp**
-  (a direct dependency, loaded only when a framed PNG is requested).
+- SVG downloads are that string. PNG downloads of a plain code (squares, no frame, no logo) use
+  `qrcode`'s own PNG writer. All others are that same SVG rasterised by **sharp**, which is only
+  loaded then.
 - The badge text is rendered with a system font. The Docker image installs `fontconfig` and
   `ttf-dejavu` for this; on a bare Linux host without any fonts a framed PNG would show the
   badge without text (the SVG is unaffected).
 
 ### Routes and API
 
-| Route                                                  | Parameters (all optional)                                               | Design used                            |
-| ------------------------------------------------------ | ----------------------------------------------------------------------- | -------------------------------------- |
-| `GET /api/app/links/{id}/qr` (session)                 | `format`, `fg`, `bg`, `size`, `ecc`, `frame`, `frameText`, `download=1` | saved design, overridden by parameters |
-| `GET /api/v1/links/{id}/qr.png` / `.svg` (API key)     | `fg`, `bg`, `size` (png), `ecc`, `frame`, `frameText`                   | saved design, overridden by parameters |
-| `GET /{code}/qr` (only with `PUBLIC_QR_ENDPOINT=true`) | `format`                                                                | saved design                           |
+| Route                                                  | Parameters (all optional)                                                                | Design used                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------- |
+| `GET /api/app/links/{id}/qr` (session)                 | `format`, `fg`, `bg`, `size`, `ecc`, `frame`, `frameText`, `shape`, `logo`, `download=1` | saved design, overridden by parameters |
+| `GET /api/v1/links/{id}/qr.png` / `.svg` (API key)     | `fg`, `bg`, `size` (png), `ecc`, `frame`, `frameText`, `shape`, `logo`                   | saved design, overridden by parameters |
+| `GET /{code}/qr` (only with `PUBLIC_QR_ENDPOINT=true`) | `format`                                                                                 | saved design                           |
 
-The link object (`GET /api/v1/links...`) now includes `qrEcc`, `qrFrame` and `qrFrameText`;
-`POST` and `PATCH` accept them (`qrFrameText: null` on `PATCH` resets to the default text).
+`logo` is `none`, or the id of an uploaded picture. The link object (`GET /api/v1/links...`) includes
+`qrEcc`, `qrFrame`, `qrFrameText`, `qrShape`, `qrLogoId` and `qrLogoUrl`; `POST` and `PATCH` accept
+all but the last (`null` on `PATCH` resets the text or removes the logo). Logos are uploaded in the
+dashboard; the API has no upload of its own.
 Invalid values are `400 VALIDATION_ERROR`. The OpenAPI document and
 [`docs/api.md`](api.md) are updated.
 
-### Not included
-
-A **centre logo upload** is not part of this release. It needs untrusted-upload handling
-(type and size limits, SVG sanitising, storage) that deserves its own change; error
-correction `H` is already the default so codes are ready for it.
-
 ### Implementation map
 
-| Layer      | File                                                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Migration  | `src/server/db/migrations/0002_qr_options.sql` (`qr_ecc`, `qr_frame`, `qr_frame_text`)                                   |
-| Options    | `src/lib/qr-options.ts` (types, normalization, WCAG contrast, warnings)                                                  |
-| Composer   | `src/lib/qr-svg.ts` (`composeQrSvg`, shared by server and browser)                                                       |
-| Service    | `src/server/services/qr.service.ts` (SVG, PNG, sharp for framed PNG); `LinkService.cleanQr`                              |
-| Routes     | `src/app/api/app/links/[id]/qr`, `src/app/api/v1/links/[id]/[file]`, `src/app/[code]/qr`, `src/server/http/qr-query.ts`  |
-| Validation | `qrOptionsSchema`, `qrEccSchema`, ... in `src/features/links/schemas.ts`, `api-schemas.ts`                               |
-| UI         | `qr-controls.tsx` (shared), `qr-dialog.tsx`, `qr-preview.tsx`, `link-form.tsx`                                           |
-| Tests      | `tests/unit/qr.test.ts`, `tests/component/qr-dialog.test.tsx`, `tests/e2e/qr.spec.ts`, migrations in `tests/integration` |
+| Layer      | File                                                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Migration  | `src/server/db/migrations/0002_qr_options.sql` (`qr_ecc`, `qr_frame`, `qr_frame_text`), `0023_qr_shapes.sql`                                  |
+| Options    | `src/lib/qr-options.ts` (types, normalization, WCAG contrast, warnings)                                                                       |
+| Composer   | `src/lib/qr-svg.ts` (`composeQrSvg`, shared by server and browser)                                                                            |
+| Service    | `src/server/services/qr.service.ts` (SVG, PNG, the logo inside); `LinkService.cleanQr`, `cleanQrLogo`                                         |
+| Routes     | `src/app/api/app/links/[id]/qr`, `src/app/api/v1/links/[id]/[file]`, `src/app/[code]/qr`, `src/server/http/qr-query.ts`                       |
+| Validation | `qrOptionsSchema`, `qrEccSchema`, ... in `src/features/links/schemas.ts`, `api-schemas.ts`                                                    |
+| UI         | `qr-controls.tsx` (shared), `qr-dialog.tsx`, `qr-preview.tsx`, `link-form.tsx`                                                                |
+| Tests      | `tests/unit/qr.test.ts`, `qr-shapes.test.ts`, `tests/component/qr-dialog.test.tsx`, `tests/e2e/qr.spec.ts`, migrations in `tests/integration` |

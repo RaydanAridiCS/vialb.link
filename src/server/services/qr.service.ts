@@ -1,12 +1,13 @@
 import QRCode from "qrcode";
 import { DEFAULT_QR_BG, DEFAULT_QR_FG, HEX_COLOR_PATTERN } from "@/lib/constants";
-import { isQrEcc, isQrFrame, normalizeFrameText, type QrDesign } from "@/lib/qr-options";
+import { isQrEcc, isQrFrame, isQrShape, normalizeFrameText, type QrDesign } from "@/lib/qr-options";
 import { composeQrSvg } from "@/lib/qr-svg";
 import type { Actor, Link } from "@/server/domain/types";
 import { ValidationError } from "@/server/errors";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
 import { shortUrlFor } from "./dto";
 import type { LinkService } from "./link.service";
+import type { MediaService } from "./media.service";
 
 export type QrFormat = "svg" | "png";
 
@@ -19,6 +20,9 @@ export interface QrOptions {
   ecc?: string;
   frame?: string;
   frameText?: string | null;
+  shape?: string;
+  /** An uploaded picture for the middle; `null` (or `none` in a query string) leaves it out. */
+  logoId?: string | null;
 }
 
 export interface QrImage {
@@ -29,9 +33,36 @@ export interface QrImage {
 const PNG_MIN = 128;
 const PNG_MAX = 2048;
 
+/** Enough for a logo printed at full page width, and small enough to sit inside an SVG file. */
+const LOGO_PX = 384;
+
+export interface QrServiceDeps {
+  links: LinkService;
+  linkRepo: ILinkRepository;
+  siteUrl: string;
+  media?: Pick<MediaService, "open">;
+}
+
 /** QR codes are rendered on demand and never stored. */
 export class QrService {
-  constructor(private readonly deps: { links: LinkService; linkRepo: ILinkRepository; siteUrl: string }) {}
+  constructor(private readonly deps: QrServiceDeps) {}
+
+  /** The picture as a `data:` address, so a downloaded SVG carries it along. Without it the code still works. */
+  private async logo(id: string | null | undefined): Promise<string | null> {
+    if (!id || id === "none" || !this.deps.media) return null;
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ValidationError("logo must be the id of an uploaded picture");
+    try {
+      const { data } = await this.deps.media.open(id);
+      const { default: sharp } = await import("sharp");
+      const png = await sharp(data)
+        .resize({ width: LOGO_PX, height: LOGO_PX, fit: "inside", withoutEnlargement: true })
+        .png()
+        .toBuffer();
+      return `data:image/png;base64,${png.toString("base64")}`;
+    } catch {
+      return null;
+    }
+  }
 
   async render(text: string, format: QrFormat, options: QrOptions = {}): Promise<QrImage> {
     const fg = options.fg ?? DEFAULT_QR_FG;
@@ -43,14 +74,18 @@ export class QrService {
     if (!isQrEcc(ecc)) throw new ValidationError("ecc must be one of L, M, Q or H");
     const frame = options.frame ?? "none";
     if (!isQrFrame(frame)) throw new ValidationError("frame must be none or badge");
-    const design: QrDesign = { fg, bg, ecc, frame, frameText: normalizeFrameText(options.frameText) };
+    const shape = options.shape ?? "square";
+    if (!isQrShape(shape)) throw new ValidationError("shape must be square, rounded or dots");
+    const logo = await this.logo(options.logoId);
+    const frameText = normalizeFrameText(options.frameText);
+    const design: QrDesign = { fg, bg, ecc, frame, frameText, shape, logo };
     const requested = options.size !== undefined && Number.isFinite(options.size) ? options.size : 512;
     const size = Math.min(PNG_MAX, Math.max(PNG_MIN, Math.round(requested)));
 
     if (format === "svg") {
       return { body: composeQrSvg(text, design), contentType: "image/svg+xml; charset=utf-8" };
     }
-    if (frame === "none") {
+    if (frame === "none" && shape === "square" && logo === null) {
       const png = await QRCode.toBuffer(text, {
         errorCorrectionLevel: ecc,
         margin: 2,
@@ -60,8 +95,8 @@ export class QrService {
       });
       return { body: new Uint8Array(png), contentType: "image/png" };
     }
-    // The frame is not something `qrcode` can draw, so the same SVG the browser previews is rasterised.
-    // sharp (native) is only loaded when a framed PNG is actually requested.
+    // `qrcode` can only draw plain squares, so the same SVG the browser previews is rasterised.
+    // sharp (native) is only loaded when such a PNG is actually requested.
     const { default: sharp } = await import("sharp");
     const png = await sharp(Buffer.from(composeQrSvg(text, design, { pixelWidth: size })))
       .png()
@@ -77,6 +112,8 @@ export class QrService {
       ecc: options.ecc ?? link.qrEcc,
       frame: options.frame ?? link.qrFrame,
       frameText: options.frameText !== undefined ? options.frameText : link.qrFrameText,
+      shape: options.shape ?? link.qrShape,
+      logoId: options.logoId !== undefined ? options.logoId : link.qrLogoMediaId,
     });
   }
 

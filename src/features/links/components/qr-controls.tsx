@@ -1,5 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { ChoiceGroup } from "@/components/choice-group";
+import { ImageUpload, type UploadedImage } from "@/components/image-upload";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -11,9 +14,13 @@ import {
   QR_FRAME_LABELS,
   QR_FRAME_TEXT_MAX,
   QR_FRAMES,
+  QR_LOGO_ECC,
+  QR_SHAPE_LABELS,
+  QR_SHAPES,
   qrWarnings,
   type QrEcc,
   type QrFrame,
+  type QrShape,
 } from "@/lib/qr-options";
 
 export interface QrControlValues {
@@ -22,23 +29,28 @@ export interface QrControlValues {
   ecc: QrEcc;
   frame: QrFrame;
   frameText: string;
+  shape: QrShape;
+  logo: UploadedImage | null;
 }
 
 const selectClass =
   "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /**
- * The QR design controls shared by the link form and the QR dialog: colours, error correction,
- * frame and badge text, plus live scannability warnings. Controlled; `onChange` gets the changed field only.
+ * The QR design controls shared by the link form, the QR dialog and the public generator: colours, shape, logo, error
+ * correction, frame and badge text, plus live scannability warnings. Controlled; `onChange` gets the changed field only.
  */
 export function QrControls({
   idPrefix,
   value,
   onChange,
+  logoField,
 }: {
   idPrefix: string;
   value: QrControlValues;
   onChange: (patch: Partial<QrControlValues>) => void;
+  /** Replaces the upload, for people without an account. */
+  logoField?: ReactNode;
 }) {
   const colorsValid = HEX_COLOR_PATTERN.test(value.fg) && HEX_COLOR_PATTERN.test(value.bg);
   const warnings = colorsValid ? qrWarnings(value.fg, value.bg) : [];
@@ -85,12 +97,30 @@ export function QrControls({
         </p>
       ))}
 
+      <ChoiceGroup
+        legend="Shape"
+        options={QR_SHAPES.map((shape) => ({ value: shape, label: QR_SHAPE_LABELS[shape] }))}
+        value={value.shape}
+        onChange={(shape) => onChange({ shape })}
+      />
+
+      {logoField ?? (
+        <ImageUpload
+          purpose="logo"
+          label="Logo in the middle"
+          hint="Optional. A simple, square logo on a plain background works best."
+          value={value.logo}
+          onChange={(logo) => onChange({ logo })}
+        />
+      )}
+
       <div className="space-y-1.5">
         <Label htmlFor={`${idPrefix}-ecc`}>Error correction</Label>
         <select
           id={`${idPrefix}-ecc`}
           className={selectClass}
-          value={value.ecc}
+          value={value.logo ? QR_LOGO_ECC : value.ecc}
+          disabled={value.logo !== null}
           onChange={(e) => onChange({ ecc: e.target.value as QrEcc })}
         >
           {QR_ECC_LEVELS.map((level) => (
@@ -100,7 +130,9 @@ export function QrControls({
           ))}
         </select>
         <p className="text-xs text-muted-foreground">
-          Higher levels keep scanning when the code is dirty or partly covered, but look denser.
+          {value.logo
+            ? "Set to high, because the logo covers part of the code."
+            : "Higher levels keep scanning when the code is dirty or partly covered, but look denser."}
         </p>
       </div>
 
