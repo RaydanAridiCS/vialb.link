@@ -3,7 +3,6 @@ import { appendClickRef } from "@/lib/conversions";
 import type { PreviewPageView } from "@/lib/preview-page";
 import { hasPixels, optsOutOfTracking, parseConsent, type LinkPixels } from "@/lib/pixels";
 import { needsGeo, pickRoute } from "@/lib/routing";
-import { CARD_HEIGHT, CARD_WIDTH } from "@/lib/social-card";
 import type { Link } from "@/server/domain/types";
 import { GoneError, NotFoundError, RateLimitedError, ValidationError } from "@/server/errors";
 import { utcDay, randomToken, splitBucket, visitorHash } from "@/server/lib/hashing";
@@ -11,13 +10,15 @@ import { isExpired } from "@/server/lib/expiry";
 import type { DailySaltProvider } from "@/server/lib/daily-salt";
 import { renderPreviewHtml } from "@/server/lib/html";
 import { forwardQuery } from "@/server/lib/query";
+import { shareMetaOf } from "@/server/lib/share-text";
 import { detectPlatform, isAnyBot } from "@/server/lib/user-agent";
 import type { GeoResolver } from "@/server/ports/geo-resolver";
 import type { Clock } from "@/server/ports/clock";
 import type { PasswordHasher } from "@/server/ports/password-hasher";
 import type { RateLimiter } from "@/server/ports/rate-limiter";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
-import { cardUrlFor, shortUrlFor, toPreviewPageDto } from "./dto";
+import { toPreviewPageDto } from "./dto";
+import type { LinkPreviewService } from "./link-preview.service";
 
 export type RedirectDecision =
   | { kind: "not_found" }
@@ -80,6 +81,8 @@ export interface RedirectServiceDeps {
   siteName: string;
   siteUrl: string;
   forwardQueryParams: boolean;
+  /** What the pages behind links say about themselves. Without it shared links only use their own words. */
+  previews?: Pick<LinkPreviewService, "forApps">;
   /** Needed only for country routing rules; without it those rules never match. */
   geo?: GeoResolver;
   /** Whether the instance lets links use pixels right now. Without it pixels are off. */
@@ -111,24 +114,12 @@ export class RedirectService {
     if (isExpired(link.expiresAt, this.deps.clock.now())) return { kind: "gone", reason: "expired" };
 
     if (isAnyBot(request.userAgent)) {
-      const isProtected = link.passwordHash !== null;
-      const fallbackTitle = isProtected ? "Password-protected link" : safeHost(link.destinationUrl);
+      const destination = (await this.deps.previews?.forApps(link)) ?? null;
+      const site = { name: this.deps.siteName, url: this.deps.siteUrl };
       return {
         kind: "preview",
         linkId: link.id,
-        html: renderPreviewHtml({
-          siteName: this.deps.siteName,
-          shortUrl: shortUrlFor(this.deps.siteUrl, link.code),
-          title: link.ogTitle ?? link.title ?? fallbackTitle,
-          description: link.ogDescription,
-          // An image link set by the owner wins; otherwise the designed card, which we serve ourselves.
-          imageUrl: link.ogImageUrl ?? (link.cardDesign ? cardUrlFor(this.deps.siteUrl, link) : null),
-          ...(link.ogImageUrl === null && link.cardDesign
-            ? { imageWidth: CARD_WIDTH, imageHeight: CARD_HEIGHT, imageAlt: link.cardDesign.headline }
-            : {}),
-          // Never leak the destination of a protected link to anyone, bots included.
-          destinationUrl: isProtected ? null : link.destinationUrl,
-        }),
+        html: renderPreviewHtml(shareMetaOf(link, destination, site)),
       };
     }
 
@@ -316,13 +307,5 @@ export class RedirectService {
   private getDummyHash(): Promise<string> {
     this.dummyHash ??= this.deps.hasher.hash("timing-equalizer-not-a-real-password");
     return this.dummyHash;
-  }
-}
-
-function safeHost(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return "Shared link";
   }
 }

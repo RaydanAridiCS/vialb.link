@@ -317,6 +317,14 @@ export const savePreviewPageSchema = z.object({ id: z.uuid(), page: previewPageC
 
 export const conversionsSchema = z.object({ id: z.uuid(), enabled: z.boolean() });
 
+export const destinationPreviewSchema = z.object({
+  url: destinationUrlSchema,
+  /** The saved link this is for, so what was read is kept with it. */
+  linkId: z.uuid().optional(),
+  /** Ask the website even when it was read a moment ago. */
+  again: z.boolean().optional(),
+});
+
 export const publicStatsSchema = z.object({
   id: z.uuid(),
   mode: z.enum(["enable", "rotate", "disable"]),

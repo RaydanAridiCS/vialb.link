@@ -31,7 +31,7 @@
 - 🔗 **Short links**: random codes (crypto-secure nanoid, no look-alike characters) or custom case-sensitive codes
 - ⏳ **Expiry & access limits**: presets or custom dates; visit limits enforced atomically in the database
 - 🔒 **Password protection**: argon2id, rate-limited unlock page; link-preview bots never see the destination
-- 🖼️ **Link previews**: custom Open Graph title, description and image for Slack, Discord, X, WhatsApp…
+- 🖼️ **Link previews**: a shared link shows the title and picture of the page it leads to, or your own, in WhatsApp, Slack, X, LinkedIn… ([details](docs/link-previews.md))
 - 📊 **Analytics without tracking**: clicks over time, weekday × hour heatmap, countries & cities, devices, browsers, OS, referrers, UTM campaigns, languages, bot filtering, CSV export. Raw IPs are never stored.
 - 🧾 **QR codes**: PNG/SVG (and high-res PNG) on demand with your colours, error-correction level and an optional "Scan me" badge frame; warns about codes that will not scan ([details](docs/import-and-qr.md#qr-codes))
 - 🧰 **Dashboard**: search, filters, sorting, bulk disable/delete/export, edit everything except the code

@@ -188,6 +188,21 @@ export interface LinkHealth {
   history: HealthCheckEntry[];
 }
 
+/** What the page behind a link says about itself, as last read from `url`. */
+export interface LinkPreview {
+  linkId: string;
+  url: string;
+  title: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
+  /** Reads in a row that failed. */
+  failures: number;
+  checkedAt: Date;
+  nextCheckAt: Date;
+}
+
 export interface Folder {
   id: string;
   workspaceId: string;

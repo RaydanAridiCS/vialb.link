@@ -79,7 +79,7 @@ test.describe("social card studio", () => {
     for (const app of ["whatsapp", "imessage", "slack", "x"]) {
       await expect(page.getByTestId(`preview-${app}`)).toContainText("Blue shoes");
     }
-    await expect(page.getByTestId("social-previews").locator("img")).toHaveCount(0);
+    await expect(page.getByTestId("social-previews").getByTestId("link-card")).toHaveCount(4);
 
     await radio(page, "Designed card").check({ force: true });
     await expect(page.getByTestId("social-previews").locator("img")).toHaveCount(4);
@@ -112,7 +112,7 @@ test.describe("social card studio", () => {
     expect((await request.get(`/${code}/card`)).status()).toBe(200);
   });
 
-  test("an image link replaces the card, and 'no image' removes both", async ({ page, request }) => {
+  test("an image link replaces the card, and 'automatic' removes both", async ({ page, request }) => {
     const { code, id } = await createCardLink(page);
 
     await page.goto(`/dashboard/links/${id}/edit`);
@@ -122,27 +122,27 @@ test.describe("social card studio", () => {
     await page.getByTestId("link-submit").click();
     await page.waitForURL(/\/dashboard\/links\/[0-9a-f-]{36}$/);
     expect(imageUrl(await preview(request, code))).toBe("https://img.example/cover.png");
-    expect((await request.get(`/${code}/card`)).status()).toBe(404);
 
     await page.goto(`/dashboard/links/${id}/edit`);
     await openStudio(page);
     await expect(page.getByLabel("Image link", { exact: true })).toHaveValue("https://img.example/cover.png");
-    await radio(page, "No image").check({ force: true });
+    await radio(page, "Automatic").check({ force: true });
     await page.getByTestId("link-submit").click();
     await page.waitForURL(/\/dashboard\/links\/[0-9a-f-]{36}$/);
     const html = await preview(request, code);
-    expect(html).not.toContain("og:image");
-    expect(html).toContain('name="twitter:card" content="summary"');
+    expect(html).not.toContain("img.example");
+    expect(html).toContain('property="og:image:alt" content="shop.example"');
   });
 
   test("a saved card can be removed again without errors", async ({ page, request }) => {
     const { code, id } = await createCardLink(page);
+    const designed = await (await request.get(`/${code}/card`)).body();
     await page.goto(`/dashboard/links/${id}/edit`);
     await openStudio(page);
-    await radio(page, "No image").check({ force: true });
+    await radio(page, "Automatic").check({ force: true });
     await page.getByTestId("link-submit").click();
     await page.waitForURL(/\/dashboard\/links\/[0-9a-f-]{36}$/);
-    expect((await request.get(`/${code}/card`)).status()).toBe(404);
+    expect((await (await request.get(`/${code}/card`)).body()).equals(designed)).toBe(false);
   });
 
   test("an empty headline is explained and nothing is saved", async ({ page }) => {
@@ -156,7 +156,7 @@ test.describe("social card studio", () => {
     await expect(page).toHaveURL(/\/dashboard\/links\/new$/);
   });
 
-  test("there is no card for links without one, for disabled links, or for unknown codes", async ({
+  test("links without a design get a plain card; disabled links and unknown codes get none", async ({
     page,
     request,
   }) => {
@@ -166,14 +166,15 @@ test.describe("social card studio", () => {
     await page.getByLabel("Custom code (optional)").fill(plain);
     await page.getByTestId("link-submit").click();
     await page.waitForURL(/\/dashboard\/links\/[0-9a-f-]{36}$/);
-    const none = await request.get(`/${plain}/card`);
-    expect(none.status()).toBe(404);
-    expect(none.headers()["cache-control"]).toContain("no-store");
+    const automatic = await request.get(`/${plain}/card`);
+    expect(pngSize(await automatic.body())).toEqual({ width: 1200, height: 630 });
 
     const { code, id } = await createCardLink(page);
     expect((await request.get(`/${code}/card`)).status()).toBe(200);
     await withDb((sql) => sql`update links set is_enabled = false where id = ${id}`);
-    expect((await request.get(`/${code}/card`)).status()).toBe(404);
+    const none = await request.get(`/${code}/card`);
+    expect(none.status()).toBe(404);
+    expect(none.headers()["cache-control"]).toContain("no-store");
 
     expect((await request.get("/definitely-not-a-code/card")).status()).toBe(404);
   });
@@ -227,6 +228,5 @@ test.describe("social card studio", () => {
       data: { cardDesign: null },
     });
     expect(((await cleared.json()) as { cardDesign: unknown }).cardDesign).toBeNull();
-    expect((await request.get(`/${code}/card`)).status()).toBe(404);
   });
 });

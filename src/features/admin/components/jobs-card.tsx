@@ -21,6 +21,7 @@ export interface JobRow {
 
 const LABELS: Record<string, string> = {
   "link-health": "Link health checks",
+  "link-previews": "Link previews",
   "weekly-report": "Weekly report emails",
   "broken-links-digest": "Broken-links emails",
   retention: "Data retention",

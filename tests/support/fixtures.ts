@@ -8,6 +8,7 @@ import type { CodeGenerator } from "@/server/ports/code-generator";
 import type { GeoResolver } from "@/server/ports/geo-resolver";
 import type { ImageProcessor } from "@/server/ports/image-processor";
 import type { Mailer, MailMessage } from "@/server/ports/mailer";
+import type { PageRead, PageReader } from "@/server/ports/page-reader";
 import type { PasswordHasher } from "@/server/ports/password-hasher";
 import type { ProbeResult, UrlProbe } from "@/server/ports/url-probe";
 import type { UrlSafetyChecker } from "@/server/ports/url-safety-checker";
@@ -20,6 +21,7 @@ import {
   InMemoryUserPreferencesRepository,
 } from "@/server/repositories/in-memory/reports.repositories.memory";
 import { InMemoryLinkHealthRepository } from "@/server/repositories/in-memory/link-health.repository.memory";
+import { InMemoryLinkPreviewRepository } from "@/server/repositories/in-memory/link-preview.repository.memory";
 import { InMemoryLinkRepository } from "@/server/repositories/in-memory/link.repository.memory";
 import { InMemoryBioSubscriberRepository } from "@/server/repositories/in-memory/bio-subscriber.repository.memory";
 import { InMemoryBioViewRepository } from "@/server/repositories/in-memory/bio-view.repository.memory";
@@ -41,6 +43,7 @@ import { HealthMonitorService, type HealthMonitorDeps } from "@/server/services/
 import { CardService } from "@/server/services/card.service";
 import { ApiKeyService } from "@/server/services/api-key.service";
 import { LinkService } from "@/server/services/link.service";
+import { LinkPreviewService } from "@/server/services/link-preview.service";
 import { MediaService } from "@/server/services/media.service";
 import { QrService } from "@/server/services/qr.service";
 import { ConversionService } from "@/server/services/conversion.service";
@@ -115,6 +118,27 @@ export class FakeUrlProbe implements UrlProbe {
   }
 }
 
+/** Scripted web pages: an address without one does not answer. Records every read. */
+export class FakePageReader implements PageReader {
+  readonly calls: string[] = [];
+  private readonly pages = new Map<string, PageRead | Promise<PageRead>>();
+  async read(url: string): Promise<PageRead> {
+    this.calls.push(url);
+    return (await this.pages.get(url)) ?? { ok: false };
+  }
+  says(url: string, meta: Partial<Extract<PageRead, { ok: true }>["meta"]>) {
+    const nothing = { title: null, description: null, imageUrl: null, imageWidth: null, imageHeight: null };
+    this.pages.set(url, { ok: true, meta: { ...nothing, ...meta } });
+  }
+  /** Answers when `read` settles. */
+  waits(url: string, read: Promise<PageRead>) {
+    this.pages.set(url, read);
+  }
+  silences(url: string) {
+    this.pages.delete(url);
+  }
+}
+
 /** Captures outgoing mail instead of sending it. */
 export class FakeMailer implements Mailer {
   readonly sent: MailMessage[] = [];
@@ -173,6 +197,8 @@ export interface FixtureOptions {
   healthFailureThreshold?: number;
   /** Batch size, concurrency and per-host pacing of the health monitor (defaults: no pacing). */
   healthPacing?: Partial<Pick<HealthMonitorDeps, "batchSize" | "concurrency" | "hostGapMs" | "sleep">>;
+  /** `false` behaves like an instance with `DESTINATION_PREVIEWS=false`. */
+  destinationPreviews?: boolean;
   /** `false` behaves like an instance without email delivery. */
   mailConfigured?: boolean;
 }
@@ -243,8 +269,22 @@ export function buildFixture(options: FixtureOptions = {}) {
     workspaces: workspaceRepo,
     media: mediaRepo,
   });
+  const previewRepo = new InMemoryLinkPreviewRepository(linkRepo);
+  const pages = new FakePageReader();
+  const linkPreviews = new LinkPreviewService({
+    previews: previewRepo,
+    reader: pages,
+    links,
+    linkRepo,
+    abuse,
+    clock,
+    logger,
+    enabled: options.destinationPreviews ?? true,
+    patienceMs: 20,
+  });
   const redirect = new RedirectService({
     links: linkRepo,
+    previews: linkPreviews,
     clock,
     hasher,
     limiter,
@@ -387,6 +427,9 @@ export function buildFixture(options: FixtureOptions = {}) {
     settings,
     abuse,
     links,
+    linkPreviews,
+    previewRepo,
+    pages,
     redirect,
     analytics,
     bio,
@@ -407,7 +450,7 @@ export function buildFixture(options: FixtureOptions = {}) {
       clock,
       logger,
     }),
-    card: new CardService({ linkRepo, siteUrl: SITE_URL, clock }),
+    card: new CardService({ linkRepo, siteUrl: SITE_URL, clock, previews: linkPreviews }),
     qr: new QrService({ links, linkRepo, siteUrl: SITE_URL }),
     apiKeys: new ApiKeyService({ apiKeys: apiKeyRepo, users: userRepo, workspaces: workspaceRepo, clock }),
     admin: new AdminService({ users: userRepo, links: linkRepo, clicks: clickRepo, clock }),

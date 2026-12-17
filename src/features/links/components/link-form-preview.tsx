@@ -1,8 +1,7 @@
 "use client";
 
 import { LinkPreviewCard } from "@/features/showcase/link-preview-card";
-import { hostOf } from "@/lib/typed-url";
-import { sharePicture } from "../share-picture";
+import type { SharedLook } from "../share-picture";
 import type { LinkFormValues } from "./link-form";
 import { QrPreview } from "./qr-preview";
 
@@ -10,21 +9,14 @@ import { QrPreview } from "./qr-preview";
 export function LinkFormPreview({
   values,
   shortUrl,
-  hasPassword,
+  look,
 }: {
   values: LinkFormValues;
   shortUrl: string;
-  /** Link previews never give away what is behind a password. */
-  hasPassword: boolean;
+  look: SharedLook;
 }) {
   const url = new URL(shortUrl);
-  const code = url.pathname.slice(1);
   const typed = values.destinationUrl;
-  const title =
-    values.ogTitle.trim() ||
-    values.title.trim() ||
-    (hasPassword ? "Password-protected link" : URL.canParse(typed) ? hostOf(typed) : "") ||
-    "Your page title";
   return (
     <aside
       aria-label="Live preview"
@@ -37,10 +29,11 @@ export function LinkFormPreview({
       <h2 className="font-display text-lg leading-tight">When you share it</h2>
       <LinkPreviewCard
         className="mt-3"
-        title={title}
+        title={look.title}
         host={url.host}
-        code={code}
-        imageUrl={sharePicture(values, url.host)}
+        code={url.pathname.slice(1)}
+        imageUrl={look.imageUrl}
+        note={look.card.note}
       />
       <h2 className="mt-6 font-display text-lg leading-tight">When you print it</h2>
       <div className="mt-3 flex justify-center rounded-xl bg-white p-4 text-ink">

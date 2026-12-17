@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { getContainer } from "@/server/container";
 import { authActionClient, publicActionClient } from "@/server/http/safe-action";
 import {
   checkImportCodesSchema,
+  destinationPreviewSchema,
   claimSchema,
   conversionsSchema,
   folderNameSchema,
@@ -35,7 +37,7 @@ export const createLinkAction = authActionClient
   .metadata({ name: "create-link" })
   .inputSchema(createLinkSchema)
   .action(async ({ parsedInput: input, ctx }) => {
-    const { links } = getContainer();
+    const { links, linkPreviews } = getContainer();
     const result = await links.create(
       ctx.actor,
       {
@@ -66,6 +68,7 @@ export const createLinkAction = authActionClient
       },
       { ip: ctx.ip, captchaToken: input.captchaToken },
     );
+    after(() => linkPreviews.keepUp(result.link.id));
     revalidateDashboard();
     return result;
   });
@@ -75,11 +78,13 @@ export const quickCreateLinkAction = publicActionClient
   .metadata({ name: "quick-create-link" })
   .inputSchema(quickCreateSchema)
   .action(async ({ parsedInput: input, ctx }) => {
-    const result = await getContainer().links.create(
+    const { links, linkPreviews } = getContainer();
+    const result = await links.create(
       ctx.actor,
       { destinationUrl: input.destinationUrl },
       { ip: ctx.ip, captchaToken: input.captchaToken },
     );
+    after(() => linkPreviews.keepUp(result.link.id));
     if (ctx.actor.kind === "user") revalidateDashboard();
     return { ...result, signedIn: ctx.actor.kind === "user" };
   });
@@ -88,7 +93,8 @@ export const updateLinkAction = authActionClient
   .metadata({ name: "update-link" })
   .inputSchema(updateLinkSchema)
   .action(async ({ parsedInput: input, ctx }) => {
-    const link = await getContainer().links.update(ctx.actor, input.id, {
+    const { links, linkPreviews } = getContainer();
+    const link = await links.update(ctx.actor, input.id, {
       destinationUrl: input.destinationUrl,
       title: emptyToNull(input.title),
       tags: input.tags,
@@ -120,9 +126,18 @@ export const updateLinkAction = authActionClient
       qrFrame: input.qrFrame,
       qrFrameText: emptyToNull(input.qrFrameText),
     });
+    after(() => linkPreviews.keepUp(link.id));
     revalidateDashboard();
     return { link };
   });
+
+/** What the page behind an address says about itself; `null` when this instance does not read pages. */
+export const destinationPreviewAction = authActionClient
+  .metadata({ name: "destination-preview" })
+  .inputSchema(destinationPreviewSchema)
+  .action(async ({ parsedInput, ctx }) => ({
+    preview: await getContainer().linkPreviews.look(ctx.actor, parsedInput),
+  }));
 
 export const deleteLinksAction = authActionClient
   .metadata({ name: "delete-links" })

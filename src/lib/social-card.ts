@@ -77,9 +77,12 @@ export function parseCardDesign(raw: unknown): CardDesignResult {
  * changed design gets a new URL and crawlers and CDNs fetch the new image instead of a cached one.
  */
 export function cardVersion(design: CardDesign): string {
-  const text = [design.template, design.palette, design.headline, design.subline, design.showHost].join(
-    "\u0000",
-  );
+  return fingerprint([design.template, design.palette, design.headline, design.subline, design.showHost]);
+}
+
+/** FNV-1a over the parts, as a short text. */
+export function fingerprint(parts: readonly (string | number | boolean | null)[]): string {
+  const text = parts.join("\u0000");
   let hash = 0x811c9dc5;
   for (const ch of text) {
     hash ^= ch.codePointAt(0) ?? 0;
@@ -108,13 +111,16 @@ export function escapeXml(value: string): string {
 
 const FONT_STACK = "'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif";
 
-/**
- * Greedy word wrap by measured width (DejaVu Sans, see font-metrics.ts). A word wider than a whole line
- * is split. Counts code points, so an emoji is one character, and never returns a line wider than
- * `maxWidth` unless a single glyph is.
- */
+/** Greedy word wrap by measured width (DejaVu Sans, see font-metrics.ts). */
 export function wrapLines(text: string, maxWidth: number, size: number, bold = false): string[] {
-  const width = (value: string) => textWidth(value, size, bold);
+  return wrapText(text, maxWidth, (value) => textWidth(value, size, bold));
+}
+
+/**
+ * Greedy word wrap with any way to measure. A word wider than a whole line is split. Counts code points, so an
+ * emoji is one character, and never returns a line wider than `maxWidth` unless a single glyph is.
+ */
+export function wrapText(text: string, maxWidth: number, width: (value: string) => number): string[] {
   const space = width(" ");
   const lines: string[] = [];
   let line = "";
@@ -169,15 +175,26 @@ export function fitText(
   maxLines: number,
   bold = false,
 ): FittedText {
+  return fitLines(text, widthPx, sizes, maxLines, (value, size) => textWidth(value, size, bold));
+}
+
+/** {@link fitText} with any way to measure. */
+export function fitLines(
+  text: string,
+  widthPx: number,
+  sizes: readonly number[],
+  maxLines: number,
+  measure: (value: string, size: number) => number,
+): FittedText {
   let last: FittedText = { size: sizes[sizes.length - 1] ?? 32, lines: [] };
   for (const size of sizes) {
-    const lines = wrapLines(text, widthPx, size, bold);
+    const lines = wrapText(text, widthPx, (value) => measure(value, size));
     last = { size, lines };
     if (lines.length <= maxLines) return last;
   }
   const kept = last.lines.slice(0, maxLines);
   const tail = [...(kept[maxLines - 1] ?? "")];
-  while (tail.length > 0 && textWidth(`${tail.join("")}…`, last.size, bold) > widthPx) tail.pop();
+  while (tail.length > 0 && measure(`${tail.join("")}…`, last.size) > widthPx) tail.pop();
   kept[maxLines - 1] = `${tail.join("").trimEnd()}…`;
   return { size: last.size, lines: kept };
 }

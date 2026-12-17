@@ -23,6 +23,7 @@ export default async function NewLinkPage() {
         branding={settings.branding}
         tagSuggestions={tagSuggestions}
         folders={folders}
+        readsWebsites={getContainer().linkPreviews.isEnabled()}
       />
     </>
   );

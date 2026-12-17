@@ -28,30 +28,24 @@ import {
 } from "@/lib/social-card";
 import { cn } from "@/lib/utils";
 import type { LinkDto } from "@/server/services/dto";
-import { sharePicture } from "../share-picture";
+import type { Discretion, SharedLook } from "../share-picture";
+import type { DestinationPreview } from "../use-destination-preview";
 import type { LinkFormValues } from "./link-form";
 import { OptionGroup } from "./option-group";
 import { SocialPreviews } from "./social-previews";
+import { WebsitePreview } from "./website-preview";
 
 type ImageMode = "none" | "card" | "url";
 
 const MODES: { value: ImageMode; label: string; hint: string }[] = [
-  { value: "none", label: "No image", hint: "Just the title and description" },
+  { value: "none", label: "Automatic", hint: "The website's own picture, or a card with the title" },
   { value: "card", label: "Designed card", hint: "Made here, no upload needed" },
   { value: "url", label: "Image link", hint: "An image that is already online" },
 ];
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return "";
-  }
-}
-
 /**
- * The link's social preview: the text crawlers read, an optional designed card (drawn by Vialb, so
- * nothing to upload) or an image link, and mock-ups of how the result looks in WhatsApp, iMessage,
+ * The link's social preview: what the website behind it says about itself, the owner's own words and picture instead
+ * (a designed card, drawn by Vialb, or an image link), and mock-ups of how the result looks in WhatsApp, iMessage,
  * Slack and X. Lives inside the link form and edits its `ogTitle`, `ogDescription`, `ogImageUrl`
  * and `cardDesign` values.
  */
@@ -59,10 +53,17 @@ export function SocialCardStudio({
   form,
   siteUrl,
   link,
+  look,
+  destination,
+  discretion,
 }: {
   form: UseFormReturn<LinkFormValues>;
   siteUrl: string;
   link?: LinkDto;
+  look: SharedLook;
+  /** What the website says; `null` on an instance that does not read websites. */
+  destination: DestinationPreview | null;
+  discretion: Discretion;
 }) {
   const [ogTitle, ogDescription, ogImageUrl, cardDesign, title, destinationUrl, customCode] = useWatch({
     control: form.control,
@@ -71,9 +72,9 @@ export function SocialCardStudio({
   const [mode, setMode] = useState<ImageMode>(cardDesign ? "card" : ogImageUrl ? "url" : "none");
   const [dark, setDark] = useState(false);
 
-  const siteHost = hostOf(siteUrl) || siteUrl;
-  const previewTitle = ogTitle.trim() || title.trim() || hostOf(destinationUrl) || "Untitled link";
-  const headlineSeed = (ogTitle.trim() || title.trim()).slice(0, CARD_HEADLINE_MAX);
+  const siteHost = new URL(siteUrl).host;
+  const found = discretion ? null : destination?.preview;
+  const headlineSeed = (ogTitle.trim() || title.trim() || found?.title || "").slice(0, CARD_HEADLINE_MAX);
 
   function chooseMode(next: ImageMode) {
     setMode(next);
@@ -99,7 +100,6 @@ export function SocialCardStudio({
 
   const { errors } = form.formState;
   const cardErrors = errors.cardDesign;
-  const imageSrc = sharePicture({ cardDesign, ogImageUrl }, siteHost);
   const set = [
     ogTitle.trim() && "Own title",
     ogDescription.trim() && "own text",
@@ -131,7 +131,7 @@ export function SocialCardStudio({
               <FormControl>
                 <Input
                   maxLength={LIMITS.ogTitleMax}
-                  placeholder={title || "Defaults to the link title"}
+                  placeholder={title || found?.title || "Defaults to the link title"}
                   {...field}
                 />
               </FormControl>
@@ -146,7 +146,12 @@ export function SocialCardStudio({
             <FormItem>
               <FormLabel>Preview description</FormLabel>
               <FormControl>
-                <Textarea rows={2} maxLength={LIMITS.ogDescriptionMax} {...field} />
+                <Textarea
+                  rows={2}
+                  maxLength={LIMITS.ogDescriptionMax}
+                  placeholder={found?.description ?? undefined}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -175,6 +180,10 @@ export function SocialCardStudio({
           ))}
         </div>
       </fieldset>
+
+      {mode === "none" && destination ? (
+        <WebsitePreview destination={destination} url={destinationUrl} discretion={discretion} />
+      ) : null}
 
       {mode === "card" && cardDesign ? (
         <div className="space-y-5 rounded-xl border bg-background/60 p-4" data-testid="card-controls">
@@ -313,12 +322,13 @@ export function SocialCardStudio({
           </div>
         </div>
         <SocialPreviews
-          title={previewTitle}
-          description={ogDescription.trim()}
+          title={look.title}
+          description={look.description}
           host={siteHost}
           shortUrl={link?.shortUrl ?? `${siteUrl}/${customCode || "your-code"}`}
           siteName={APP_NAME}
-          imageSrc={imageSrc}
+          imageSrc={look.imageUrl}
+          note={look.card.note}
           dark={dark}
         />
         <p className="text-xs text-muted-foreground">

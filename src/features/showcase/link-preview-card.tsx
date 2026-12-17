@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import { LinkCard } from "./link-card";
 
 /** A shared link in a chat, with the picture and title of the page it leads to. */
 export function LinkPreviewCard({
@@ -7,6 +8,7 @@ export function LinkPreviewCard({
   host,
   code,
   imageUrl,
+  note = null,
   message,
   className,
   style,
@@ -14,8 +16,10 @@ export function LinkPreviewCard({
   title: string;
   host: string;
   code: string;
-  /** Any picture; it is cropped to the 1.91:1 that chat apps use. */
+  /** Any picture; it is cropped to the 1.91:1 that chat apps use. `null` shows the automatic card. */
   imageUrl: string | null;
+  /** Small line on the automatic card. */
+  note?: string | null;
   message?: string;
   className?: string;
   style?: CSSProperties;
@@ -29,7 +33,9 @@ export function LinkPreviewCard({
         {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- a data address or a small remote picture
           <img src={imageUrl} alt="" className="block aspect-[1.91] w-full object-cover" />
-        ) : null}
+        ) : (
+          <LinkCard title={title} note={note} address={`${host}/${code}`} />
+        )}
         <div className="px-3 py-2.5">
           <p className="truncate text-sm font-semibold">{title}</p>
           <p className="truncate text-xs text-muted-foreground">{host}</p>

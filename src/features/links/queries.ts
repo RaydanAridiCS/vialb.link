@@ -5,6 +5,7 @@ import { requireSession } from "@/server/auth/session";
 import { getContainer } from "@/server/container";
 import { ForbiddenError, NotFoundError } from "@/server/errors";
 import type { LinkDto } from "@/server/services/dto";
+import type { DestinationPreviewDto } from "@/server/services/link-preview.service";
 
 /** Tags the current user already uses, for autocomplete and the dashboard filter. */
 export async function loadTagSuggestions(): Promise<string[]> {
@@ -26,6 +27,12 @@ export async function loadFolders(): Promise<{ id: string; name: string; linkCou
 export async function requireLinkWriterPage(): Promise<void> {
   const { actor } = await requireSession();
   if (!can(actor.workspace.role, "link:write")) redirect("/dashboard/links");
+}
+
+/** What is already known about the page behind a link the current user may manage. */
+export async function loadDestinationPreview(linkId: string): Promise<DestinationPreviewDto | null> {
+  const { actor } = await requireSession();
+  return getContainer().linkPreviews.stored(actor, linkId);
 }
 
 /** Loads a link the current user may manage, or renders the 404 page. */

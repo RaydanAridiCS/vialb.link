@@ -6,11 +6,11 @@ Photoshop, and shows mock-ups of how the result looks in those four apps.
 
 ## The three image choices
 
-| Choice            | What happens                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------------- |
-| **No image**      | Title and description only (a small "summary" card on X).                                    |
-| **Designed card** | Vialb draws a 1200×630 image from your choices. Nothing to upload, nothing to host.          |
-| **Image link**    | An `https://` link to an image that is already online (what "Preview image URL" used to be). |
+| Choice            | What happens                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| **Automatic**     | The picture of the page behind the link, or a card with the title ([Link previews](link-previews.md)). |
+| **Designed card** | Vialb draws a 1200×630 image from your choices. Nothing to upload, nothing to host.                    |
+| **Image link**    | An `https://` link to an image that is already online (what "Preview image URL" used to be).           |
 
 Only one is active at a time. If a link somehow has both, the image link wins.
 
@@ -40,7 +40,8 @@ alt text. The URL carries a fingerprint of the design (`/{code}/card?v=k2j9x`), 
 
 - The card is **public**: crawlers fetch it without credentials. It is drawn from the design alone, so
   it shows only what you typed on it, never the destination. Password-protected links can have one.
-- It answers `404` when the link has no card, or is not live (disabled, deleted, expired or used up).
+- Without a design the same address serves the automatic card. It answers `404` when the link is not live
+  (disabled, deleted, expired or used up).
 - It is cached for a day by browsers and CDNs, and each design is drawn once per server process (the last 200 are kept in memory).
 - Add `?download=1` to get it as a file. The form shows a "Download the saved card (PNG)" button.
 - Apps cache previews on their side too. After you change a card, an app that already showed the link may
@@ -94,7 +95,7 @@ empty or over-long headline, and a non-boolean `showHost` answer `400 VALIDATION
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Design, layout, SVG     | `src/lib/social-card.ts`, glyph widths in `src/lib/font-metrics.ts`, colours in `palettes.ts`                                   |
 | PNG rendering and cache | `src/server/services/card.service.ts`, route `src/app/[code]/card/route.ts`                                                     |
-| Preview tags            | `renderPreviewHtml` in `src/server/lib/html.ts`, `RedirectService.resolve`, `cardUrlFor`                                        |
+| Preview tags            | `renderPreviewHtml` in `src/server/lib/html.ts`, `RedirectService.resolve`, `shareMetaOf`                                       |
 | Validation              | `cardDesignSchema` in `src/features/links/schemas.ts`, `LinkService.cleanCard`                                                  |
 | Storage and migration   | `links.card_design` (jsonb), `0005_social_cards.sql`                                                                            |
 | Form and mock-ups       | `components/social-card-studio.tsx`, `components/social-previews.tsx`                                                           |

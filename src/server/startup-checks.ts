@@ -47,7 +47,7 @@ export function collectConfigWarnings(config: ConfigSnapshot): string[] {
 
   if (config.HEALTH_ALLOW_PRIVATE_TARGETS && config.NODE_ENV === "production") {
     warnings.push(
-      "HEALTH_ALLOW_PRIVATE_TARGETS is on: the link health monitor can request private and internal addresses. Only use it on a private deployment where every user is trusted.",
+      "HEALTH_ALLOW_PRIVATE_TARGETS is on: the link health monitor and link previews can request private and internal addresses. Only use it on a private deployment where every user is trusted.",
     );
   }
   if (config.WEEKLY_REPORT_ENABLED && !(config.RESEND_API_KEY && config.EMAIL_FROM)) {

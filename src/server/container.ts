@@ -14,6 +14,7 @@ import {
 import { ChainGeoResolver, HeaderGeoResolver, MaxMindGeoResolver } from "@/server/adapters/geo";
 import { HttpLinktreeReader } from "@/server/adapters/linktree-reader";
 import { ConsoleMailer, ResendMailer } from "@/server/adapters/mailers";
+import { HttpPageReader } from "@/server/adapters/page-reader";
 import { SharpImageProcessor } from "@/server/adapters/sharp-image-processor";
 import { HttpUrlProbe } from "@/server/adapters/url-probe";
 import { MemoryRateLimiter, RedisRateLimiter } from "@/server/adapters/rate-limiters";
@@ -31,6 +32,7 @@ import { DrizzleFolderRepository } from "@/server/repositories/drizzle/folder.re
 import { DrizzleJobRepository } from "@/server/repositories/drizzle/job.repository.drizzle";
 import { DrizzleEmailDeliveryRepository } from "@/server/repositories/drizzle/email-delivery.repository.drizzle";
 import { DrizzleLinkHealthRepository } from "@/server/repositories/drizzle/link-health.repository.drizzle";
+import { DrizzleLinkPreviewRepository } from "@/server/repositories/drizzle/link-preview.repository.drizzle";
 import { DrizzleUserPreferencesRepository } from "@/server/repositories/drizzle/user-preferences.repository.drizzle";
 import { DrizzleLinkRepository } from "@/server/repositories/drizzle/link.repository.drizzle";
 import { DrizzleMediaRepository } from "@/server/repositories/drizzle/media.repository.drizzle";
@@ -51,6 +53,7 @@ import { JobRunner, type Job } from "@/server/jobs/job-runner";
 import { CardService } from "@/server/services/card.service";
 import { ApiKeyService } from "@/server/services/api-key.service";
 import { LinkService } from "@/server/services/link.service";
+import { LinkPreviewService } from "@/server/services/link-preview.service";
 import { MediaService } from "@/server/services/media.service";
 import { QrService } from "@/server/services/qr.service";
 import { ConversionService } from "@/server/services/conversion.service";
@@ -89,6 +92,7 @@ function buildContainer() {
     workspaces: new DrizzleWorkspaceRepository(db),
     jobs: new DrizzleJobRepository(db),
     linkHealth: new DrizzleLinkHealthRepository(db),
+    linkPreviews: new DrizzleLinkPreviewRepository(db),
     preferences: new DrizzleUserPreferencesRepository(db),
     deliveries: new DrizzleEmailDeliveryRepository(db),
     conversions: new DrizzleConversionRepository(db),
@@ -162,6 +166,20 @@ function buildContainer() {
     folders: repos.folders,
     workspaces: repos.workspaces,
     media: repos.media,
+  });
+
+  const linkPreviews = new LinkPreviewService({
+    previews: repos.linkPreviews,
+    reader: new HttpPageReader({
+      userAgent: `${APP_NAME}Bot/1.0 (link previews; +${siteUrl})`,
+      allowPrivate: env.HEALTH_ALLOW_PRIVATE_TARGETS,
+    }),
+    links,
+    linkRepo: repos.links,
+    abuse,
+    clock,
+    logger,
+    enabled: env.DESTINATION_PREVIEWS,
   });
 
   const workspaces = new WorkspaceService({
@@ -252,6 +270,12 @@ function buildContainer() {
     // Always on: pruning old daily salts is part of the privacy design; click deletion needs a retention period.
     { name: "retention", intervalMs: 24 * 3_600_000, run: () => retention.run() },
     { name: "media-cleanup", intervalMs: 24 * 3_600_000, run: () => media.cleanUp() },
+    {
+      name: "link-previews",
+      intervalMs: 15 * 60_000,
+      isEnabled: async () => linkPreviews.isEnabled(),
+      run: () => linkPreviews.runDue(),
+    },
   ];
   const jobRunner = new JobRunner({ clock, repo: repos.jobs, jobs: jobList, logger });
 
@@ -287,8 +311,10 @@ function buildContainer() {
     settings,
     abuse,
     links,
+    linkPreviews,
     redirect: new RedirectService({
       links: repos.links,
+      previews: linkPreviews,
       clock,
       hasher,
       limiter,
@@ -339,7 +365,7 @@ function buildContainer() {
       clock,
       logger,
     }),
-    card: new CardService({ linkRepo: repos.links, siteUrl, clock }),
+    card: new CardService({ linkRepo: repos.links, siteUrl, clock, previews: linkPreviews }),
     qr: new QrService({ links, linkRepo: repos.links, siteUrl }),
     apiKeys: new ApiKeyService({
       apiKeys: repos.apiKeys,

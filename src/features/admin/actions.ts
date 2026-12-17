@@ -77,7 +77,14 @@ export const runJobNowAction = adminActionClient
   .metadata({ name: "run-job-now" })
   .inputSchema(
     z.object({
-      name: z.enum(["retention", "link-health", "weekly-report", "broken-links-digest", "media-cleanup"]),
+      name: z.enum([
+        "retention",
+        "link-health",
+        "link-previews",
+        "weekly-report",
+        "broken-links-digest",
+        "media-cleanup",
+      ]),
     }),
   )
   .action(async ({ parsedInput }) => {

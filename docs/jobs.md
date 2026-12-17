@@ -7,6 +7,7 @@ Vialb runs a small scheduler inside the server process. There is no worker conta
 | `link-health`         | every 5 minutes  | Checks the links that are due ([link health](link-health.md))                                     | `HEALTH_MONITOR_ENABLED` / admin setting              |
 | `weekly-report`       | every 15 minutes | Sends the weekly report inside its send window ([reports](reports.md))                            | `WEEKLY_REPORT_ENABLED` / admin setting, needs Resend |
 | `retention`           | every 24 hours   | Deletes old daily salts and, if set, clicks past the retention period ([retention](retention.md)) | always on (clicks only with a period)                 |
+| `link-previews`       | every 15 minutes | Reads the pages behind links again when that is due ([link previews](link-previews.md))           | `DESTINATION_PREVIEWS`                                |
 | `broken-links-digest` | every 15 minutes | Sends the weekly list of broken links                                                             | the two settings above                                |
 
 Each job checks its own switch on every pass, so changing a setting in the admin UI takes effect

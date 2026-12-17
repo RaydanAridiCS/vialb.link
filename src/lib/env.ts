@@ -54,7 +54,9 @@ export const env = createEnv({
     REPORT_SEND_HOUR_UTC: z.coerce.number().int().min(0).max(23).default(8),
     HEALTH_CHECK_INTERVAL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
     HEALTH_FAILURE_THRESHOLD: z.coerce.number().int().min(1).max(20).default(3),
-    /** Lets the health monitor reach private addresses (intranet deployments, local tests). */
+    /** Reads the pages behind links, so shared links show their title and picture. */
+    DESTINATION_PREVIEWS: bool(true),
+    /** Lets the health monitor and link previews reach private addresses (intranet deployments, local tests). */
     HEALTH_ALLOW_PRIVATE_TARGETS: bool(false),
     ADMIN_EMAIL: z.email().optional(),
 

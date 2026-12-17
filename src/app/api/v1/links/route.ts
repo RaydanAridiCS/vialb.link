@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { apiCreateLinkSchema, apiListQuerySchema, toCreateCommand } from "@/features/links/api-schemas";
 import { getContainer } from "@/server/container";
 import { readJson, withApiKey } from "@/server/http/api";
@@ -16,8 +17,8 @@ export const GET = withApiKey(async (request, { actor }) => {
 /** POST /api/v1/links — create a link. Same service + validation as the dashboard. */
 export const POST = withApiKey(async (request, { actor }) => {
   const input = apiCreateLinkSchema.parse(await readJson(request));
-  const { link } = await getContainer().links.create(actor, toCreateCommand(input), {
-    ip: clientIpFrom(request.headers),
-  });
+  const { links, linkPreviews } = getContainer();
+  const { link } = await links.create(actor, toCreateCommand(input), { ip: clientIpFrom(request.headers) });
+  after(() => linkPreviews.keepUp(link.id));
   return Response.json(link, { status: 201, headers: { Location: `/api/v1/links/${link.id}` } });
 });

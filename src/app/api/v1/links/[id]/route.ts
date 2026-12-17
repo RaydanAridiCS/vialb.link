@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { apiUpdateLinkSchema, toUpdateCommand } from "@/features/links/api-schemas";
 import { getContainer } from "@/server/container";
@@ -11,7 +12,10 @@ export const GET = withApiKey<{ id: string }>(async (_request, { actor }, { id }
 
 export const PATCH = withApiKey<{ id: string }>(async (request, { actor }, { id }) => {
   const input = apiUpdateLinkSchema.parse(await readJson(request));
-  return Response.json(await getContainer().links.update(actor, idSchema.parse(id), toUpdateCommand(input)));
+  const { links, linkPreviews } = getContainer();
+  const link = await links.update(actor, idSchema.parse(id), toUpdateCommand(input));
+  after(() => linkPreviews.keepUp(link.id));
+  return Response.json(link);
 });
 
 export const DELETE = withApiKey<{ id: string }>(async (_request, { actor }, { id }) => {

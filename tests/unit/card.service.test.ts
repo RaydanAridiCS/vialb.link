@@ -94,9 +94,10 @@ describe("CardService", () => {
     expect(Buffer.from(changed?.body ?? []).equals(Buffer.from(first?.body ?? []))).toBe(false);
   });
 
-  it("serves nothing for unknown codes and for links without a card", async () => {
+  it("serves nothing for unknown codes, and a plain card for links without a design", async () => {
     const { f, link } = await setup(null);
-    expect(await f.card.forCode(link.code)).toBeNull();
+    const { width, height } = await sharp((await f.card.forCode(link.code))?.body).metadata();
+    expect([width, height]).toEqual([CARD_WIDTH, CARD_HEIGHT]);
     expect(await f.card.forCode("nope")).toBeNull();
   });
 
@@ -124,11 +125,14 @@ describe("CardService", () => {
     expect(await limited.f.card.forCode(limited.link.code)).toBeNull();
   });
 
-  it("never draws from a corrupt stored design", async () => {
+  it("never draws from a corrupt stored design: the link gets the plain card", async () => {
     const { f, link } = await setup();
+    const plain = await setup(null);
     const row = f.linkRepo.rows.get(link.id);
     if (row) row.cardDesign = { ...design, palette: "orange" as unknown as "ink" };
-    expect(await f.card.forCode(link.code)).toBeNull();
+    expect(link.code).toBe(plain.link.code);
+    const drawn = Buffer.from((await f.card.forCode(link.code))?.body ?? []);
+    expect(drawn.equals(Buffer.from((await plain.f.card.forCode(plain.link.code))?.body ?? []))).toBe(true);
   });
 });
 
@@ -226,11 +230,11 @@ describe("link previews for crawlers", () => {
     expect(html).not.toContain("og:image:width");
   });
 
-  it("has no image tags and a plain summary card for links without either", async () => {
+  it("points links without either at a card with their title", async () => {
     const { f, link } = await setup(null);
     const html = await preview(f, link.code);
-    expect(html).not.toContain("og:image");
-    expect(html).toContain('<meta name="twitter:card" content="summary">');
+    expect(html).toContain(`property="og:image" content="${SITE_URL}/${link.code}/card?v=`);
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
   });
 
   it("escapes the card's headline in the alt text", async () => {

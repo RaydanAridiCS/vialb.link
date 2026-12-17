@@ -3,7 +3,7 @@ import type { LinkPixels } from "@/lib/pixels";
 import type { PreviewPageView } from "@/lib/preview-page";
 import type { QrEcc, QrFrame } from "@/lib/qr-options";
 import type { RoutingRule } from "@/lib/routing";
-import { cardVersion, type CardDesign } from "@/lib/social-card";
+import type { CardDesign } from "@/lib/social-card";
 import type { ApiKey, HealthReason, HealthState, Link, LinkHealth } from "@/server/domain/types";
 import { needsAttention } from "@/server/lib/health-state";
 
@@ -87,7 +87,6 @@ export function shortUrlFor(siteUrl: string, code: string): string {
   return `${siteUrl}/${encodeURIComponent(code)}`;
 }
 
-/** Public URL of a link's designed social card; `?v=` changes with the design so caches refresh. */
 export function toPreviewPageDto(
   link: Pick<Link, "previewPage" | "previewMediaId">,
 ): (PreviewPageView & { imageId: string | null }) | null {
@@ -100,11 +99,6 @@ export function toPreviewPageDto(
     imageId: link.previewMediaId,
     imageUrl: link.previewMediaId ? mediaUrl(link.previewMediaId) : null,
   };
-}
-
-export function cardUrlFor(siteUrl: string, link: Pick<Link, "code" | "cardDesign">): string {
-  const version = link.cardDesign ? `?v=${cardVersion(link.cardDesign)}` : "";
-  return `${shortUrlFor(siteUrl, link.code)}/card${version}`;
 }
 
 export function toLinkDto(

@@ -58,18 +58,19 @@ See [Gone pages, preview page, branding and admin 2FA](gone-pages-and-previews.m
 
 See [Background jobs](jobs.md), [Link health](link-health.md) and [Reports](reports.md). The three switches can also be changed in the admin page, which overrides these defaults.
 
-| Variable                       | Default | Description                                                                                                              |
-| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `JOBS_ENABLED`                 | `true`  | Run the in-process scheduler on this instance. Set `false` on replicas that should not run jobs.                         |
-| `HEALTH_MONITOR_ENABLED`       | `false` | Default for the link health monitor.                                                                                     |
-| `HEALTH_CHECK_INTERVAL_HOURS`  | `24`    | Gap between checks of a healthy link (1–168). Failing links are retried hourly.                                          |
-| `HEALTH_FAILURE_THRESHOLD`     | `3`     | Consecutive failed checks before a link is flagged (1–20).                                                               |
-| `HEALTH_ALLOW_PRIVATE_TARGETS` | `false` | Let the monitor request private and internal addresses. Disables SSRF protection; only for trusted, private deployments. |
-| `WEEKLY_REPORT_ENABLED`        | `false` | Default for the weekly report and broken-links emails to workspace owners and admins. Needs Resend.                      |
-| `REPORT_SEND_DAY`              | `1`     | Day of the week the report is sent, `0` = Sunday … `6` = Saturday (UTC).                                                 |
-| `CLICK_RETENTION_DAYS`         | `0`     | Days to keep individual clicks; `0` keeps them forever. Also set in the admin page. See [Retention](retention.md).       |
-| `CONVERSION_WINDOW_DAYS`       | `30`    | A conversion must be reported within this many days of the click ([Conversions](conversions.md)).                        |
-| `REPORT_SEND_HOUR_UTC`         | `8`     | Hour of that day (0–23, UTC).                                                                                            |
+| Variable                       | Default | Description                                                                                                                                |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `JOBS_ENABLED`                 | `true`  | Run the in-process scheduler on this instance. Set `false` on replicas that should not run jobs.                                           |
+| `HEALTH_MONITOR_ENABLED`       | `false` | Default for the link health monitor.                                                                                                       |
+| `HEALTH_CHECK_INTERVAL_HOURS`  | `24`    | Gap between checks of a healthy link (1–168). Failing links are retried hourly.                                                            |
+| `HEALTH_FAILURE_THRESHOLD`     | `3`     | Consecutive failed checks before a link is flagged (1–20).                                                                                 |
+| `DESTINATION_PREVIEWS`         | `true`  | Read the pages behind links, so shared links show their title and picture. See [Link previews](link-previews.md).                          |
+| `HEALTH_ALLOW_PRIVATE_TARGETS` | `false` | Let the monitor and link previews request private and internal addresses. Disables SSRF protection; only for trusted, private deployments. |
+| `WEEKLY_REPORT_ENABLED`        | `false` | Default for the weekly report and broken-links emails to workspace owners and admins. Needs Resend.                                        |
+| `REPORT_SEND_DAY`              | `1`     | Day of the week the report is sent, `0` = Sunday … `6` = Saturday (UTC).                                                                   |
+| `CLICK_RETENTION_DAYS`         | `0`     | Days to keep individual clicks; `0` keeps them forever. Also set in the admin page. See [Retention](retention.md).                         |
+| `CONVERSION_WINDOW_DAYS`       | `30`    | A conversion must be reported within this many days of the click ([Conversions](conversions.md)).                                          |
+| `REPORT_SEND_HOUR_UTC`         | `8`     | Hour of that day (0–23, UTC).                                                                                                              |
 
 ## Reverse proxy, client IP & headers
 

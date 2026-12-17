@@ -43,8 +43,11 @@ import { DEFAULT_QR_ECC, QR_FRAME_LABELS, type QrEcc, type QrFrame } from "@/lib
 import type { RoutingRule } from "@/lib/routing";
 import type { CardDesign } from "@/lib/social-card";
 import type { LinkDto } from "@/server/services/dto";
+import type { DestinationPreviewDto } from "@/server/services/link-preview.service";
 import { createLinkAction, updateLinkAction } from "../actions";
 import { createLinkSchema, updateLinkSchema } from "../schemas";
+import { sharedLook } from "../share-picture";
+import { useDestinationPreview } from "../use-destination-preview";
 import { LinkFormPreview } from "./link-form-preview";
 import { OptionGroup } from "./option-group";
 import { PixelsSection } from "./pixels-section";
@@ -154,6 +157,8 @@ export function LinkForm({
   tagSuggestions,
   folders = [],
   branding = {},
+  destination = null,
+  readsWebsites = false,
 }: {
   link?: LinkDto;
   siteUrl: string;
@@ -165,6 +170,10 @@ export function LinkForm({
   folders?: { id: string; name: string }[];
   /** The instance's look, for the preview of the preview page. */
   branding?: InstanceBranding;
+  /** What is already known about the page behind a saved link. */
+  destination?: DestinationPreviewDto | null;
+  /** Whether this instance reads the pages behind links for their title and picture. */
+  readsWebsites?: boolean;
 }) {
   const router = useRouter();
   const mode = link ? "edit" : "create";
@@ -253,6 +262,13 @@ export function LinkForm({
     }
   }
 
+  const hasPassword =
+    mode === "create"
+      ? Boolean(values.password)
+      : link?.hasPassword
+        ? passwordAction !== "remove"
+        : passwordAction === "set";
+
   const limits = [
     expiration === "keep"
       ? link?.expiresAt && `Expires ${formatDateTime(link.expiresAt)} UTC`
@@ -262,11 +278,7 @@ export function LinkForm({
     accessLimit === "custom"
       ? values.maxClicks && `${formatNumber(Number(values.maxClicks))} visits`
       : accessLimit !== "unlimited" && ACCESS_LIMIT_PRESET_LABELS[accessLimit],
-    (mode === "create"
-      ? values.password
-      : link?.hasPassword
-        ? passwordAction !== "remove"
-        : passwordAction === "set") && "password",
+    hasPassword && "password",
   ]
     .filter(Boolean)
     .join(", ")
@@ -281,6 +293,22 @@ export function LinkForm({
     .replace(/^./, (first) => first.toUpperCase());
 
   const previewUrl = link?.shortUrl ?? `${siteUrl}/${customCode || "your-code"}`;
+
+  const warning = link ? link.previewPage?.warning : showPreview ? previewDraft.warning : "none";
+  const discretion = hasPassword ? "password" : (warning ?? "none") !== "none" ? "warning" : null;
+  const website = useDestinationPreview({
+    url: destinationUrl,
+    linkId: link?.id,
+    initial: destination,
+    enabled: readsWebsites && discretion === null,
+  });
+  const look = sharedLook({
+    values,
+    destination: website.preview,
+    discretion,
+    siteHost: new URL(siteUrl).host,
+    code: new URL(previewUrl).pathname.slice(1),
+  });
 
   return (
     <Form {...form}>
@@ -660,7 +688,14 @@ export function LinkForm({
 
               <PixelsSection form={form} enabled={pixelsEnabled} />
 
-              <SocialCardStudio form={form} siteUrl={siteUrl} link={link} />
+              <SocialCardStudio
+                form={form}
+                siteUrl={siteUrl}
+                link={link}
+                look={look}
+                destination={readsWebsites ? website : null}
+                discretion={discretion}
+              />
 
               <OptionGroup
                 icon={QrCode}
@@ -691,11 +726,7 @@ export function LinkForm({
             </div>
           </div>
 
-          <LinkFormPreview
-            values={values}
-            shortUrl={previewUrl}
-            hasPassword={limits.toLowerCase().includes("password")}
-          />
+          <LinkFormPreview values={values} shortUrl={previewUrl} look={look} />
         </div>
         {/* In view however long the form is. Outside the grid, because a sticky grid item cannot leave its row. */}
         <div

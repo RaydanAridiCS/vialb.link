@@ -1,10 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm, useWatch } from "react-hook-form";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Form } from "@/components/ui/form";
 import type { LinkFormValues } from "@/features/links/components/link-form";
 import { SocialCardStudio } from "@/features/links/components/social-card-studio";
+import { sharedLook, type Discretion } from "@/features/links/share-picture";
+import type { DestinationPreview } from "@/features/links/use-destination-preview";
 import {
   IMessagePreview,
   SlackPreview,
@@ -31,7 +33,15 @@ type Values = Pick<
   "ogTitle" | "ogDescription" | "ogImageUrl" | "cardDesign" | "title" | "destinationUrl" | "customCode"
 >;
 
-function Harness({ values, link }: { values?: Partial<Values>; link?: LinkDto }) {
+interface HarnessProps {
+  values?: Partial<Values>;
+  link?: LinkDto;
+  /** What the website says; `null` behaves like an instance that does not read websites. */
+  destination?: DestinationPreview | null;
+  discretion?: Discretion;
+}
+
+function Harness({ values, link, destination = null, discretion = null }: HarnessProps) {
   const form = useForm<LinkFormValues>({
     defaultValues: {
       ogTitle: "",
@@ -45,9 +55,23 @@ function Harness({ values, link }: { values?: Partial<Values>; link?: LinkDto })
     } as unknown as LinkFormValues,
   });
   const watched = useWatch({ control: form.control });
+  const look = sharedLook({
+    values: watched as LinkFormValues,
+    destination: destination?.preview ?? null,
+    discretion,
+    siteHost: "sho.rt",
+    code: link?.code ?? "your-code",
+  });
   return (
     <Form {...form}>
-      <SocialCardStudio form={form} siteUrl="https://sho.rt" link={link} />
+      <SocialCardStudio
+        form={form}
+        siteUrl="https://sho.rt"
+        link={link}
+        look={look}
+        destination={destination}
+        discretion={discretion}
+      />
       <output data-testid="values">{JSON.stringify(watched)}</output>
     </Form>
   );
@@ -55,9 +79,9 @@ function Harness({ values, link }: { values?: Partial<Values>; link?: LinkDto })
 
 const radio = (name: string) => screen.getByRole("radio", { name: new RegExp(`^${name}`) });
 
-function setup(values?: Partial<Values>, link?: LinkDto) {
+function setup(values?: Partial<Values>, link?: LinkDto, more: Omit<HarnessProps, "values" | "link"> = {}) {
   const user = userEvent.setup();
-  render(<Harness values={values} link={link} />);
+  render(<Harness values={values} link={link} {...more} />);
   const current = (): Values => JSON.parse(screen.getByTestId("values").textContent ?? "{}") as Values;
   const open = () => screen.getByText("Social preview").closest("details")?.setAttribute("open", "");
   open();
@@ -71,11 +95,71 @@ function cardSvg(): string {
 }
 
 describe("SocialCardStudio", () => {
-  it("starts closed with no image for a link that has none", () => {
+  it("starts with the automatic card for a link without a picture", () => {
     setup();
-    expect(radio("No image")).toBeChecked();
+    expect(radio("Automatic")).toBeChecked();
     expect(screen.queryByTestId("card-controls")).not.toBeInTheDocument();
     expect(document.querySelectorAll("img")).toHaveLength(0);
+    expect(screen.getAllByTestId("link-card")).toHaveLength(4);
+  });
+
+  describe("the website's own preview", () => {
+    const website = (preview: Partial<DestinationPreview["preview"]> | null, isReading = false) => ({
+      preview: preview && {
+        url: "https://shop.example/products/blue-shoes",
+        reached: true,
+        title: null,
+        description: null,
+        imageUrl: null,
+        ...preview,
+      },
+      isReading,
+      refresh: vi.fn(),
+    });
+    const box = () => screen.getByTestId("website-preview");
+
+    it("shows what was found, in the mock-ups too, and looks again on request", async () => {
+      const destination = website({
+        title: "Blue shoes",
+        description: "Light and waterproof",
+        imageUrl: "https://cdn.example/blue.jpg",
+      });
+      const { user } = setup({}, undefined, { destination });
+      expect(box()).toHaveTextContent("Blue shoes");
+      const whatsapp = within(screen.getByTestId("preview-whatsapp"));
+      expect(whatsapp.getByText("Blue shoes")).toBeInTheDocument();
+      expect(whatsapp.getByText("Light and waterproof")).toBeInTheDocument();
+      expect(document.querySelectorAll('img[src="https://cdn.example/blue.jpg"]')).toHaveLength(5);
+      await user.click(screen.getByRole("button", { name: "Refresh from website" }));
+      expect(destination.refresh).toHaveBeenCalledOnce();
+
+      await user.type(screen.getByLabelText("Preview title"), "My words");
+      expect(whatsapp.getByText("My words")).toBeInTheDocument();
+    });
+
+    it("says what happens without a picture, without an answer, and while reading", () => {
+      setup({}, undefined, { destination: website({ title: "Blue shoes" }) });
+      expect(box()).toHaveTextContent("no share picture");
+      cleanup();
+      setup({}, undefined, { destination: website({ reached: false }) });
+      expect(box()).toHaveTextContent("did not answer");
+      cleanup();
+      setup({}, undefined, { destination: website(null, true) });
+      expect(box()).toHaveTextContent("Reading shop.example…");
+      expect(screen.getByRole("button", { name: "Refresh from website" })).toBeDisabled();
+    });
+
+    it("stays silent about the page behind a password or a warning", () => {
+      const destination = website({ title: "Blue shoes", imageUrl: "https://cdn.example/blue.jpg" });
+      setup({}, undefined, { destination, discretion: "password" });
+      expect(screen.queryByText("Blue shoes")).not.toBeInTheDocument();
+      expect(screen.getByText(/This link has a password/)).toBeInTheDocument();
+      expect(screen.getAllByText("Password-protected link").length).toBeGreaterThan(0);
+      cleanup();
+      setup({}, undefined, { destination, discretion: "warning" });
+      expect(screen.queryByText("Blue shoes")).not.toBeInTheDocument();
+      expect(screen.getByText(/has a content warning/)).toBeInTheDocument();
+    });
   });
 
   it("names the saved card while closed, and has it ready inside", () => {
@@ -90,15 +174,16 @@ describe("SocialCardStudio", () => {
   it("shows the title people will see: preview title, then link title, then the destination's host", async () => {
     const { user } = setup({ title: "Blue shoes" });
     const whatsapp = within(screen.getByTestId("preview-whatsapp"));
-    expect(whatsapp.getByText("Blue shoes")).toBeInTheDocument();
+    // On the card and under it.
+    expect(whatsapp.getAllByText("Blue shoes")).toHaveLength(2);
 
     await user.type(screen.getByLabelText("Preview title"), "Shoes, 20% off");
-    expect(whatsapp.getByText("Shoes, 20% off")).toBeInTheDocument();
+    expect(whatsapp.getAllByText("Shoes, 20% off")).toHaveLength(2);
   });
 
   it("falls back to the destination's host, then to a placeholder", () => {
     setup({ title: "", destinationUrl: "https://shop.example/x" });
-    expect(within(screen.getByTestId("preview-slack")).getByText("shop.example")).toBeInTheDocument();
+    expect(within(screen.getByTestId("preview-slack")).getAllByText("shop.example")).toHaveLength(2);
   });
 
   it("shows the short link's address in the previews, not the destination", () => {
@@ -234,9 +319,9 @@ describe("SocialCardStudio", () => {
     });
   });
 
-  it("goes back to no image, clearing both", async () => {
+  it("goes back to automatic, clearing both", async () => {
     const { user, current } = setup({ cardDesign: card });
-    await user.click(radio("No image"));
+    await user.click(radio("Automatic"));
     expect(current().cardDesign).toBeNull();
     expect(current().ogImageUrl).toBe("");
     expect(document.querySelectorAll("img")).toHaveLength(0);
@@ -306,19 +391,13 @@ describe("social previews", () => {
     expect(view.queryByText("A description")).not.toBeInTheDocument();
   });
 
-  it("X without an image becomes a text card with the description", () => {
-    render(<XPreview {...base} imageSrc={null} />);
-    const view = within(screen.getByTestId("preview-x"));
-    expect(view.getByText("A description")).toBeInTheDocument();
-    expect(document.querySelectorAll("img")).toHaveLength(0);
-  });
-
-  it("leaves out empty descriptions and shows a placeholder where an app would reserve the picture", () => {
-    render(<SocialPreviews {...base} description="" imageSrc={null} />);
+  it("leaves out empty descriptions and draws the automatic card when there is no picture", () => {
+    render(<SocialPreviews {...base} description="" imageSrc={null} note="shop.example" />);
     expect(screen.queryByText("A description")).not.toBeInTheDocument();
     expect(document.querySelectorAll("img")).toHaveLength(0);
-    // WhatsApp, iMessage and Slack keep the shape of the image; Slack and X do without.
-    expect(within(screen.getByTestId("preview-whatsapp")).getByText("A title")).toBeInTheDocument();
+    const cards = screen.getAllByTestId("link-card");
+    expect(cards).toHaveLength(4);
+    expect(cards[0]).toHaveTextContent("A titleshop.examplesho.rt/abc");
   });
 
   it("renders all four apps", () => {

@@ -1,5 +1,5 @@
-import { ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { LinkCard } from "@/features/showcase/link-card";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,22 +15,32 @@ export interface SocialPreviewData {
   /** Full short URL, shown where an app prints the link itself. */
   shortUrl: string;
   siteName: string;
-  /** `null` when the link has no preview image. */
+  /** `null` when the link gets the automatic card. */
   imageSrc: string | null;
+  /** Small line on the automatic card. */
+  note?: string | null;
   dark: boolean;
 }
 
-/** The 1200x630 image, or a placeholder in the shape the app would reserve for it. */
-function Picture({ src, className }: { src: string | null; className?: string }) {
-  return src ? (
+/** The 1200x630 image: the link's own, or the automatic card. */
+function Picture({
+  data: { imageSrc, title, note = null, shortUrl },
+  className,
+}: {
+  data: SocialPreviewData;
+  className?: string;
+}) {
+  return imageSrc ? (
     // eslint-disable-next-line @next/next/no-img-element -- a data: URI or a user-supplied https image
-    <img src={src} alt="" className={cn("block aspect-[1200/630] w-full object-cover", className)} />
+    <img src={imageSrc} alt="" className={cn("block aspect-[1200/630] w-full object-cover", className)} />
   ) : (
-    <div
-      className={cn("grid aspect-[1200/630] w-full place-items-center bg-black/10", className)}
-      aria-hidden
-    >
-      <ImageIcon className="size-6 opacity-40" />
+    <div aria-hidden>
+      <LinkCard
+        title={title}
+        note={note}
+        address={shortUrl.replace(/^https?:\/\//, "")}
+        className={className}
+      />
     </div>
   );
 }
@@ -49,7 +59,8 @@ function Frame({ label, dark, children }: { label: string; dark: boolean; childr
   );
 }
 
-export function WhatsAppPreview({ title, description, host, shortUrl, imageSrc, dark }: SocialPreviewData) {
+export function WhatsAppPreview(data: SocialPreviewData) {
+  const { title, description, host, shortUrl, dark } = data;
   return (
     <Frame label="WhatsApp" dark={dark}>
       <div
@@ -59,7 +70,7 @@ export function WhatsAppPreview({ title, description, host, shortUrl, imageSrc, 
         )}
       >
         <div className={cn("overflow-hidden rounded-md", dark ? "bg-black/20" : "bg-black/[0.06]")}>
-          <Picture src={imageSrc} />
+          <Picture data={data} />
           <div className="space-y-0.5 px-2.5 py-2">
             <p className="line-clamp-2 text-[0.8rem] leading-snug font-medium">{title}</p>
             {description ? (
@@ -81,7 +92,8 @@ export function WhatsAppPreview({ title, description, host, shortUrl, imageSrc, 
   );
 }
 
-export function IMessagePreview({ title, host, imageSrc, dark }: SocialPreviewData) {
+export function IMessagePreview(data: SocialPreviewData) {
+  const { title, host, dark } = data;
   return (
     <Frame label="iMessage" dark={dark}>
       <div
@@ -90,7 +102,7 @@ export function IMessagePreview({ title, host, imageSrc, dark }: SocialPreviewDa
           dark ? "bg-[#262629] text-white" : "bg-[#e9e9eb] text-black",
         )}
       >
-        <Picture src={imageSrc} />
+        <Picture data={data} />
         <div className="space-y-0.5 px-3 py-2">
           <p className="line-clamp-2 text-[0.85rem] leading-snug font-semibold">{title}</p>
           <p className="text-xs opacity-60">{host}</p>
@@ -100,7 +112,8 @@ export function IMessagePreview({ title, host, imageSrc, dark }: SocialPreviewDa
   );
 }
 
-export function SlackPreview({ title, description, siteName, imageSrc, dark }: SocialPreviewData) {
+export function SlackPreview(data: SocialPreviewData) {
+  const { title, description, siteName, dark } = data;
   return (
     <Frame label="Slack" dark={dark}>
       <div className={cn("rounded-md p-3", dark ? "bg-[#1a1d21] text-[#d1d2d3]" : "bg-white text-[#1d1c1d]")}>
@@ -109,7 +122,7 @@ export function SlackPreview({ title, description, siteName, imageSrc, dark }: S
             className={cn("w-1 shrink-0 rounded-full", dark ? "bg-[#565856]" : "bg-[#dddddd]")}
             aria-hidden
           />
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 grow space-y-1">
             <p className="text-xs font-bold">{siteName}</p>
             <p
               className={cn(
@@ -120,7 +133,7 @@ export function SlackPreview({ title, description, siteName, imageSrc, dark }: S
               {title}
             </p>
             {description ? <p className="line-clamp-3 text-[0.85rem] leading-snug">{description}</p> : null}
-            {imageSrc ? <Picture src={imageSrc} className="mt-2 max-w-[22rem] rounded-md" /> : null}
+            <Picture data={data} className="mt-2 max-w-[22rem] rounded-md" />
           </div>
         </div>
       </div>
@@ -128,7 +141,8 @@ export function SlackPreview({ title, description, siteName, imageSrc, dark }: S
   );
 }
 
-export function XPreview({ title, description, host, imageSrc, dark }: SocialPreviewData) {
+export function XPreview(data: SocialPreviewData) {
+  const { title, host, dark } = data;
   const border = dark ? "border-[#38444d]" : "border-[#cfd9de]";
   return (
     <Frame label="X" dark={dark}>
@@ -139,26 +153,13 @@ export function XPreview({ title, description, host, imageSrc, dark }: SocialPre
           dark ? "bg-black text-[#e7e9ea]" : "bg-white text-[#0f1419]",
         )}
       >
-        {imageSrc ? (
-          <div className="relative">
-            <Picture src={imageSrc} />
-            <p className="absolute bottom-2 left-2 max-w-[85%] truncate rounded bg-black/75 px-1.5 py-0.5 text-[0.8rem] text-white">
-              {title}
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-0.5 px-3 pt-3">
-            <p className="line-clamp-1 text-[0.9rem] font-medium">{title}</p>
-          </div>
-        )}
-        <div className="space-y-0.5 px-3 py-2">
-          <p className={cn("text-[0.8rem]", dark ? "text-[#71767b]" : "text-[#536471]")}>{host}</p>
-          {imageSrc ? null : description ? (
-            <p className={cn("line-clamp-2 text-[0.8rem]", dark ? "text-[#71767b]" : "text-[#536471]")}>
-              {description}
-            </p>
-          ) : null}
+        <div className="relative">
+          <Picture data={data} />
+          <p className="absolute bottom-2 left-2 max-w-[85%] truncate rounded bg-black/75 px-1.5 py-0.5 text-[0.8rem] text-white">
+            {title}
+          </p>
         </div>
+        <p className={cn("px-3 py-2 text-[0.8rem]", dark ? "text-[#71767b]" : "text-[#536471]")}>{host}</p>
       </div>
     </Frame>
   );

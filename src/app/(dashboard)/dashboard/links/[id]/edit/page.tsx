@@ -6,6 +6,7 @@ import { LinkHealthCard } from "@/features/links/components/link-health-card";
 import { PreviewPageCard } from "@/features/links/components/preview-page-card";
 import { PublicStatsCard } from "@/features/links/components/public-stats-card";
 import {
+  loadDestinationPreview,
   loadFolders,
   loadOwnedLink,
   loadTagSuggestions,
@@ -19,12 +20,14 @@ export const metadata: Metadata = { title: "Edit link" };
 export default async function EditLinkPage({ params }: PageProps<"/dashboard/links/[id]/edit">) {
   const { id } = await params;
   await requireLinkWriterPage();
+  const { linkPreviews, settings: instance } = getContainer();
   const [link, tagSuggestions, settings, folders] = await Promise.all([
     loadOwnedLink(id),
     loadTagSuggestions(),
-    getContainer().settings.get(),
+    instance.get(),
     loadFolders(),
   ]);
+  const destination = await loadDestinationPreview(link.id);
   return (
     <>
       <PageHeader title={`Edit /${link.code}`} description={link.destinationUrl} />
@@ -34,6 +37,8 @@ export default async function EditLinkPage({ params }: PageProps<"/dashboard/lin
         pixelsEnabled={settings.pixelsEnabled}
         tagSuggestions={tagSuggestions}
         folders={folders}
+        destination={destination}
+        readsWebsites={linkPreviews.isEnabled()}
       />
       {/* Same column as the form above. */}
       <div className="mt-6 gap-6 lg:grid lg:grid-cols-3">

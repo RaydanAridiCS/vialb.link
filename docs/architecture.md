@@ -122,6 +122,7 @@ erDiagram
   workspaces ||--o{ folders : groups
   folders ||--o{ links : files
   links ||--o{ clicks : records
+  links ||--o| link_previews : "page behind it"
   clicks ||--o| conversions : "may convert once"
   links {
     uuid id PK "uuidv7"
@@ -244,7 +245,8 @@ Conversions ([Conversion tracking](conversions.md)) hold no personal data and ca
 
 Scheduled work runs in-process ([Background jobs](jobs.md)): `job_runs` holds each job's lease, `link_health`
 the latest destination check of a link ([Link health](link-health.md)), `email_deliveries` the idempotency ledger
-for scheduled emails and `user_preferences` the per-person opt-outs ([Reports](reports.md)). `links.stats_token`
+for scheduled emails, `link_previews` what the page behind a link says about itself ([Link previews](link-previews.md))
+and `user_preferences` the per-person opt-outs ([Reports](reports.md)). `links.stats_token`
 is the opt-in [public stats](public-stats.md) address.
 
 Plus `instance_settings` (single row of admin overrides on top of env

@@ -4,6 +4,7 @@ export * from "./conversions";
 export * from "./folders";
 export * from "./jobs";
 export * from "./link-health";
+export * from "./link-previews";
 export * from "./reports";
 export * from "./links";
 export * from "./media";
