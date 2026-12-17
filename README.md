@@ -4,7 +4,7 @@
 
 # Vialb
 
-**A modern, open-source URL shortener with privacy-friendly analytics and custom QR codes.**
+**Open-source short links, QR codes and bio pages, with analytics that respect your visitors.**
 
 [![CI](https://github.com/RaydanAridiCS/vialb.link/actions/workflows/ci.yml/badge.svg)](https://github.com/RaydanAridiCS/vialb.link/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/RaydanAridiCS/vialb.link/actions/workflows/codeql.yml/badge.svg)](https://github.com/RaydanAridiCS/vialb.link/actions/workflows/codeql.yml)
@@ -21,8 +21,13 @@
 <table>
 <tr>
 <td align="center" width="33%"><b>Landing page</b><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/landing-dark.png"><img src="docs/images/landing-light.png" alt="Landing page"></picture></td>
-<td align="center" width="33%"><b>Link analytics</b><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/analytics-dark.png"><img src="docs/images/analytics-light.png" alt="Link analytics"></picture></td>
-<td align="center" width="33%"><b>Links dashboard</b><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/links-dark.png"><img src="docs/images/links-light.png" alt="Links dashboard"></picture></td>
+<td align="center" width="33%"><b>Overview</b><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png"><img src="docs/images/overview-light.png" alt="Overview"></picture></td>
+<td align="center" width="33%"><b>Links</b><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/links-dark.png"><img src="docs/images/links-light.png" alt="Links"></picture></td>
+</tr>
+<tr>
+<td align="center" width="33%"><b>Link report</b><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/analytics-dark.png"><img src="docs/images/analytics-light.png" alt="Link report"></picture></td>
+<td align="center" width="33%"><b>Bio page editor</b><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/bio-dark.png"><img src="docs/images/bio-light.png" alt="Bio page editor"></picture></td>
+<td align="center" width="33%"><b>QR code generator</b><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/qr-dark.png"><img src="docs/images/qr-light.png" alt="QR code generator"></picture></td>
 </tr>
 </table>
 
@@ -38,7 +43,7 @@
 - 🏷️ **Tags**: label links (`promo`, `client-work`) and filter the dashboard by tag, also via the API
 - 🎯 **UTM builder**: add `utm_*` campaign parameters to a destination with presets and a live preview
 - 📥 **CSV import**: bring hundreds of links over from Bitly, TinyURL or a spreadsheet with column detection, a preview, per-row errors and a downloadable error file ([details](docs/import-and-qr.md#csv-import))
-- 🧑‍🎤 **Link-in-bio pages**: a public page at `/@handle` with links, headings, text, videos and music, questions, a contact card and an email sign-up form; your own colours, background and fonts; scheduling, passwords and warnings per link; views and clicks; import from Linktree or a pasted list ([details](docs/link-in-bio.md))
+- 🧑‍🎤 **Link-in-bio pages**: a public page at `/@handle` with links, headings, text, videos and music, questions, a contact card and an email sign-up form; ready-made looks or your own colours, background and fonts; scheduling, passwords and warnings per link; views and clicks; import from Linktree or a pasted list ([details](docs/link-in-bio.md))
 - 🧭 **Smart routing**: one link, different destinations by device (iPhone, Android, desktop) and country, with analytics on which rule fired ([details](docs/smart-routing.md))
 - 🖼️ **Social card studio**: design the preview image for shared links without uploading anything, and see mock-ups for WhatsApp, iMessage, Slack and X ([details](docs/social-cards.md))
 - 🎯 **Retargeting pixels**: send visitors through a consent page that runs your Meta Pixel or Google tag before forwarding them; off by default, honours Global Privacy Control ([details](docs/retargeting-pixels.md))
@@ -52,7 +57,9 @@
 - 🕶️ **Anonymous links (optional)**: forced lifetime, stricter rate limits, Cloudflare Turnstile, claim them after sign-up
 - 🚫 **Anti-abuse**: domain blocklist, optional Google Safe Browsing, self-link protection
 - 🌗 **Polished UI**: responsive, accessible, light/dark/system themes
-- 🐳 **Easy to run**: one Docker image (amd64/arm64), migrations on start, health checks
+- 🔎 **Ready for search engines**: sitemap with published bio pages, canonical links, structured data and a share image per page; free tool pages, comparisons and guides you can switch off with `MARKETING_PAGES=false`
+- 🎬 **Videos and pictures**: a Remotion project that makes reels and posts from the site's own components ([details](studio/README.md))
+- 🐳 **Easy to run**: one Docker image (amd64/arm64), migrations on start, health checks; public pages stay up while the database is away
 
 ## Quick start
 
@@ -164,7 +171,7 @@ model and the security model are in [docs/architecture.md](docs/architecture.md)
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md). Next up: CSV import, webhooks and custom domains.
+What is being worked on is in [docs/TASKS.md](docs/TASKS.md), ideas are in [ROADMAP.md](ROADMAP.md). Next up: custom domains and webhooks.
 
 ## Contributing
 

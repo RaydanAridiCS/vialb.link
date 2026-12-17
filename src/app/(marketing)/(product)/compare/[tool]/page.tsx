@@ -72,6 +72,7 @@ export default async function ComparisonToolPage({ params }: Props) {
       />
       <section className={cn(WIDTH, "mt-10 sm:mt-14")} aria-label="The short answer">
         <TwoSides
+          heading="h2"
           ours={{ title: `Pick ${VIALB.name} if`, children: <Reasons items={page.pickUs} own /> }}
           other={{ title: `Pick ${tool.name} if`, children: <Reasons items={page.pickThem} /> }}
         />

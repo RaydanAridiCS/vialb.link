@@ -19,7 +19,7 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 - [x] **12. Pages that are also tools.** URL shortener, QR code generator, link in bio, UTM builder, self-hosting.
 - [x] **13. Comparisons and guides.** Linktree, Bitly, Short.io, Dub, Rebrandly, TinyURL; four guides.
 - [x] **14. Remotion studio.** `studio/` with one finished reel and stills.
-- [ ] **15. Close-out.** Full checks, README screenshots, docs.
+- [x] **15. Close-out.** Full checks, README screenshots, docs.
 
 ## Waiting on Raydan
 
@@ -39,4 +39,5 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 4. **Languages**, Arabic first (right to left), then French. All interface text is in the components today.
 5. **Moderation**: reporting a bio page or link, an admin queue, Turnstile on sign-up.
 6. **Browser extension** to shorten the current page, on top of the REST API.
-7. **Dependency updates**: the open Dependabot pull requests (#5, #6, #12, #18, #24, #28).
+7. **Faster start on slow phones** for the landing page and `/demo`. They show quickly, but a slow phone stays busy for a while after that: many example parts on the first, the interactive charts on the second.
+8. **Dependency updates**: the open Dependabot pull requests (#5, #6, #12, #18, #24, #28).

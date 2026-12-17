@@ -67,7 +67,7 @@ export function Guide(guide: GuideProps) {
         aria-label="Step by step"
       >
         <div>
-          <Steps items={guide.steps} />
+          <Steps items={guide.steps} heading="h2" />
           <p className="mt-4 text-sm text-muted-foreground">
             Last checked on {DAY.format(new Date(`${page.updated}T00:00:00Z`))}. Apps move and rename their
             buttons now and then.

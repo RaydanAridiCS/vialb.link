@@ -102,7 +102,7 @@ async function main() {
   await run("pnpm", ["run", "db:migrate"], env);
   await run("pnpm", ["run", "seed"], env);
 
-  const server = spawn("pnpm", ["dlx", "next", "start", "-p", String(port)], {
+  const server = spawn("pnpm", ["exec", "next", "start", "-p", String(port)], {
     env,
     stdio: "ignore",
     shell: process.platform === "win32",
@@ -131,11 +131,21 @@ async function main() {
         await page.getByRole("heading", { level: 1 }).first().waitFor();
         await settle(page, path.join(OUT, `landing-${scheme}.png`));
 
+        await page.goto(`${baseUrl}/qr-code-generator`);
+        await page.getByRole("heading", { level: 1 }).first().waitFor();
+        await settle(page, path.join(OUT, `qr-${scheme}.png`));
+
         await page.goto(`${baseUrl}/sign-in`);
         await page.getByLabel("Email").fill(DEMO.email);
         await page.getByLabel("Password", { exact: true }).fill(DEMO.password);
         await page.getByRole("button", { name: "Sign in" }).click();
         await page.waitForURL("**/dashboard");
+        await page.getByRole("heading", { level: 1 }).first().waitFor();
+        await settle(page, path.join(OUT, `overview-${scheme}.png`));
+
+        await page.goto(`${baseUrl}/dashboard/bio`);
+        await page.getByRole("heading", { level: 1 }).first().waitFor();
+        await settle(page, path.join(OUT, `bio-${scheme}.png`));
 
         await page.goto(`${baseUrl}/dashboard/links`);
         await page.getByTestId("link-row").first().waitFor();

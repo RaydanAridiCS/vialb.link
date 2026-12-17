@@ -35,12 +35,16 @@ These were consciously left out of the first release or only partially done:
 - Social card studio (designed preview cards and app mock-ups)
 - Uploaded pictures (stored in the database) for bio pages, link pictures and the preview-before-redirect page
 - Bio pages: more kinds of content, own colours and pictures, scheduling, views, email sign-up, Linktree import, share image, QR code
+- New design and logo, ready-made looks for bio pages, share images for every public page, short links that show their destination's picture
+- Free tool pages, comparisons, guides, sitemap with bio pages, structured data
+- Public pages stay up while the database is away
+- Remotion project for reels and pictures
 - Launch hardening: pool settings, startup config warnings, Redis fail-open, Sentry (opt-in), encrypted backups
 
 ## Next
 
 - Webhooks on click thresholds, expiry, limit reached
-- Bio pages: REST API, a sitemap, admin moderation tools, confirmation emails for sign-ups, copying pictures when importing
+- Bio pages: REST API, admin moderation tools, confirmation emails for sign-ups, copying pictures when importing
 - Smart routing: more conditions (language, time), CSV import columns
 - Social cards: uploaded images, free colours and logos
 - Sentry in the browser (needs a build-time public DSN that fits the prebuilt image), Turnstile on sign-up and sign-in

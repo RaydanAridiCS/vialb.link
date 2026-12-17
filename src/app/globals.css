@@ -187,6 +187,12 @@
   animation: play-in 2.4s linear both;
 }
 
+/* For long sections well below the first screen: the browser lays them out when they come near. */
+@utility render-later {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 48rem;
+}
+
 @utility font-display {
   font-family: var(--font-display);
   font-weight: 600;

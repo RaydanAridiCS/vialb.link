@@ -97,7 +97,16 @@ export interface Step {
 }
 
 /** Things to do in this order: side by side when there are three short ones, otherwise one under the other. */
-export function Steps({ items, across = false }: { items: readonly Step[]; across?: boolean }) {
+export function Steps({
+  items,
+  across = false,
+  heading: Heading = "h3",
+}: {
+  items: readonly Step[];
+  across?: boolean;
+  /** `h2` where no heading of its own stands above the steps. */
+  heading?: "h2" | "h3";
+}) {
   return (
     <ol className={cn(across ? "grid gap-x-10 md:grid-cols-3" : "border-b")}>
       {items.map((step, index) => (
@@ -118,7 +127,7 @@ export function Steps({ items, across = false }: { items: readonly Step[]; acros
             {index + 1}
           </span>
           <div>
-            <h3 className="text-xl font-semibold">{step.title}</h3>
+            <Heading className="text-xl font-semibold">{step.title}</Heading>
             <div className="mt-1.5 max-w-prose leading-relaxed text-muted-foreground">{step.body}</div>
           </div>
         </li>
@@ -131,19 +140,22 @@ export function Steps({ items, across = false }: { items: readonly Step[]; acros
 export function TwoSides({
   ours,
   other,
+  heading: Heading = "h3",
 }: {
   ours: { title: string; children: ReactNode };
   other: { title: string; children: ReactNode };
+  /** `h2` where no heading of its own stands above the two. */
+  heading?: "h2" | "h3";
 }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="relative isolate overflow-hidden rounded-xl bg-stage p-6 text-stage-foreground sm:p-9">
         <Slash className="left-[82%] w-[24%]" />
-        <h3 className="font-display text-2xl sm:text-3xl">{ours.title}</h3>
+        <Heading className="font-display text-2xl sm:text-3xl">{ours.title}</Heading>
         <div className="mt-5 text-lg leading-relaxed">{ours.children}</div>
       </div>
       <div className="rounded-xl border bg-card p-6 sm:p-9">
-        <h3 className="font-display text-2xl sm:text-3xl">{other.title}</h3>
+        <Heading className="font-display text-2xl sm:text-3xl">{other.title}</Heading>
         <div className="mt-5 text-lg leading-relaxed text-foreground/85">{other.children}</div>
       </div>
     </div>

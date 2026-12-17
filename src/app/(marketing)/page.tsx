@@ -80,14 +80,14 @@ export default async function HomePage() {
         </section>
       </LiveLink>
 
-      <section className={`${WIDTH} pt-24 sm:pt-32`} aria-labelledby="steps-title">
+      <section className={`${WIDTH} pt-24 render-later sm:pt-32`} aria-labelledby="steps-title">
         <h2 id="steps-title" className={`${H2} mb-10 max-w-2xl sm:mb-12`}>
           From long address to a clear answer
         </h2>
         <Steps host={host} siteUrl={siteUrl} />
       </section>
 
-      <section id="bio" className="overflow-hidden pt-24 sm:pt-32" aria-labelledby="bio-title">
+      <section id="bio" className="overflow-hidden pt-24 render-later sm:pt-32" aria-labelledby="bio-title">
         <div className={`${WIDTH} grid gap-8 pb-12 lg:grid-cols-2 lg:items-end lg:gap-20`}>
           <div>
             <h2 id="bio-title" className={H2}>
@@ -110,7 +110,7 @@ export default async function HomePage() {
         </p>
       </section>
 
-      <section className={`${WIDTH} pt-24 sm:pt-32`} aria-labelledby="report-title">
+      <section className={`${WIDTH} pt-24 render-later sm:pt-32`} aria-labelledby="report-title">
         <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.15fr] lg:items-center">
           <div>
             <h2 id="report-title" className={H2}>
@@ -166,7 +166,11 @@ export default async function HomePage() {
         <p className="mt-3 text-center text-sm text-muted-foreground">Sample traffic, real reports.</p>
       </section>
 
-      <section id="compare" className={`${WIDTH} pt-24 sm:pt-32`} aria-labelledby="compare-title">
+      <section
+        id="compare"
+        className={`${WIDTH} pt-24 render-later sm:pt-32`}
+        aria-labelledby="compare-title"
+      >
         <h2 id="compare-title" className={`${H2} max-w-2xl`}>
           What you get without paying
         </h2>
@@ -177,7 +181,11 @@ export default async function HomePage() {
         <ComparisonSources tools={OTHERS.slice(0, 3)} className="mt-4" />
       </section>
 
-      <section id="features" className={`${WIDTH} pt-24 sm:pt-32`} aria-labelledby="features-title">
+      <section
+        id="features"
+        className={`${WIDTH} pt-24 render-later sm:pt-32`}
+        aria-labelledby="features-title"
+      >
         <h2 id="features-title" className={`${H2} mb-10 max-w-2xl sm:mb-12`}>
           What every link can do
         </h2>
