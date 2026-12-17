@@ -1,7 +1,9 @@
 import { ArrowRight } from "lucide-react";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { GithubIcon } from "@/components/icons";
+import { JsonLd } from "@/components/json-ld";
 import { Button } from "@/components/ui/button";
 import { InsightCards } from "@/features/analytics/components/analytics-view";
 import { Heatmap } from "@/features/analytics/components/heatmap";
@@ -16,8 +18,12 @@ import { FeatureList } from "@/features/marketing/components/feature-list";
 import { SAMPLE_BIO_PAGE } from "@/features/marketing/sample-bio";
 import { APP_NAME, GITHUB_URL } from "@/lib/constants";
 import { env } from "@/lib/env";
+import { pageMetadata } from "@/lib/page-metadata";
+import { siteGraph } from "@/lib/structured-data";
 import { getSession } from "@/server/auth/session";
 import { getContainer } from "@/server/container";
+
+export const metadata: Metadata = pageMetadata("/");
 
 const USE_CASES = [
   {
@@ -81,6 +87,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={siteGraph(env.SITE_URL)} />
       {/* Hero */}
       <section className="mx-auto grid max-w-6xl gap-12 px-4 pt-12 pb-20 sm:px-6 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-20 [&>*]:min-w-0">
         <div>

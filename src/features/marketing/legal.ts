@@ -1,10 +1,11 @@
 import "server-only";
 import { env } from "@/lib/env";
+import { publicPage } from "@/lib/public-pages";
 import { enabledSocialProviders } from "@/server/auth/auth";
 import { getContainer } from "@/server/container";
 
-/** Date shown on the legal pages. Update it whenever their text changes. */
-export const LEGAL_UPDATED_AT = "2026-12-03";
+/** Date shown on the legal pages. Update it in the page list whenever their text changes. */
+export const LEGAL_UPDATED_AT = publicPage("/privacy").updated;
 
 /**
  * Facts about how this instance is configured, so the legal pages only

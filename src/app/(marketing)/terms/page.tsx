@@ -3,11 +3,9 @@ import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/features/marketing/components/legal-page";
 import { formatLifetime, getLegalFacts, LEGAL_UPDATED_AT } from "@/features/marketing/legal";
 import { APP_NAME, GITHUB_URL } from "@/lib/constants";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata: Metadata = {
-  title: "Terms of use",
-  description: `The rules for using this ${APP_NAME} instance.`,
-};
+export const metadata: Metadata = pageMetadata("/terms");
 
 export default async function TermsPage() {
   const facts = await getLegalFacts();

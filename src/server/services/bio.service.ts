@@ -645,6 +645,11 @@ export class BioService {
     };
   }
 
+  /** The pages the sitemap lists. */
+  listForSearch(): Promise<{ handle: string; updatedAt: Date }[]> {
+    return this.deps.bio.listIndexable(LIMITS.sitemapBioPagesMax);
+  }
+
   /** The contact card of a published page as a file for address books; `null` when there is none. */
   async contactFile(rawHandle: string, blockId: string): Promise<{ filename: string; body: string } | null> {
     const page = await this.getPublic(rawHandle);

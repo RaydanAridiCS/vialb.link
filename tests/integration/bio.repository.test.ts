@@ -208,6 +208,46 @@ describe("DrizzleBioRepository buttons", () => {
   });
 });
 
+describe("pages for search engines", () => {
+  const heading = (userId: string) => ({
+    kind: "heading" as const,
+    userId,
+    linkId: null,
+    label: "Hello",
+  });
+
+  it("lists published pages with something on them, and nobody who should stay out", async () => {
+    const add = async (handle: string, overrides: Partial<NewBioProfile> = {}, banned = false) => {
+      const user = await createUser(db, { banned });
+      await bio.saveProfile(newProfile(user.id, { handle, isPublished: true, ...overrides }));
+      const block = await bio.addBlock(heading(user.id));
+      return { user, block };
+    };
+    await add("shown");
+    await add("draft", { isPublished: false });
+    await add("hidden", { noindex: true });
+    await add("banned", {}, true);
+    const redirecting = await add("redirecting");
+    await bio.saveProfile(
+      newProfile(redirecting.user.id, {
+        handle: "redirecting",
+        isPublished: true,
+        redirectBlockId: redirecting.block.id,
+      }),
+    );
+    const emptied = await add("emptied");
+    await bio.updateBlock(emptied.block.id, { isVisible: false });
+
+    const found = await bio.listIndexable(10);
+    expect(found.map((page) => page.handle)).toEqual(["shown"]);
+    expect(found[0]?.updatedAt).toBeInstanceOf(Date);
+
+    await add("newer");
+    expect((await bio.listIndexable(10)).map((page) => page.handle)).toEqual(["newer", "shown"]);
+    expect(await bio.listIndexable(1)).toHaveLength(1);
+  });
+});
+
 describe("sending everyone to one link", () => {
   it("shows the page again once that link is gone", async () => {
     const user = await createUser(db);

@@ -3,11 +3,9 @@ import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/features/marketing/components/legal-page";
 import { formatLifetime, getLegalFacts, LEGAL_UPDATED_AT } from "@/features/marketing/legal";
 import { APP_NAME } from "@/lib/constants";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata: Metadata = {
-  title: "Privacy policy",
-  description: `What ${APP_NAME} records, why, and what you can do about it.`,
-};
+export const metadata: Metadata = pageMetadata("/privacy");
 
 export default async function PrivacyPage() {
   const facts = await getLegalFacts();

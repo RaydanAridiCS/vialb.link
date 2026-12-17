@@ -5,9 +5,10 @@ import { AuthCard } from "@/features/auth/components/auth-card";
 import { SignUpView } from "@/features/auth/components/sign-up-view";
 import { getAuthPageConfig } from "@/features/auth/config";
 import { safeReturnPath, withReturnPath } from "@/lib/return-path";
+import { pageMetadata } from "@/lib/page-metadata";
 import { getSession } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Create an account" };
+export const metadata: Metadata = pageMetadata("/sign-up");
 
 export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
   const next = safeReturnPath((await searchParams).next);

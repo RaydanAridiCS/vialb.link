@@ -3,7 +3,10 @@ import { headers } from "next/headers";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { after } from "next/server";
 import { cache } from "react";
+import { JsonLd } from "@/components/json-ld";
 import { APP_NAME } from "@/lib/constants";
+import { env } from "@/lib/env";
+import { profilePage } from "@/lib/structured-data";
 import { BioPageView } from "@/features/bio/components/bio-page-view";
 import { getContainer } from "@/server/container";
 import { clientIpFrom } from "@/server/http/request-context";
@@ -49,5 +52,10 @@ export default async function PublicBioPage({ params }: PageProps<"/u/[handle]">
   after(() => getContainer().bioInsights.recordView(visit));
   const siteKey = getContainer().abuse.captchaSiteKey;
   const captcha = siteKey ? { siteKey, nonce: requestHeaders.get("x-nonce") ?? undefined } : null;
-  return <BioPageView page={page} captcha={captcha} />;
+  return (
+    <>
+      {page.seo.noindex ? null : <JsonLd data={profilePage(env.SITE_URL, page)} />}
+      <BioPageView page={page} captcha={captcha} />
+    </>
+  );
 }

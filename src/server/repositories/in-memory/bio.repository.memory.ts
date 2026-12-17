@@ -48,6 +48,17 @@ export class InMemoryBioRepository implements IBioRepository {
     return { ...row, socials: [...row.socials] };
   }
 
+  /** Knows no accounts, so banned people are not left out here (the integration test covers that). */
+  async listIndexable(limit: number): Promise<{ handle: string; updatedAt: Date }[]> {
+    const buttons = [...this.buttons.values()];
+    return [...this.profiles.values()]
+      .filter((p) => p.isPublished && !p.noindex && p.redirectBlockId === null)
+      .filter((p) => buttons.some((b) => b.userId === p.userId && b.isVisible))
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.handle.localeCompare(b.handle))
+      .slice(0, limit)
+      .map(({ handle, updatedAt }) => ({ handle, updatedAt }));
+  }
+
   async deleteProfile(userId: string): Promise<BioBlock[]> {
     const removed = [...this.buttons.values()].filter((b) => b.userId === userId);
     for (const button of removed) this.buttons.delete(button.id);

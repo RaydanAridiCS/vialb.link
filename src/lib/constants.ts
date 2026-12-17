@@ -3,7 +3,6 @@
  * project is trivial to rename or white-label.
  */
 export const APP_NAME = "Vialb";
-export const APP_TAGLINE = "The simple, privacy-friendly open-source link shortener for everyone.";
 export const GITHUB_REPO = "RaydanAridiCS/vialb.link";
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 export const DOCKER_IMAGE = `ghcr.io/${GITHUB_REPO.toLowerCase()}`;
@@ -131,6 +130,8 @@ export const LIMITS = {
   bioQuestionMax: 120,
   bioAnswerMax: 600,
   bioContactMax: 80,
+  /** A sitemap may hold 50,000 addresses; the rest is room for the site's own pages. */
+  sitemapBioPagesMax: 45_000,
   /** Smart routing: rules per link and countries per rule. */
   routingRulesMax: 10,
   routingCountriesMax: 50,

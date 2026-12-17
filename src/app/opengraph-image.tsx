@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "@/lib/constants";
+import { HOME_TITLE } from "@/lib/public-pages";
 
-export const alt = `${APP_NAME}: the open-source URL shortener`;
+export const alt = HOME_TITLE;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

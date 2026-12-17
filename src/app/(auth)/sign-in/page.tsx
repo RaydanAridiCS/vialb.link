@@ -5,9 +5,10 @@ import { AuthCard } from "@/features/auth/components/auth-card";
 import { SignInForm, SocialButtons } from "@/features/auth/components/auth-forms";
 import { getAuthPageConfig } from "@/features/auth/config";
 import { safeReturnPath, withReturnPath } from "@/lib/return-path";
+import { pageMetadata } from "@/lib/page-metadata";
 import { getSession } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = pageMetadata("/sign-in");
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   const params = await searchParams;

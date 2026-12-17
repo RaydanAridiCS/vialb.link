@@ -2,21 +2,25 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { Providers } from "@/components/providers";
-import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
 import { env } from "@/lib/env";
+import { publicPage } from "@/lib/public-pages";
 import "./globals.css";
 
 const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], axes: ["opsz"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+const home = publicPage("/");
+
+/** What pages without a head of their own fall back to. Public pages use `pageMetadata`. */
 export const metadata: Metadata = {
   metadataBase: new URL(env.SITE_URL),
-  title: { default: `${APP_NAME}: the open-source URL shortener`, template: `%s · ${APP_NAME}` },
-  description: APP_TAGLINE,
+  title: { default: home.title, template: `%s · ${APP_NAME}` },
+  description: home.description,
   applicationName: APP_NAME,
-  openGraph: { type: "website", siteName: APP_NAME, title: APP_NAME, description: APP_TAGLINE },
-  twitter: { card: "summary_large_image", title: APP_NAME, description: APP_TAGLINE },
+  openGraph: { type: "website", siteName: APP_NAME, title: home.title, description: home.description },
+  twitter: { card: "summary_large_image", title: home.title, description: home.description },
 };
 
 export const viewport: Viewport = {

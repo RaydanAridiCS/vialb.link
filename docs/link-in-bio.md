@@ -182,8 +182,9 @@ time, clicks per link, and where visitors come from (site, country, device).
 - The [privacy page](../src/app/%28marketing%29/privacy/page.tsx) describes visits, sign-ups, players, uploads and the Linktree
   import. **Read it before you go live**: it describes what the software does, it is not legal advice.
 - A banned account's page answers `404`.
-- Pages are indexable (`robots.txt` allows `/@...`); drafts and unknown names are `404` and never listed.
-  Vialb does not publish a sitemap of bio pages.
+- Published pages can be found in search engines: `robots.txt` allows `/@...`, the sitemap lists them, and they carry
+  `ProfilePage` data. With **Hide from search engines** a page says `noindex` and is not in the
+  sitemap. Pages without a visible block, and pages that send visitors straight to a link, are not listed. Drafts and unknown names are `404`.
 - The page is rendered per request, like the rest of the app, so it works with the nonce-based CSP.
 
 ## URLs, internally

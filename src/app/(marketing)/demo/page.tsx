@@ -7,12 +7,10 @@ import { buildDemoAnalytics, DEMO_RANGES, isDemoRange } from "@/features/demo/ge
 import { LiveFeed } from "@/features/demo/components/live-feed";
 import { isScenarioId, SCENARIO_IDS, SCENARIOS, type ScenarioId } from "@/features/demo/scenarios";
 import { env } from "@/lib/env";
+import { pageMetadata } from "@/lib/page-metadata";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Live demo",
-  description: "Explore a full analytics report with sample data. No account needed.",
-};
+export const metadata: Metadata = pageMetadata("/demo");
 
 const ICONS: Record<ScenarioId, typeof Megaphone> = {
   launch: Megaphone,

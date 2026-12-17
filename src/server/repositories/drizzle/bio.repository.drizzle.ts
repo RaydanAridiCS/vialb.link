@@ -1,7 +1,7 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
-import { bioButtons, bioProfiles } from "@/server/db/schema";
+import { bioButtons, bioProfiles, user } from "@/server/db/schema";
 import type { BioBlock, BioBlockPatch, BioProfile, NewBioBlock, NewBioProfile } from "@/server/domain/types";
 import type { IBioRepository } from "@/server/repositories/bio.repository";
 import { rethrowUniqueViolation } from "./pg-errors";
@@ -41,6 +41,29 @@ export class DrizzleBioRepository implements IBioRepository {
       .where(eq(bioProfiles.userId, userId))
       .returning();
     return row ?? null;
+  }
+
+  async listIndexable(limit: number): Promise<{ handle: string; updatedAt: Date }[]> {
+    return this.db
+      .select({ handle: bioProfiles.handle, updatedAt: bioProfiles.updatedAt })
+      .from(bioProfiles)
+      .innerJoin(user, eq(user.id, bioProfiles.userId))
+      .where(
+        and(
+          eq(bioProfiles.isPublished, true),
+          eq(bioProfiles.noindex, false),
+          isNull(bioProfiles.redirectBlockId),
+          or(isNull(user.banned), eq(user.banned, false)),
+          exists(
+            this.db
+              .select({ one: sql`1` })
+              .from(bioButtons)
+              .where(and(eq(bioButtons.userId, bioProfiles.userId), eq(bioButtons.isVisible, true))),
+          ),
+        ),
+      )
+      .orderBy(desc(bioProfiles.updatedAt), asc(bioProfiles.handle))
+      .limit(limit);
   }
 
   async deleteProfile(userId: string): Promise<BioBlock[]> {

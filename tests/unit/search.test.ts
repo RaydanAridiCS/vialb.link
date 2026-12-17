@@ -1,0 +1,162 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { pageMetadata } from "@/lib/page-metadata";
+import { PUBLIC_PAGES } from "@/lib/public-pages";
+import { PREVIEW_AGENTS, robotsRules } from "@/lib/robots-rules";
+import { breadcrumbs, profilePage, siteGraph } from "@/lib/structured-data";
+
+/** The way Google reads robots.txt: the longest matching rule wins, and "allow" wins a tie. */
+function allowed(agent: string, url: string): boolean {
+  const rules = robotsRules();
+  const named = (rule: (typeof rules)[number]) =>
+    ([] as string[]).concat(rule.userAgent).some((name) => name.toLowerCase() === agent.toLowerCase());
+  const group = rules.find(named) ?? rules.find((rule) => rule.userAgent === "*");
+  const longest = (patterns: string[]) =>
+    Math.max(
+      -1,
+      ...patterns
+        .filter((pattern) => {
+          const body = pattern
+            .replace(/\$$/, "")
+            .split("*")
+            .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+            .join(".*");
+          return new RegExp(`^${body}${pattern.endsWith("$") ? "$" : ""}`).test(url);
+        })
+        .map((pattern) => pattern.length),
+    );
+  return longest(group?.allow ?? []) >= longest(group?.disallow ?? []);
+}
+
+describe("robots.txt", () => {
+  it("opens every page the sitemap lists, also with a campaign tag", () => {
+    for (const page of PUBLIC_PAGES) {
+      expect(allowed("Googlebot", page.path), page.path).toBe(true);
+      expect(allowed("Googlebot", `${page.path}?utm_source=x`), page.path).toBe(true);
+    }
+    expect(allowed("Googlebot", "/@maya")).toBe(true);
+  });
+
+  it("opens the files those pages need to be drawn", () => {
+    for (const file of [
+      "/_next/static/chunks/main.js",
+      "/_next/static/media/font.woff2",
+      "/favicon.ico",
+      "/icon.svg?abc",
+      "/opengraph-image?abc",
+      "/api/media/0192",
+      "/api/bio/maya/card.png",
+    ]) {
+      expect(allowed("Googlebot", file), file).toBe(true);
+    }
+  });
+
+  it("keeps search engines out of short links and private pages", () => {
+    for (const path of [
+      "/abc1234",
+      "/demolition",
+      "/terms-2026",
+      "/dashboard",
+      "/admin/users",
+      "/stats/token",
+      "/invite/token",
+      "/api/v1/links",
+      "/forgot-password",
+      "/p/abc1234",
+    ]) {
+      expect(allowed("Googlebot", path), path).toBe(false);
+      expect(allowed("Applebot", path), path).toBe(false);
+    }
+  });
+
+  it("lets apps read what a short link leads to, and nothing private", () => {
+    expect(PREVIEW_AGENTS).toContain("Twitterbot");
+    expect(PREVIEW_AGENTS).toContain("LinkedInBot");
+    for (const agent of PREVIEW_AGENTS) {
+      for (const path of ["/", "/abc1234", "/abc1234/card", "/@maya", "/api/bio/maya/card.png"]) {
+        expect(allowed(agent, path), `${agent} ${path}`).toBe(true);
+      }
+      for (const path of ["/dashboard/links", "/admin", "/api/v1/links", "/invite/token", "/stats/token"]) {
+        expect(allowed(agent, path), `${agent} ${path}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe("public pages", () => {
+  it("have their own title, description and canonical address, at a length results can show", () => {
+    const heads = PUBLIC_PAGES.map((page) => pageMetadata(page.path));
+    for (const key of ["title", "description"] as const) {
+      expect(new Set(heads.map((head) => JSON.stringify(head[key]))).size, key).toBe(heads.length);
+    }
+    for (const page of PUBLIC_PAGES) {
+      expect(page.title.length, page.path).toBeLessThanOrEqual(60);
+      expect(page.description.length, page.path).toBeLessThanOrEqual(160);
+      expect(page.description.length, page.path).toBeGreaterThan(50);
+      expect(pageMetadata(page.path).alternates?.canonical).toBe(page.path);
+      expect(new Date(page.updated).getTime(), page.path).toBeLessThanOrEqual(Date.now());
+    }
+  });
+
+  it("exist, and every marketing page is on the list", () => {
+    const groups = ["(marketing)", "(auth)", "."].map((group) => path.join("src/app", group));
+    for (const page of PUBLIC_PAGES) {
+      const found = groups.some((group) =>
+        ["page.tsx", "route.ts"].some((file) => existsSync(path.join(group, page.path, file))),
+      );
+      expect(found, page.path).toBe(true);
+    }
+    const listed = new Set<string>(PUBLIC_PAGES.map((page) => page.path));
+    const marketing = readdirSync("src/app/(marketing)", { recursive: true, encoding: "utf8" })
+      .map((file) => file.replaceAll("\\", "/"))
+      .filter((file) => file.endsWith("page.tsx") && !file.includes("["))
+      .map((file) => `/${file.replace(/\/?page\.tsx$/, "")}`);
+    for (const route of marketing) expect(listed.has(route), route).toBe(true);
+  });
+
+  it("take their head from the list", () => {
+    for (const page of PUBLIC_PAGES) {
+      const file = ["(marketing)", "(auth)"]
+        .map((group) => path.join("src/app", group, page.path, "page.tsx"))
+        .find((candidate) => existsSync(candidate));
+      if (file) expect(readFileSync(file, "utf8"), file).toContain(`pageMetadata("${page.path}")`);
+    }
+  });
+});
+
+describe("structured data", () => {
+  it("describes the site and the app, without ratings nobody gave", () => {
+    const text = JSON.stringify(siteGraph("https://vialb.link"));
+    expect(text).toContain('"@type":"SoftwareApplication"');
+    expect(text).toContain('"price":"0"');
+    expect(text).not.toMatch(/"(aggregateRating|review|interactionStatistic)"/);
+  });
+
+  it("numbers the steps of a trail", () => {
+    const trail = breadcrumbs("https://vialb.link", [
+      { name: "Home", path: "/" },
+      { name: "Demo", path: "/demo" },
+    ]);
+    expect(trail.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://vialb.link/" },
+      { "@type": "ListItem", position: 2, name: "Demo", item: "https://vialb.link/demo" },
+    ]);
+  });
+
+  it("describes a bio page with web addresses only", () => {
+    const data = profilePage("https://vialb.link", {
+      handle: "maya",
+      displayName: null,
+      bio: null,
+      avatarUrl: "/api/media/1",
+      socials: [{ url: "https://github.com/maya" }, { url: "tel:+123" }, { url: "mailto:a@b.c" }],
+    });
+    expect(data.mainEntity).toMatchObject({
+      name: "@maya",
+      image: "https://vialb.link/api/media/1",
+      sameAs: ["https://github.com/maya"],
+    });
+    expect(data.mainEntity).not.toHaveProperty("description");
+  });
+});
