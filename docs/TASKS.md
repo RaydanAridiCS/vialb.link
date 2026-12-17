@@ -1,0 +1,42 @@
+# Tasks
+
+The working list for Vialb. One commit per task, in this order. `[x]` is done and checked, `[ ]` is open.
+Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
+
+## Now: redesign, search and sharing (started 2026-12-17)
+
+- [x] **1. Tracker.** This file.
+- [ ] **2. Stay up without the database.** The container starts and public pages work while Postgres is away; everything else answers 503 and recovers by itself.
+- [ ] **3. SEO foundation.** One list of public pages behind robots, sitemap and footer. Canonical links, structured data, bio pages in the sitemap, short links readable for link-preview bots.
+- [ ] **4. New logo.** One source for the mark, all icon sizes, exports for social profiles.
+- [ ] **5. Showcase kit.** Product pieces as plain components driven by `progress`, for the site and for Remotion.
+- [ ] **6. New landing page.** The live stage, three steps, bio looks, report, comparison, questions.
+- [ ] **7. Dashboard redesign.** Overview, links, link form, link report, bio editor, teams, settings, admin, demo, sign-in.
+- [ ] **8. Short links use their destination's share image.** Title, description and picture, with an automatic card when there is none.
+- [ ] **9. Share images.** One per kind of public page, and bio pages in their own look.
+- [ ] **10. Bio pages.** Ready-made looks, polish for phones, "Add it to your profiles".
+- [ ] **11. QR codes.** Logo in the centre and module shapes.
+- [ ] **12. Pages that are also tools.** URL shortener, QR code generator, link in bio, UTM builder, self-hosting.
+- [ ] **13. Comparisons and guides.** Linktree, Bitly, Short.io, Dub, Rebrandly, TinyURL; four guides.
+- [ ] **14. Remotion studio.** `studio/` with one finished reel and stills.
+- [ ] **15. Close-out.** Full checks, README screenshots, docs.
+
+## Waiting on Raydan
+
+- [ ] Server: set `RESEND_API_KEY` and `EMAIL_FROM` before deploying (the `SMTP_*` settings no longer do anything), and back up the database first: the deploy runs several migrations.
+- [ ] Server: set `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and `SAFE_BROWSING_API_KEY`. Anonymous shortening is open without a captcha, and spam links can get the whole domain blacklisted.
+- [ ] Hosting panel: if it has its own health check path, use `/api/health?live`.
+- [ ] Push to `main`.
+- [ ] Cloudflare: send `www.vialb.link` to `vialb.link` with a 301 (it answers 503 today) and turn on Always Use HTTPS.
+- [ ] Google Search Console: add the domain with a DNS record, submit `https://vialb.link/sitemap.xml`, ask for indexing. Then import it into Bing Webmaster Tools.
+- [ ] GitHub: the repository has no description, website or topics.
+
+## Big tasks, each needs a go
+
+1. **Custom domains** (next, recommended). Every large competitor has them, and it is the one real gap. Needs a domain table, ownership check by DNS record, the redirect route looking at the host, certificates for each domain on the server (Caddy on-demand TLS or Cloudflare for SaaS), and the QR, bio and API parts that build addresses from `SITE_URL`.
+2. **Webhooks** on click thresholds, expiry, limit reached and broken destinations. Signed requests, retries, a delivery log.
+3. **Bio pages in the REST API**, with confirmation emails for sign-ups.
+4. **Languages**, Arabic first (right to left), then French. All interface text is in the components today.
+5. **Moderation**: reporting a bio page or link, an admin queue, Turnstile on sign-up.
+6. **Browser extension** to shorten the current page, on top of the REST API.
+7. **Dependency updates**: the open Dependabot pull requests (#5, #6, #12, #18, #24, #28).

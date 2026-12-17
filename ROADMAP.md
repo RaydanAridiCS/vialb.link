@@ -1,5 +1,7 @@
 # Roadmap
 
+What is being worked on now is in [docs/TASKS.md](docs/TASKS.md).
+
 Ideas and known gaps, roughly in priority order. Contributions are welcome:
 open an issue to discuss before starting on anything large.
 
