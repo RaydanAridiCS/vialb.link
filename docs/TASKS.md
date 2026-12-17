@@ -32,7 +32,7 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 - [ ] Push to `main`.
 - [ ] Cloudflare: send `www.vialb.link` to `vialb.link` with a 301 (it answers 503 today) and turn on Always Use HTTPS.
 - [ ] Google Search Console: add the domain with a DNS record, submit `https://vialb.link/sitemap.xml`, ask for indexing. Then import it into Bing Webmaster Tools.
-- [ ] GitHub: the repository has no description, website or topics.
+- [x] GitHub: description, website and topics.
 
 ## Big tasks, each needs a go
 

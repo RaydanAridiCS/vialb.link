@@ -51,3 +51,6 @@ next-env.d.ts
 # local backups (docker compose --profile backup)
 /backups
 *.dump.age
+
+# personal launch notes
+/LAUNCH.md
