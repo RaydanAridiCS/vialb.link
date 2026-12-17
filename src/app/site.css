@@ -1,0 +1,4 @@
+/* What the site loads. Everything is in globals.css, which the videos in studio/ use as well; they bring class names of
+   their own, and the site has no use for those. */
+@import "./globals.css";
+@source not "../../studio";

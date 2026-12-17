@@ -9,6 +9,7 @@ playwright-report
 test-results
 tests
 docs
+studio
 *.md
 !README.md
 .env

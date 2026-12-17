@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // Also in the file this one extends, but Remotion reads only this one.
+    "jsx": "react-jsx",
+    "incremental": false,
+    "plugins": [],
+    "paths": { "@/*": ["../src/*"] }
+  },
+  "include": ["src", "remotion.config.ts"],
+  "exclude": ["node_modules", "out"]
+}

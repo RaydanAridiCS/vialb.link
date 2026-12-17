@@ -18,7 +18,7 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 - [x] **11. QR codes.** Logo in the centre and module shapes.
 - [x] **12. Pages that are also tools.** URL shortener, QR code generator, link in bio, UTM builder, self-hosting.
 - [x] **13. Comparisons and guides.** Linktree, Bitly, Short.io, Dub, Rebrandly, TinyURL; four guides.
-- [ ] **14. Remotion studio.** `studio/` with one finished reel and stills.
+- [x] **14. Remotion studio.** `studio/` with one finished reel and stills.
 - [ ] **15. Close-out.** Full checks, README screenshots, docs.
 
 ## Waiting on Raydan

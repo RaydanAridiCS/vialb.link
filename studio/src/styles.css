@@ -1,0 +1,15 @@
+/* The site's own colours, type and utilities, and the class names used in its components and in these videos. */
+@import "../../src/app/globals.css";
+@source "../../src/features";
+@source "../../src/components";
+@source "./";
+
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource-variable/geist-mono/wght.css";
+
+:root {
+  --font-bricolage: "Bricolage Grotesque Variable";
+  --font-figtree: "Figtree Variable";
+  --font-geist-mono: "Geist Mono Variable";
+}

@@ -1,0 +1,26 @@
+{
+  "name": "vialb-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reels and pictures for social media, made from the components the site uses",
+  "type": "module",
+  "packageManager": "pnpm@11.5.0",
+  "scripts": {
+    "studio": "remotion studio src/index.ts --port=3480",
+    "typecheck": "node ../node_modules/typescript/bin/tsc --noEmit",
+    "reel": "node scripts/render.mjs reel",
+    "stills": "node scripts/render.mjs stills"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.1",
+    "@fontsource-variable/figtree": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@remotion/bundler": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "@remotion/tailwind-v4": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  }
+}

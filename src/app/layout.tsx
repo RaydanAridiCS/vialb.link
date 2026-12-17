@@ -5,7 +5,7 @@ import { Providers } from "@/components/providers";
 import { APP_NAME } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { publicPage } from "@/lib/public-pages";
-import "./globals.css";
+import "./site.css";
 
 const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], axes: ["opsz"] });

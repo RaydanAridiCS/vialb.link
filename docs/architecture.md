@@ -276,6 +276,17 @@ in `pages.ts` next to it. When a price changes, change the fact, the text and `c
 in both. **Guides** (`/guides`) are one page each, built from `src/features/guides/components/guide.tsx`; where an app keeps
 the link on a profile is in `src/lib/profile-steps.ts`.
 
+### Showcase kit and videos
+
+`src/features/showcase` holds the product as pictures made of code: a phone with a bio page, a QR table card, a click
+report, a link preview, the green stage. They take props only, with no timers, `next/*` or server imports, and draw
+themselves from a progress of 0 to 1 (the CSS variable `--p`). On the site a CSS animation moves it once; in a video the
+frame does. A test keeps those imports out.
+
+`studio/` turns the same components into reels and pictures for social media with Remotion (`studio/README.md`). It is a
+project of its own with its own lockfile: the app's install, build and Docker image never touch it. That is why the site
+loads `src/app/site.css`, which is `globals.css` without the studio's class names, while the studio loads `globals.css`.
+
 ## Security model
 
 - **Destinations**: only `http:`/`https:`; no embedded credentials; links back to

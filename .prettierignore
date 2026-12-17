@@ -2,6 +2,7 @@
 node_modules
 dist
 coverage
+studio/out
 playwright-report
 test-results
 pnpm-lock.yaml

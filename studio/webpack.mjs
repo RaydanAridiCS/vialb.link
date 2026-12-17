@@ -1,0 +1,29 @@
+import path from "node:path";
+import { enableTailwind } from "@remotion/tailwind-v4";
+
+/**
+ * Lets the videos import the site's own components: "@/..." means the same as in the app. Those files would find the
+ * app's copy of React, and two copies in one page do not work, so both use the one installed here.
+ *
+ * @param {string} studio Path of this folder. Passed in, because Remotion loads its settings file in a way that does
+ *   not know where a module is.
+ * @returns {import("@remotion/bundler").WebpackOverrideFn}
+ */
+export const withSite = (studio) => (current) => {
+  const config = enableTailwind(current);
+  const own = (name) => path.join(studio, "node_modules", name);
+  return {
+    ...config,
+    resolve: {
+      ...config.resolve,
+      alias: {
+        ...config.resolve?.alias,
+        "@": path.resolve(studio, "../src"),
+        "react/jsx-runtime": own("react/jsx-runtime.js"),
+        "react/jsx-dev-runtime": own("react/jsx-dev-runtime.js"),
+        react$: own("react"),
+        "react-dom$": own("react-dom"),
+      },
+    },
+  };
+};

@@ -1,0 +1,5 @@
+# A project of its own, with its own lockfile: the app, its Docker image and its checks never install any of this.
+packages:
+  - "."
+allowBuilds:
+  esbuild: true
