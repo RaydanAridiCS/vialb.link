@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { after } from "next/server";
 import { cache } from "react";
 import { JsonLd } from "@/components/json-ld";
 import { bioCardVersion } from "@/lib/bio-card";
+import { resolveLook } from "@/lib/bio-style";
 import { APP_NAME } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { profilePage } from "@/lib/structured-data";
@@ -34,6 +35,14 @@ export async function generateMetadata({ params }: PageProps<"/u/[handle]">): Pr
     openGraph: { type: "profile", title, description, url: `/@${page.handle}`, images },
     twitter: { card: "summary_large_image", title, description, images },
   };
+}
+
+/** The bars of the phone's browser take the colour of the page, so it fills the screen inside other apps too. */
+export async function generateViewport({ params }: PageProps<"/u/[handle]">): Promise<Viewport> {
+  const page = await loadPage((await params).handle);
+  if (!page) return {};
+  const look = resolveLook(page.theme, page.style, page.backgroundUrl !== null);
+  return { themeColor: look.bg, viewportFit: "cover" };
 }
 
 export default async function PublicBioPage({ params }: PageProps<"/u/[handle]">) {

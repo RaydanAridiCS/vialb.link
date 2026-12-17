@@ -32,6 +32,7 @@ import type {
 import { deleteBioPageAction, saveBioProfileAction, setBioPublishedAction } from "../actions";
 import { previewBlocks } from "../preview-page";
 import { saveBioProfileSchema } from "../schemas";
+import { AddToProfiles } from "./add-to-profiles";
 import { BioPageView } from "./bio-page-view";
 import { BlocksCard } from "./blocks-card";
 import { CreatePage } from "./create-page";
@@ -125,6 +126,7 @@ function PageEditor({
   const router = useRouter();
   const [tab, setTab] = useState(initialTab);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [adding, setAdding] = useState(false);
   const form = useForm<BioFormValues>({
     resolver: zodResolver(saveBioProfileSchema) as unknown as Resolver<BioFormValues>,
     defaultValues: valuesFrom(profile),
@@ -162,6 +164,8 @@ function PageEditor({
       if (!data) return;
       onProfile(data.profile);
       toast.success(data.profile.isPublished ? "Your page is live" : "Your page is offline");
+      // The moment people ask themselves where to put it.
+      setAdding(data.profile.isPublished);
       router.refresh();
     },
     onError: ({ error }) => toast.error(actionMessage(error, "Could not change this")),
@@ -266,6 +270,14 @@ function PageEditor({
           </Button>
         ) : null}
         <PageQrDialog handle={profile.handle} />
+        {profile.isPublished ? (
+          <AddToProfiles
+            handle={profile.handle}
+            pageUrl={profile.pageUrl}
+            open={adding}
+            onOpenChange={setAdding}
+          />
+        ) : null}
         <Sheet>
           <SheetTrigger asChild>
             <Button type="button" variant="outline" size="sm" className="lg:hidden">

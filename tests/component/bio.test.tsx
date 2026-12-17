@@ -17,6 +17,7 @@ import {
 } from "@/features/bio/actions";
 import { BioEditor } from "@/features/bio/components/bio-editor";
 import { BioPageView } from "@/features/bio/components/bio-page-view";
+import { bioLook } from "@/lib/bio-looks";
 import { DEFAULT_BIO_STYLE } from "@/lib/bio-style";
 import { parseEmbed } from "@/lib/embeds";
 import { PALETTES } from "@/lib/palettes";
@@ -541,6 +542,20 @@ describe("BioEditor before a page exists", () => {
     expect(screen.getByText("Draft")).toBeInTheDocument();
   });
 
+  it("starts from a ready-made look, shown with the person's own name", async () => {
+    save.mockResolvedValue({ data: { profile: { ...profile, isPublished: false } } });
+    const user = renderEditor(empty);
+    expect(screen.getByRole("radio", { name: "Paper" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Lime" }));
+    const lime = bioLook("lime");
+    const shown = within(screen.getByRole("complementary", { name: "Preview" })).getByTestId("bio-page");
+    expect(shown).toHaveStyle({ background: lime?.style.colors?.background });
+    expect(shown).toHaveTextContent("Suggested Name");
+    await user.click(screen.getByTestId("bio-create"));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[0]).toMatchObject({ theme: lime?.theme, style: lime?.style });
+  });
+
   it("explains a bad handle instead of sending it", async () => {
     const user = renderEditor(empty);
     await user.clear(screen.getByLabelText("Handle"));
@@ -652,11 +667,30 @@ describe("BioEditor with a page", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("fills in every design choice from a ready-made look, and forgets it once one is changed", async () => {
+    const user = renderEditor(initial);
+    await openTab(user, "Design");
+    const looks = within(screen.getByRole("group", { name: "Start from" }));
+    await user.click(looks.getByRole("radio", { name: "Shopfront" }));
+    expect(looks.getByRole("radio", { name: "Shopfront" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Square" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Outline" })).toBeChecked();
+    expect(screen.getByLabelText("Background")).toHaveValue(bioLook("shopfront")?.style.colors?.background);
+    await user.click(screen.getByRole("radio", { name: "Round" }));
+    expect(looks.getByRole("radio", { name: "Shopfront" })).not.toBeChecked();
+  });
+
   it("publishes on its own, and asks before taking a page offline", async () => {
     publish.mockResolvedValue({ data: { profile } });
     const user = renderEditor({ ...initial, profile: { ...profile, isPublished: false } });
     await user.click(screen.getByRole("button", { name: "Publish page" }));
     expect(publish).toHaveBeenCalledWith({ isPublished: true });
+    // Once it is live, the next question is where to put it.
+    const add = await screen.findByRole("dialog", { name: "Add it to your profiles" });
+    for (const app of ["Instagram", "TikTok", "X", "YouTube", "LinkedIn"]) {
+      expect(within(add).getByText(app, { exact: true })).toBeInTheDocument();
+    }
+    await user.keyboard("{Escape}");
     expect(await screen.findByText("Published")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Unpublish" }));

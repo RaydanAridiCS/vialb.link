@@ -2,35 +2,10 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
-import { previewPage } from "@/features/bio/preview-page";
+import { examplePage, previewPage } from "@/features/bio/preview-page";
 import { BioPhone } from "@/features/showcase/phone";
 import { ShortAddress } from "@/features/showcase/short-address";
-import { DEFAULT_BIO_STYLE } from "@/lib/bio-style";
-import type { BioEditorDto, BioPageDto } from "@/server/services/bio.service";
-
-/** What the page could be, with the person's own name on it. */
-function imagined(name: string): BioPageDto {
-  return {
-    handle: "yourname",
-    displayName: name,
-    bio: "A line about what you do.",
-    avatarUrl: null,
-    backgroundUrl: null,
-    theme: "paper",
-    style: DEFAULT_BIO_STYLE,
-    socials: [],
-    showBadge: false,
-    blocks: ["Your latest work", "Where to buy it", "Say hello"].map((label) => ({
-      kind: "link" as const,
-      id: label,
-      label,
-      href: "#",
-      layout: "classic" as const,
-      highlight: false,
-      imageUrl: null,
-    })),
-  };
-}
+import type { BioEditorDto } from "@/server/services/bio.service";
 
 /** The person's bio page on a phone, standing on the green stage, with what to do with it next. */
 export function BioPanel({ editor, name, siteUrl }: { editor: BioEditorDto; name: string; siteUrl: string }) {
@@ -80,7 +55,10 @@ export function BioPanel({ editor, name, siteUrl }: { editor: BioEditorDto; name
           className="absolute inset-y-0 left-1/2 w-24 -translate-x-1/2 -skew-x-[21.8deg] bg-stage-band"
         />
         <div className="relative xl:absolute xl:top-0">
-          <BioPhone page={profile ? previewPage(profile, blocks) : imagined(name)} width={216} />
+          <BioPhone
+            page={profile ? previewPage(profile, blocks) : examplePage({ displayName: name })}
+            width={216}
+          />
         </div>
       </div>
     </section>

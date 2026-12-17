@@ -14,7 +14,7 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 - [x] **7. Dashboard redesign.** Overview, links, link form, link report, bio editor, teams, settings, admin, demo, sign-in.
 - [x] **8. Short links use their destination's share image.** Title, description and picture, with an automatic card when there is none.
 - [x] **9. Share images.** One per kind of public page, and bio pages in their own look.
-- [ ] **10. Bio pages.** Ready-made looks, polish for phones, "Add it to your profiles".
+- [x] **10. Bio pages.** Ready-made looks, polish for phones, "Add it to your profiles".
 - [ ] **11. QR codes.** Logo in the centre and module shapes.
 - [ ] **12. Pages that are also tools.** URL shortener, QR code generator, link in bio, UTM builder, self-hosting.
 - [ ] **13. Comparisons and guides.** Linktree, Bitly, Short.io, Dub, Rebrandly, TinyURL; four guides.

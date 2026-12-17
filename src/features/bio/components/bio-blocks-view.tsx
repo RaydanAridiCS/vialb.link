@@ -244,7 +244,8 @@ function LinkBlock({
     borderRadius: look.radius,
   };
   const className = cn(
-    "relative block w-full overflow-hidden font-medium transition-opacity hover:opacity-90",
+    // Phones show no hover, so a press has to answer by itself.
+    "relative block w-full touch-manipulation overflow-hidden font-medium transition-[opacity,transform] [-webkit-tap-highlight-color:transparent] hover:opacity-90 active:scale-[0.98] active:opacity-80 motion-reduce:active:scale-100",
     !featured && "py-3.5",
     !featured && (block.imageUrl ? "px-16" : "px-5"),
     FOCUS,

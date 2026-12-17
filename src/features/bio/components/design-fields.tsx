@@ -23,6 +23,7 @@ import {
   type BioStyle,
 } from "@/lib/bio-style";
 import type { BioFormValues } from "./form-values";
+import { LookPicker } from "./look-picker";
 
 const COLOR_LABELS: Record<keyof BioColors, string> = {
   background: "Background",
@@ -56,9 +57,31 @@ export function DesignFields({ form }: { form: UseFormReturn<BioFormValues> }) {
     <div className="space-y-6">
       <Card>
         <CardHeader>
+          <CardTitle>Ready-made looks</CardTitle>
+          <CardDescription>
+            Pick one to start from. It sets the colours, buttons, corners and font below, and you can change
+            each.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <LookPicker
+            legend="Start from"
+            theme={theme}
+            style={style}
+            onPick={(preset) => {
+              form.setValue("theme", preset.theme, { shouldDirty: true });
+              // How text sits on a background picture belongs to the picture, not to the look.
+              form.setValue("style", { ...preset.style, panel: style.panel }, { shouldDirty: true });
+            }}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Colours</CardTitle>
           <CardDescription>
-            Every ready-made look is easy to read. Your own colours are checked.
+            The palettes are always easy to read. Your own colours are checked.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -87,7 +110,7 @@ export function DesignFields({ form }: { form: UseFormReturn<BioFormValues> }) {
           ) : (
             <PalettePicker
               name="theme"
-              legend="Look"
+              legend="Palette"
               value={theme}
               onChange={(key) => form.setValue("theme", key, { shouldDirty: true })}
             />

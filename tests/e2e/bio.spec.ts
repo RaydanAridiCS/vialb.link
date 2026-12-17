@@ -31,6 +31,9 @@ async function save(page: Page) {
 
 async function publish(page: Page) {
   await page.getByRole("button", { name: "Publish page" }).click();
+  const next = page.getByRole("dialog", { name: "Add it to your profiles" });
+  await expect(next).toBeVisible();
+  await next.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("button", { name: "Unpublish" })).toBeVisible();
 }
 
@@ -70,7 +73,7 @@ test.describe("link-in-bio", () => {
     await page.getByLabel("Link 1", { exact: true }).fill("@alice");
     await expect(page.getByTestId("bio-preview")).toContainText("Alice Example");
     await page.getByRole("tab", { name: "Design" }).click();
-    await page.getByText("Forest", { exact: true }).click();
+    await page.getByRole("group", { name: "Palette" }).getByText("Forest", { exact: true }).click();
     await save(page);
     await page.getByRole("tab", { name: "Content" }).click();
 
@@ -134,6 +137,37 @@ test.describe("link-in-bio", () => {
 
     // A short link that merely starts with "u" is not mistaken for a bio page.
     expect((await request.get("/ualice-nope", { maxRedirects: 0 })).status()).toBe(404);
+  });
+
+  test("a ready-made look reaches the page, the phone's browser and the share image", async ({
+    page,
+    request,
+  }) => {
+    const handle = uniqueHandle();
+    await page.goto("/dashboard/bio");
+    await page.getByLabel("Handle").fill(handle);
+    await page.getByLabel("Name", { exact: true }).fill("Lina Runs");
+    await page.getByText("Lime", { exact: true }).click();
+    await page.getByTestId("bio-create").click();
+    await expect(page.getByText(/Page created/)).toBeVisible();
+    await publish(page);
+
+    const read = async () => {
+      const html = await (await request.get(`/@${handle}`, { headers: { "user-agent": BROWSER } })).text();
+      const image = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? "";
+      return { html, image, card: await (await request.get(image)).body() };
+    };
+    const lime = await read();
+    expect(lime.html).toContain('<meta name="theme-color" content="#DDF45B"');
+    expect([lime.card.readUInt32BE(16), lime.card.readUInt32BE(20)]).toEqual([1200, 630]);
+
+    await page.getByRole("tab", { name: "Design" }).click();
+    await page.getByRole("group", { name: "Start from" }).getByText("Cobalt", { exact: true }).click();
+    await save(page);
+    const cobalt = await read();
+    expect(cobalt.html).toContain('<meta name="theme-color" content="#0052CC"');
+    expect(cobalt.image).not.toBe(lime.image);
+    expect(cobalt.card.equals(lime.card)).toBe(false);
   });
 
   test("refuses reserved handles and explains why", async ({ page }) => {

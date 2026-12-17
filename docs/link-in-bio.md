@@ -17,7 +17,7 @@ https://vialb.link/@alice
 | Name         | Up to 60 characters. Without one, the page shows `@handle`.                                                          |
 | Bio          | Up to 160 characters, line breaks kept. Shown as plain text, never as markup.                                        |
 | Picture      | Upload one, or give an `https://` link to one. An upload wins. Without either, a circle with your initial is shown.  |
-| Look         | One of six fixed palettes (Paper, Ink, Forest, Ocean, Plum, Rose), or your own. See [Look](#look).                   |
+| Look         | One of 12 ready-made looks, one of six palettes, or your own colours. See [Look](#look).                             |
 | Social links | Up to 20 round icons. See [Social links](#social-links).                                                             |
 | Content      | Up to 100 blocks, in the order you set. See [Content](#content) and [Links](#links).                                 |
 | Badge        | A small "Powered by Vialb" credit at the bottom. On by default, off with one switch.                                 |
@@ -35,7 +35,8 @@ https://vialb.link/@alice
 
 ## Look
 
-Under **Design**, next to a live preview:
+The first step and the **Design** tab offer 12 **ready-made looks** (`src/lib/bio-looks.ts`). Picking one fills in the
+choices below, so it is a starting point and not a mode. Under **Design**, next to a live preview:
 
 - **Colours.** A ready-made palette, or five colours of your own: background, text, buttons, text on buttons, and links
   that stand out. Text that has less than 4.5 : 1 contrast is refused, in the editor and again on the server. Quieter text
@@ -68,8 +69,19 @@ website, an email address and a phone number. The list is in `src/lib/bio.ts`.
   and link previews still see the page.
 - **Title and description** for search results and shared links. Empty uses the name and the bio.
 - **Hide from search engines** adds `noindex, nofollow`.
-- The picture in shared links is drawn from the name, the bio and the palette: `/api/bio/<handle>/card.png`.
+- The picture in shared links shows your uploaded picture, name and bio in the page's own colours and corners:
+  `/api/bio/<handle>/card.png` (`src/lib/bio-card.ts`). Its address changes when the page does, so apps fetch a new one.
+  A picture that lives on another website is not fetched; the card shows your initial instead.
 - **QR code** for the page, as PNG or SVG, next to the copy button. Visitors have a **share** button.
+
+## On your profiles
+
+Publishing opens **Add to profiles**: the address to copy, and where Instagram, TikTok, X, YouTube and LinkedIn keep the
+link on a profile. The steps come from each app's help pages and live in `src/lib/profile-steps.ts` with their source.
+TikTok only offers a link from 1,000 followers or with a verified business account.
+
+Pages are made for the browsers inside those apps: the phone's bars take the colour of the page, buttons answer a press,
+and the share button still copies the address where the clipboard is blocked.
 
 ## Content
 

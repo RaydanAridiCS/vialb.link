@@ -48,7 +48,7 @@ export function BioPageLayout({
     <div
       style={style}
       className={cn(
-        "relative isolate flex flex-col items-center px-5 pb-10",
+        "relative isolate flex flex-col items-center px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]",
         hero && !card ? "pt-0" : "pt-10",
         preview ? "min-h-full" : "min-h-svh",
       )}
@@ -195,7 +195,7 @@ function Socials({ page, look, preview }: { page: BioPageDto; look: BioLook; pre
         return (
           <li key={`${social.platform}:${social.url}`}>
             {preview ? (
-              <span className="grid size-10 place-items-center rounded-full" style={style}>
+              <span className="grid size-11 place-items-center rounded-full" style={style}>
                 {content}
               </span>
             ) : (
@@ -205,7 +205,7 @@ function Socials({ page, look, preview }: { page: BioPageDto; look: BioLook; pre
                 target={social.url.startsWith("http") ? "_blank" : undefined}
                 rel="noopener noreferrer nofollow ugc"
                 className={cn(
-                  "grid size-10 place-items-center rounded-full transition-opacity hover:opacity-85",
+                  "grid size-11 touch-manipulation place-items-center rounded-full transition-[opacity,transform] [-webkit-tap-highlight-color:transparent] hover:opacity-85 active:scale-95 motion-reduce:active:scale-100",
                   FOCUS,
                 )}
                 style={style}
