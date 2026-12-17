@@ -4,7 +4,10 @@ import { DEFAULT_BIO_STYLE } from "@/lib/bio-style";
 import type { BioPageDto } from "@/server/services/bio.service";
 import { PICTURES, type PictureName } from "./pictures";
 
-/** Invented people and places, to show what bio pages can look like. Always say they are examples. */
+/**
+ * Examples of what bio pages can look like. The names are the visitor's to fill in ("Your Name"), never an invented
+ * person's; the words and links under them are real enough to show the idea.
+ */
 interface Sample {
   handle: string;
   name: string;
@@ -42,12 +45,13 @@ function page(sample: Sample): BioPageDto {
   };
 }
 
-export const MAYA = page({
-  handle: "maya",
-  name: "Maya Haddad",
+export const YOUR_PAGE = page({
+  // The one address that is printed in QR codes. Nobody can take it: see BIO_RESERVED_HANDLES.
+  handle: "username",
+  name: "Your Name",
   bio: "Stoneware made in small batches.\nNew pieces on the first of the month.",
   look: "forest",
-  avatar: "stoneware",
+  avatar: "hands",
   socials: ["instagram", "tiktok", "email"],
   links: [
     { label: "Shop the new batch", picture: "bowl" },
@@ -60,8 +64,8 @@ export const MAYA = page({
 
 export const SAMPLE_PAGES: readonly BioPageDto[] = [
   page({
-    handle: "cafesabah",
-    name: "Café Sabah",
+    handle: "yourcafe",
+    name: "Your Café",
     bio: "Breakfast until noon, bread until it is gone.",
     look: "shopfront",
     avatar: "coffee",
@@ -69,36 +73,36 @@ export const SAMPLE_PAGES: readonly BioPageDto[] = [
     links: ["Today's menu", "Book a table", "Order bread for tomorrow", "Our Sunday tables", "Find us"],
   }),
   page({
-    handle: "linaruns",
-    name: "Lina Runs",
+    handle: "yourchannel",
+    name: "Your Channel",
     bio: "From the sofa to ten kilometres in twelve weeks.",
     look: "lime",
     avatar: "runner",
     socials: ["youtube", "instagram", "tiktok"],
     links: ["Start week one", "The shoes I wear", "Saturday group run", "My playlist", "Ask me anything"],
   }),
-  MAYA,
+  YOUR_PAGE,
   page({
-    handle: "nadimk",
-    name: "Nadim K",
+    handle: "yourmusic",
+    name: "Your Music",
     bio: "Records, mostly from before you were born.",
     look: "afterhours",
-    avatar: "record",
+    avatar: "turntable",
     socials: ["soundcloud", "spotify", "instagram"],
     links: [
       "New mix: Harbour, side B",
-      "Friday at Dar el Mar",
+      "Where I play this Friday",
       "Book me",
       "Full track list",
       "Records for sale",
     ],
   }),
   page({
-    handle: "petalandstem",
-    name: "Petal & Stem",
+    handle: "yourshop",
+    name: "Your Shop",
     bio: "Seasonal flowers, delivered by bicycle.",
     look: "petal",
-    avatar: "flowers",
+    avatar: "peonies",
     socials: ["instagram", "pinterest", "whatsapp"],
     links: [
       { label: "This week's bunch", standsOut: true },
@@ -109,8 +113,8 @@ export const SAMPLE_PAGES: readonly BioPageDto[] = [
     ],
   }),
   page({
-    handle: "paperbackroom",
-    name: "The Paperback Room",
+    handle: "yourbookshop",
+    name: "Your Bookshop",
     bio: "Second-hand books and one very old cat.",
     look: "newsprint",
     avatar: "books",
@@ -124,8 +128,8 @@ export const SAMPLE_PAGES: readonly BioPageDto[] = [
     ],
   }),
   page({
-    handle: "coldwater",
-    name: "Cold Water Club",
+    handle: "yourclub",
+    name: "Your Club",
     bio: "We swim at seven. All year.",
     look: "cobalt",
     avatar: "pool",
@@ -133,11 +137,11 @@ export const SAMPLE_PAGES: readonly BioPageDto[] = [
     links: ["Join this Sunday", "Water temperature today", "What to bring", "Photos from May", "Say hello"],
   }),
   page({
-    handle: "omarwalks",
-    name: "Omar Walks",
+    handle: "yourtrips",
+    name: "Your Trips",
     bio: "Long trails, slow photographs.",
     look: "terrace",
-    avatar: "mountain",
+    avatar: "lake",
     socials: ["youtube", "instagram"],
     links: ["Prints", "The packing list", "Trail maps", "Walk with me"],
   }),

@@ -3,7 +3,7 @@ import { LinkPreviewCard } from "@/features/showcase/link-preview-card";
 import { BioPhone } from "@/features/showcase/phone";
 import { QrCard } from "@/features/showcase/qr-card";
 import { ReportCard } from "@/features/showcase/report-card";
-import { MAYA, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
 import { ShortAddress } from "@/features/showcase/short-address";
 import { Slash } from "@/features/showcase/stage";
 import { Canvas, type Theme } from "./canvas";
@@ -196,8 +196,8 @@ function Print({ theme }: ReelProps) {
   );
 }
 
-const PAGES = ["petalandstem", "linaruns"].map(
-  (handle) => SAMPLE_PAGES.find((page) => page.handle === handle) ?? MAYA,
+const PAGES = ["yourshop", "yourchannel"].map(
+  (handle) => SAMPLE_PAGES.find((page) => page.handle === handle) ?? YOUR_PAGE,
 );
 
 function Page({ theme }: ReelProps) {
@@ -231,7 +231,7 @@ function Page({ theme }: ReelProps) {
           className="absolute top-0 left-0"
           style={{ transform: `translate(-50%, ${(1 - middle) * 900}px)` }}
         >
-          <BioPhone page={MAYA} width={520} />
+          <BioPhone page={YOUR_PAGE} width={520} />
         </div>
       </div>
     </Canvas>

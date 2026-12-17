@@ -3,7 +3,7 @@ import { useVideoConfig } from "remotion";
 import { BioPhone } from "@/features/showcase/phone";
 import { QrCard } from "@/features/showcase/qr-card";
 import { ReportCard } from "@/features/showcase/report-card";
-import { MAYA, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
 import { ShortAddress } from "@/features/showcase/short-address";
 import { Slash } from "@/features/showcase/stage";
 import { Canvas, type Theme } from "./canvas";
@@ -16,7 +16,7 @@ export const SIZES = {
   Wide: { width: 1200, height: 630 },
 } as const;
 
-const sample = (handle: string) => SAMPLE_PAGES.find((page) => page.handle === handle) ?? MAYA;
+const sample = (handle: string) => SAMPLE_PAGES.find((page) => page.handle === handle) ?? YOUR_PAGE;
 
 /** Drawn for a field of 1000 x 1000 and scaled as a whole. It may be cut off below, unless it says `whole`. */
 const ART: Record<PostArt, { headline: string; note?: string; whole?: boolean; picture: ReactNode }> = {
@@ -25,13 +25,13 @@ const ART: Record<PostArt, { headline: string; note?: string; whole?: boolean; p
     picture: (
       <>
         <Lying x={-330} y={190} turn={-7}>
-          <BioPhone page={sample("linaruns")} width={420} />
+          <BioPhone page={sample("yourchannel")} width={420} />
         </Lying>
         <Lying x={330} y={190} turn={7}>
-          <BioPhone page={sample("petalandstem")} width={420} />
+          <BioPhone page={sample("yourshop")} width={420} />
         </Lying>
         <Lying x={0} y={80}>
-          <BioPhone page={MAYA} width={480} />
+          <BioPhone page={YOUR_PAGE} width={480} />
         </Lying>
       </>
     ),
@@ -41,7 +41,7 @@ const ART: Record<PostArt, { headline: string; note?: string; whole?: boolean; p
     picture: (
       <>
         <Lying x={190} y={80} turn={5}>
-          <BioPhone page={sample("cafesabah")} width={470} />
+          <BioPhone page={sample("yourcafe")} width={470} />
         </Lying>
         <Lying x={-180} y={190} turn={-6}>
           <QrCard

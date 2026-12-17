@@ -14,10 +14,19 @@ export const withSite = (studio) => (current) => {
   const own = (name) => path.join(studio, "node_modules", name);
   return {
     ...config,
+    module: {
+      ...config.module,
+      rules: [
+        ...(config.module?.rules ?? []),
+        // The example photos go into the bundle, so that no frame is taken before one has loaded.
+        { include: path.resolve(studio, "../public/examples"), type: "asset/inline" },
+      ],
+    },
     resolve: {
       ...config.resolve,
       alias: {
         ...config.resolve?.alias,
+        "@/features/showcase/photo-address$": path.resolve(studio, "src/photo-address.ts"),
         "@": path.resolve(studio, "../src"),
         "react/jsx-runtime": own("react/jsx-runtime.js"),
         "react/jsx-dev-runtime": own("react/jsx-dev-runtime.js"),

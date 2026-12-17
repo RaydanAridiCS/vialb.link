@@ -3,7 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { isOtherToolId, OTHERS } from "@/features/compare/data";
 import { pageMetadata } from "@/lib/page-metadata";
+import { examplePhotos } from "@/features/marketing/example-photos";
 import { pageImageSvg } from "@/features/marketing/page-image";
+import { PICTURES } from "@/features/showcase/pictures";
 import { listedPages, PUBLIC_PAGES, shareImagePath } from "@/lib/public-pages";
 import { PREVIEW_AGENTS, robotsRules } from "@/lib/robots-rules";
 import { article, breadcrumbs, profilePage, siteGraph } from "@/lib/structured-data";
@@ -38,6 +40,7 @@ describe("robots.txt", () => {
       expect(allowed("Googlebot", `${page.path}?utm_source=x`), page.path).toBe(true);
     }
     expect(allowed("Googlebot", "/@maya")).toBe(true);
+    expect(allowed("Googlebot", "/examples/hands.webp")).toBe(true);
   });
 
   it("opens the files those pages need to be drawn", () => {
@@ -142,6 +145,17 @@ describe("public pages", () => {
       expect(svg, page.path).not.toMatch(/NaN|undefined|null|<text/);
       expect(pageImageSvg(page, "vialb.link").replaceAll(/c\d+/g, "")).toBe(svg.replaceAll(/c\d+/g, ""));
     }
+  });
+
+  it("put the example photos into the share images as data, as a picture cannot load another one", async () => {
+    const photoOf = await examplePhotos();
+    for (const address of Object.values(PICTURES))
+      expect(photoOf(address)).toMatch(/^data:image\/jpeg;base64,/);
+    const home = PUBLIC_PAGES.find((page) => page.path === "/");
+    if (!home) throw new Error("no home page");
+    const svg = pageImageSvg(home, "vialb.link", photoOf);
+    expect(svg).toContain("data:image/jpeg;base64,");
+    expect(svg).not.toContain("/examples/");
   });
 
   it("leave out everything about the product when that is turned off", () => {

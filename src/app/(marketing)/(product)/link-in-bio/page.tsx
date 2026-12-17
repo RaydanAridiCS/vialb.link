@@ -106,7 +106,7 @@ export default async function LinkInBioPage() {
       <div className="mt-6 overflow-hidden sm:mt-10">
         <LooksWall host={host} />
         <p className="mt-2 px-4 text-center text-sm text-muted-foreground">
-          Example pages. The people and places are invented.
+          Example pages. Yours has your own name, pictures and links.
         </p>
       </div>
 

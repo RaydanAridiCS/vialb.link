@@ -84,6 +84,8 @@ export const BIO_RESERVED_HANDLES: ReadonlySet<string> = new Set([
   ...RESERVED_CODES,
   APP_NAME.toLowerCase(),
   "vialb",
+  // Printed in the QR codes of the example page, so whoever had it would get those visits.
+  "username",
   "support",
   "help",
   "staff",

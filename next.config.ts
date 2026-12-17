@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return { beforeFiles: [{ source: "/@:handle", destination: "/u/:handle" }] };
   },
+  // Without this, browsers ask again for every example photo on each visit.
+  async headers() {
+    return [
+      { source: "/examples/:file", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

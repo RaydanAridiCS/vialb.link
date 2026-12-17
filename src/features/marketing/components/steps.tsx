@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 const LEAN = { "--lean": "8.4rem" } as CSSProperties;
 
 const CUTS = [
-  "lg:[clip-path:polygon(0_0,100%_0,calc(100%-var(--lean))_100%,0_100%)]",
-  "lg:-ml-[calc(var(--lean)-0.5rem)] lg:[clip-path:polygon(var(--lean)_0,100%_0,calc(100%-var(--lean))_100%,0_100%)]",
-  "lg:-ml-[calc(var(--lean)-0.5rem)] lg:[clip-path:polygon(var(--lean)_0,100%_0,100%_100%,0_100%)]",
+  "xl:[clip-path:polygon(0_0,100%_0,calc(100%-var(--lean))_100%,0_100%)]",
+  "xl:-ml-[calc(var(--lean)-0.5rem)] xl:[clip-path:polygon(var(--lean)_0,100%_0,calc(100%-var(--lean))_100%,0_100%)]",
+  "xl:-ml-[calc(var(--lean)-0.5rem)] xl:[clip-path:polygon(var(--lean)_0,100%_0,100%_100%,0_100%)]",
 ] as const;
 
 function Step({
@@ -30,16 +30,25 @@ function Step({
   const inside = index > 0;
   return (
     <li
-      className={cn("flex flex-col justify-between gap-10 p-6 sm:p-8 lg:h-[21rem]", CUTS[index], className)}
+      className={cn(
+        "flex flex-col justify-between gap-10 p-6 sm:p-8 md:max-xl:flex-row md:max-xl:items-center xl:h-[21rem]",
+        CUTS[index],
+        className,
+      )}
     >
-      <div className={cn("flex min-h-24 items-center", inside && "lg:pl-[calc(var(--lean)-0.5rem)]")}>
+      <div
+        className={cn(
+          "flex min-h-24 items-center md:max-xl:w-[58%] md:max-xl:shrink-0",
+          inside && "xl:pl-[calc(var(--lean)-0.5rem)]",
+        )}
+      >
         {children}
       </div>
       <div
         className={cn(
-          "max-w-[19rem] lg:min-h-[9.25rem] lg:max-w-[17rem]",
-          index === 1 && "lg:max-w-[18.5rem] lg:pl-14",
-          index === 2 && "lg:max-w-[21rem] lg:pl-14",
+          "max-w-[19rem] md:max-xl:max-w-[26rem] xl:min-h-[9.25rem] xl:max-w-[17rem]",
+          index === 1 && "xl:max-w-[18.5rem] xl:pl-14",
+          index === 2 && "xl:max-w-[21rem] xl:pl-14",
         )}
       >
         <h3 className="font-display text-2xl">
@@ -60,7 +69,7 @@ const SOURCES = [
 export function Steps({ host, siteUrl }: { host: string; siteUrl: string }) {
   return (
     <ol
-      className="grid gap-2 overflow-hidden rounded-2xl lg:grid-cols-[calc((100%-var(--lean))/3+var(--lean))_1fr_1fr] lg:gap-0"
+      className="grid gap-2 overflow-hidden rounded-2xl xl:grid-cols-[calc((100%-var(--lean))/3+var(--lean))_1fr_1fr] xl:gap-0"
       style={LEAN}
     >
       <Step
@@ -74,7 +83,7 @@ export function Steps({ host, siteUrl }: { host: string; siteUrl: string }) {
           host={host}
           code="spring"
           className="max-w-full"
-          longClassName="text-[0.8rem] sm:text-sm lg:text-[0.8rem] xl:text-sm"
+          longClassName="text-[0.8rem] sm:text-sm xl:text-[0.8rem] xl:text-sm"
           // A self-hosted address can be much longer than vialb.link.
           shortClassName={
             host.length > 12 ? "text-2xl" : "text-4xl sm:text-[2.75rem] lg:text-4xl xl:text-[2.75rem]"
@@ -90,14 +99,14 @@ export function Steps({ host, siteUrl }: { host: string; siteUrl: string }) {
         <div className="flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- drawn here, as a data address */}
           <img
-            src={qrDataUri(`${siteUrl}/@maya`, { fg: "#0E3B2E" })}
+            src={qrDataUri(`${siteUrl}/@username`, { fg: "#0E3B2E" })}
             alt=""
             width={96}
             height={96}
             className="size-24 rounded-lg bg-white"
           />
           <div className="space-y-3">
-            <ShortAddress host="" code="@maya" className="block text-3xl" />
+            <ShortAddress host="" code="@username" className="block text-3xl xl:text-2xl" />
             <p className="flex gap-3 text-foreground/80">
               {(["instagram", "tiktok", "youtube", "whatsapp"] as const).map((platform) => (
                 <SocialIcon key={platform} platform={platform} className="size-5" />

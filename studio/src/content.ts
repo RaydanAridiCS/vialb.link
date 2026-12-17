@@ -10,7 +10,7 @@ export const CODE = "bowls";
 
 export const PREVIEW = {
   title: "The new batch is out",
-  imageUrl: PICTURES.stoneware,
+  imageUrl: PICTURES.vases,
   message: "It's here!",
   answer: "Saving this one",
 };

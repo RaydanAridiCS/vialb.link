@@ -3,7 +3,7 @@ import { Guide, OneOrMany } from "@/features/guides/components/guide";
 import { Facts, PageSection } from "@/features/marketing/components/page-parts";
 import { visitor } from "@/features/marketing/visitor";
 import { BioPhone } from "@/features/showcase/phone";
-import { MAYA, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
 import { pageMetadata } from "@/lib/page-metadata";
 import { PROFILE_STEPS } from "@/lib/profile-steps";
 
@@ -67,7 +67,7 @@ const QUESTIONS = [
 export default async function TikTokGuide() {
   const { signedIn, siteUrl } = await visitor();
   const source = PROFILE_STEPS.find((app) => app.platform === "tiktok")?.source;
-  const lina = SAMPLE_PAGES.find((page) => page.handle === "linaruns") ?? MAYA;
+  const lina = SAMPLE_PAGES.find((page) => page.handle === "yourchannel") ?? YOUR_PAGE;
   return (
     <Guide
       path="/guides/tiktok-bio-link"

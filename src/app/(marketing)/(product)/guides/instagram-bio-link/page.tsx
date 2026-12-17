@@ -3,7 +3,7 @@ import { Guide, OneOrMany } from "@/features/guides/components/guide";
 import { Facts, PageSection } from "@/features/marketing/components/page-parts";
 import { visitor } from "@/features/marketing/visitor";
 import { BioPhone } from "@/features/showcase/phone";
-import { MAYA } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE } from "@/features/showcase/sample-pages";
 import { pageMetadata } from "@/lib/page-metadata";
 import { PROFILE_STEPS } from "@/lib/profile-steps";
 
@@ -75,7 +75,7 @@ export default async function InstagramGuide() {
       lead="It takes a minute in the app. Decide first whether you need one link, or one page with all of them."
       steps={STEPS}
       source={source ? { name: "Instagram's help page", url: source } : undefined}
-      picture={<BioPhone page={MAYA} width={264} />}
+      picture={<BioPhone page={YOUR_PAGE} width={264} />}
       questions={QUESTIONS}
       closing={{
         title: "One address for every post",

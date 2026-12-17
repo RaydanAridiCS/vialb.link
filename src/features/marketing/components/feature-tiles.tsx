@@ -105,9 +105,9 @@ export function FeatureTiles({ siteUrl }: { siteUrl: string }) {
       >
         <ul className="w-full space-y-3 text-sm">
           {[
-            { name: "Nour", role: "Owner", tone: "bg-stage text-stage-foreground" },
-            { name: "Sami", role: "Editor", tone: "bg-accent text-accent-foreground" },
-            { name: "Lea", role: "Viewer", tone: "bg-secondary text-secondary-foreground" },
+            { name: "You", role: "Owner", tone: "bg-stage text-stage-foreground" },
+            { name: "Your teammate", role: "Editor", tone: "bg-accent text-accent-foreground" },
+            { name: "Your client", role: "Viewer", tone: "bg-secondary text-secondary-foreground" },
           ].map((person) => (
             <li key={person.name} className="flex items-center gap-3">
               <span

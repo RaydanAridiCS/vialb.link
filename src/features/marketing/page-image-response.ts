@@ -1,6 +1,7 @@
 import { env } from "@/lib/env";
 import type { PublicPage } from "@/lib/public-pages";
 import { flatPng } from "@/server/lib/png";
+import { examplePhotos } from "./example-photos";
 import { pageImageSvg } from "./page-image";
 
 const drawn = new Map<string, Promise<Uint8Array>>();
@@ -9,7 +10,8 @@ const drawn = new Map<string, Promise<Uint8Array>>();
 export async function pageImageResponse(page: PublicPage): Promise<Response> {
   let image = drawn.get(page.path);
   if (!image) {
-    image = flatPng(pageImageSvg(page, new URL(env.SITE_URL).host));
+    const host = new URL(env.SITE_URL).host;
+    image = examplePhotos().then((photoOf) => flatPng(pageImageSvg(page, host, photoOf)));
     drawn.set(page.path, image);
     image.catch(() => drawn.delete(page.path));
   }

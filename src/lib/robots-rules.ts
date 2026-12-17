@@ -12,6 +12,7 @@ const ASSETS = [
   "/icon.svg",
   "/apple-icon",
   "/icons/",
+  "/examples/",
   "/manifest.webmanifest",
   "/opengraph-image",
   "/og/",

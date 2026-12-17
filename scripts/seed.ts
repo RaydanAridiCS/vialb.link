@@ -6,6 +6,7 @@
  *   pnpm run seed -- --force (wipes the demo user's data and re-seeds)
  */
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { hashPassword } from "better-auth/crypto";
 import { eq, sql } from "drizzle-orm";
 import { getContainer } from "@/server/container";
@@ -14,11 +15,13 @@ import { account, clicks, conversions, linkHealth, links, user } from "@/server/
 import type { NewClick } from "@/server/domain/types";
 import { randomToken, sha256Hex } from "@/server/lib/hashing";
 
-const DEMO = { email: "demo@vialb.local", password: "demo-password-123", name: "Maya Haddad" };
+const DEMO = { email: "demo@vialb.local", password: "demo-password-123", name: "Demo" };
 
-/** An invented page, like the examples on the front page. */
+/** A page to make your own, like the examples on the front page. */
 const SAMPLE_PAGE = {
-  handle: "maya",
+  handle: "yourname",
+  name: "Your Name",
+  avatar: "public/examples/hands.webp",
   bio: "Stoneware made in small batches.\nNew pieces on the first of the month.",
   socials: [
     { platform: "instagram", value: "example" },
@@ -157,7 +160,7 @@ async function main() {
     password: await hashPassword(DEMO.password),
   });
 
-  const { links: linkService, workspaces, folders: folderService, bio, repos } = getContainer();
+  const { links: linkService, workspaces, folders: folderService, bio, media, repos } = getContainer();
   const workspace = await workspaces.resolveAccess(userId);
   const actor = { kind: "user", userId, role: "admin", workspace } as const; // admin: no rate limit
   const now = Date.now();
@@ -280,9 +283,11 @@ async function main() {
       .where(eq(links.id, link.id));
   }
 
+  const avatar = await media.upload(actor, "avatar", await readFile(SAMPLE_PAGE.avatar));
   await bio.saveProfile(actor, {
     handle: SAMPLE_PAGE.handle,
-    displayName: DEMO.name,
+    displayName: SAMPLE_PAGE.name,
+    avatarId: avatar.id,
     bio: SAMPLE_PAGE.bio,
     theme: "forest",
     socials: [...SAMPLE_PAGE.socials],

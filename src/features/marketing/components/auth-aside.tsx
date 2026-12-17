@@ -1,7 +1,7 @@
 import { buildDemoAnalytics } from "@/features/demo/generate";
 import { BioPhone } from "@/features/showcase/phone";
 import { ReportCard } from "@/features/showcase/report-card";
-import { MAYA } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE } from "@/features/showcase/sample-pages";
 import { Slash } from "@/features/showcase/stage";
 import { topSources } from "../top-sources";
 
@@ -17,7 +17,7 @@ export function AuthAside() {
       </p>
       <div className="relative min-h-[34rem] flex-1">
         <div className="absolute top-14 right-[9%]">
-          <BioPhone page={MAYA} width={288} />
+          <BioPhone page={YOUR_PAGE} width={288} />
         </div>
         <div className="absolute bottom-12 left-10 w-[19rem] xl:left-12 xl:w-[21rem]">
           <ReportCard

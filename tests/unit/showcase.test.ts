@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,10 +6,10 @@ import { describe, expect, it } from "vitest";
 import { LinkMorph } from "@/features/showcase/link-morph";
 import { arrive, part } from "@/features/showcase/motion";
 import { BioPhone } from "@/features/showcase/phone";
-import { hostPicture } from "@/features/showcase/pictures";
+import { hostPicture, PICTURES } from "@/features/showcase/pictures";
 import { QrCard } from "@/features/showcase/qr-card";
 import { condense, ReportCard } from "@/features/showcase/report-card";
-import { MAYA, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
 import { Stage } from "@/features/showcase/stage";
 import { handleProblem } from "@/lib/bio";
 import { BIO_LOOKS, bioLook } from "@/lib/bio-looks";
@@ -69,7 +69,7 @@ describe("the showcase kit", () => {
       renderToStaticMarkup(
         createElement(Stage, {
           progress,
-          phone: createElement(BioPhone, { page: MAYA }),
+          phone: createElement(BioPhone, { page: YOUR_PAGE }),
           qr: createElement(QrCard, { value: "https://vialb.link/@maya", title: "Scan" }),
           report: createElement(ReportCard, {
             title: "spring",
@@ -137,7 +137,25 @@ describe("ready-made looks", () => {
     expect(bioLook("nothing")).toBeNull();
   });
 
-  it("are shown on example pages whose addresses could exist", () => {
-    for (const page of SAMPLE_PAGES) expect(handleProblem(page.handle), page.handle).toBeNull();
+  it("are shown on example pages whose addresses could exist, except the one in our QR codes", () => {
+    for (const page of SAMPLE_PAGES.filter((sample) => sample !== YOUR_PAGE))
+      expect(handleProblem(page.handle), page.handle).toBeNull();
+    expect(handleProblem(YOUR_PAGE.handle)).toContain("reserved");
+  });
+});
+
+describe("example photos", () => {
+  it("are all there, small, and listed with where they come from", () => {
+    const list = readFileSync("docs/example-photos.md", "utf8");
+    const files = readdirSync("public/examples");
+    expect(files.sort()).toEqual(
+      Object.values(PICTURES)
+        .map((address) => address.replace("/examples/", ""))
+        .sort(),
+    );
+    for (const file of files) {
+      expect(statSync(`public/examples/${file}`).size, file).toBeLessThan(40_000);
+      expect(list).toContain(`\`${file}\``);
+    }
   });
 });

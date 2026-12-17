@@ -6,21 +6,21 @@ import { Closing, PageHero, WIDTH } from "@/features/marketing/components/page-p
 import { visitor } from "@/features/marketing/visitor";
 import { BioPhone } from "@/features/showcase/phone";
 import { QrCard } from "@/features/showcase/qr-card";
-import { MAYA, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
 import { pageMetadata } from "@/lib/page-metadata";
 import { publicPage, type PublicPath } from "@/lib/public-pages";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = pageMetadata("/guides");
 
-const sample = (handle: string) => SAMPLE_PAGES.find((page) => page.handle === handle) ?? MAYA;
+const sample = (handle: string) => SAMPLE_PAGES.find((page) => page.handle === handle) ?? YOUR_PAGE;
 
 export default async function GuidesPage() {
   const { signedIn, siteUrl, host } = await visitor();
   const guides: { path: PublicPath; picture: ReactNode }[] = [
-    { path: "/guides/instagram-bio-link", picture: <BioPhone page={MAYA} width={228} /> },
-    { path: "/guides/tiktok-bio-link", picture: <BioPhone page={sample("linaruns")} width={228} /> },
-    { path: "/guides/move-from-linktree", picture: <BioPhone page={sample("petalandstem")} width={228} /> },
+    { path: "/guides/instagram-bio-link", picture: <BioPhone page={YOUR_PAGE} width={228} /> },
+    { path: "/guides/tiktok-bio-link", picture: <BioPhone page={sample("yourchannel")} width={228} /> },
+    { path: "/guides/move-from-linktree", picture: <BioPhone page={sample("yourshop")} width={228} /> },
     {
       path: "/guides/qr-code-menu",
       picture: (

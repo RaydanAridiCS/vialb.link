@@ -5,7 +5,7 @@ import { Facts, PageSection } from "@/features/marketing/components/page-parts";
 import { visitor } from "@/features/marketing/visitor";
 import { BioPhone } from "@/features/showcase/phone";
 import { QrCard } from "@/features/showcase/qr-card";
-import { MAYA, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
 import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata: Metadata = pageMetadata("/guides/qr-code-menu");
@@ -36,7 +36,7 @@ const QUESTIONS = [
 
 export default async function MenuGuide() {
   const { signedIn, siteUrl, host } = await visitor();
-  const cafe = SAMPLE_PAGES.find((page) => page.handle === "cafesabah") ?? MAYA;
+  const cafe = SAMPLE_PAGES.find((page) => page.handle === "yourcafe") ?? YOUR_PAGE;
   const steps = [
     {
       title: "Put the menu on a page people can read",

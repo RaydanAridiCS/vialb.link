@@ -18,7 +18,7 @@ import { topSources } from "@/features/marketing/top-sources";
 import { visitor } from "@/features/marketing/visitor";
 import { BioPhone } from "@/features/showcase/phone";
 import { ReportCard } from "@/features/showcase/report-card";
-import { MAYA } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE } from "@/features/showcase/sample-pages";
 import { ShortAddress } from "@/features/showcase/short-address";
 import { Stage } from "@/features/showcase/stage";
 import { formatNumber } from "@/lib/format";
@@ -56,7 +56,7 @@ export default async function HomePage() {
             className="mt-2 sm:h-[33rem] lg:h-[35rem]"
             phone={
               <div className="[zoom:0.8] sm:[zoom:1]">
-                <BioPhone page={MAYA} width={268} />
+                <BioPhone page={YOUR_PAGE} width={268} />
               </div>
             }
             qr={<LiveQrCard siteUrl={siteUrl} />}
@@ -106,7 +106,7 @@ export default async function HomePage() {
         </div>
         <LooksWall host={host} />
         <p className="mt-2 px-4 text-center text-sm text-muted-foreground">
-          Example pages. The people and places are invented.
+          Example pages. Yours has your own name, pictures and links.
         </p>
       </section>
 

@@ -68,7 +68,7 @@ describe("the shorten box", () => {
         <LivePreviewCard host="sho.rt" />
       </LiveLink>,
     );
-    expect(screen.getByRole("img", { name: "QR code for https://sho.rt/@maya" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "QR code for https://sho.rt/@username" })).toBeInTheDocument();
     await user.type(box(), "www.example.com/menu");
     expect(screen.getByRole("img", { name: "QR code for https://www.example.com/menu" })).toBeInTheDocument();
     expect(screen.getAllByText("example.com").length).toBeGreaterThan(0);

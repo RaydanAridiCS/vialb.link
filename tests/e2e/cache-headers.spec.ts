@@ -35,6 +35,12 @@ test.describe("cache headers on the redirect path", () => {
     expectNoStore(missing.headers());
   });
 
+  test("example photos are kept by the browser for a week", async ({ request }) => {
+    const photo = await request.get("/examples/hands.webp");
+    expect(photo.status()).toBe(200);
+    expect(photo.headers()["cache-control"]).toBe("public, max-age=604800");
+  });
+
   test("gone redirect and the gone page are never cached", async ({ page, request }) => {
     const { id, code } = await createLinkViaForm(page, { url: "https://example.com/gone-cache" });
     await withDb((sql) => sql`update links set expires_at = now() - interval '1 minute' where id = ${id}`);

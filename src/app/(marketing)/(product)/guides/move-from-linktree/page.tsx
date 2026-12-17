@@ -6,7 +6,7 @@ import { Guide } from "@/features/guides/components/guide";
 import { PageSection, TwoSides } from "@/features/marketing/components/page-parts";
 import { visitor } from "@/features/marketing/visitor";
 import { BioPhone } from "@/features/showcase/phone";
-import { MAYA, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
+import { YOUR_PAGE, SAMPLE_PAGES } from "@/features/showcase/sample-pages";
 import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata: Metadata = pageMetadata("/guides/move-from-linktree");
@@ -88,7 +88,7 @@ function List({ items, own = false }: { items: readonly string[]; own?: boolean 
 
 export default async function LinktreeGuide() {
   const { signedIn, siteUrl } = await visitor();
-  const petal = SAMPLE_PAGES.find((page) => page.handle === "petalandstem") ?? MAYA;
+  const petal = SAMPLE_PAGES.find((page) => page.handle === "yourshop") ?? YOUR_PAGE;
   return (
     <Guide
       path="/guides/move-from-linktree"

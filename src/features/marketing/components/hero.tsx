@@ -40,7 +40,11 @@ export function LiveQrCard({ siteUrl }: { siteUrl: string }) {
     return <Card value={created} title="Your new code" note={created.replace(/^https?:\/\//, "")} />;
   if (typed) return <Card value={typed} title="Scan to open" note={hostOf(typed)} />;
   return (
-    <Card value={`${siteUrl}/@maya`} title="See the new batch" note={`${new URL(siteUrl).host}/@maya`} />
+    <Card
+      value={`${siteUrl}/@username`}
+      title="See the new batch"
+      note={`${new URL(siteUrl).host}/@username`}
+    />
   );
 }
 
@@ -57,7 +61,7 @@ export function LivePreviewCard({ host }: { host: string }) {
         title="The spring batch is out"
         host={host}
         code="spring"
-        imageUrl={PICTURES.shelf}
+        imageUrl={PICTURES.vases}
         message="It's here!"
       />
     );
