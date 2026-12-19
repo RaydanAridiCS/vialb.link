@@ -19,6 +19,8 @@ const ASSETS = [
   "/api/media/",
   "/api/bio/*/card.png",
   "/api/v1/openapi.json",
+  // Google obeys these rules for the sitemap too, even though the last line of robots.txt points to it.
+  "/sitemap.xml",
 ];
 
 /**

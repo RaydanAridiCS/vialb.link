@@ -58,6 +58,12 @@ describe("robots.txt", () => {
     }
   });
 
+  it("lets search engines fetch the sitemap it points to", () => {
+    for (const agent of ["Googlebot", "Bingbot", "Applebot"]) {
+      expect(allowed(agent, "/sitemap.xml"), agent).toBe(true);
+    }
+  });
+
   it("keeps search engines out of short links and private pages", () => {
     for (const path of [
       "/abc1234",
