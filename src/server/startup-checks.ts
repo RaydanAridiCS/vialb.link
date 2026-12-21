@@ -6,6 +6,8 @@ export interface ConfigSnapshot {
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   ALLOW_ANONYMOUS_LINKS: boolean;
+  ALLOW_SIGNUPS?: boolean;
+  REQUIRE_EMAIL_VERIFICATION?: boolean;
   TRUST_PROXY: boolean;
   SENTRY_DSN?: string;
   PIXELS_ENABLED?: boolean;
@@ -36,6 +38,17 @@ export function collectConfigWarnings(config: ConfigSnapshot): string[] {
   if (config.ALLOW_ANONYMOUS_LINKS && !captchaOn) {
     warnings.push(
       "Anonymous link creation is enabled without Cloudflare Turnstile: bots can create links. Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY.",
+    );
+  }
+
+  if (config.ALLOW_SIGNUPS && !captchaOn && config.NODE_ENV === "production") {
+    warnings.push(
+      "Sign-ups are open without Cloudflare Turnstile: bots can create accounts with a password. Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY.",
+    );
+  }
+  if (config.REQUIRE_EMAIL_VERIFICATION && !(config.RESEND_API_KEY && config.EMAIL_FROM)) {
+    warnings.push(
+      "REQUIRE_EMAIL_VERIFICATION is on but RESEND_API_KEY / EMAIL_FROM are not set: verification emails only reach the server log, so nobody who signs up with a password can sign in.",
     );
   }
 

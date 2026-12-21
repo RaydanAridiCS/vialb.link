@@ -10,12 +10,14 @@ import { EmailVerificationCard } from "./email-verification-card";
 interface SignUpViewProps {
   providers: ("github" | "google")[];
   requireVerification: boolean;
+  /** Turnstile on the form, when the instance has captcha keys. */
+  captcha: { siteKey: string; nonce?: string } | null;
   footer: ReactNode;
   /** Where to go once the account exists. */
   next: string;
 }
 
-export function SignUpView({ providers, requireVerification, footer, next }: SignUpViewProps) {
+export function SignUpView({ providers, requireVerification, captcha, footer, next }: SignUpViewProps) {
   const [verifyEmail, setVerifyEmail] = useState<string | null>(null);
 
   if (verifyEmail) {
@@ -33,6 +35,7 @@ export function SignUpView({ providers, requireVerification, footer, next }: Sig
       <SocialButtons providers={providers} next={next} />
       <SignUpForm
         requireVerification={requireVerification}
+        captcha={captcha}
         next={next}
         onVerificationRequired={(email) => setVerifyEmail(email)}
       />

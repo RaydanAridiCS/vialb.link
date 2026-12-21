@@ -33,6 +33,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
     email: u.email,
     role: u.role ?? null,
     banned: u.banned ?? null,
+    emailVerified: u.emailVerified,
     createdAt: new Date(u.createdAt).toISOString(),
     twoFactorEnabled: (u as { twoFactorEnabled?: boolean | null }).twoFactorEnabled ?? null,
   }));
@@ -41,7 +42,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
     <>
       <PageHeader
         title="Users"
-        description="Promote admins and ban abusive accounts. Banned users are signed out and their API keys stop working."
+        description="Promote admins and ban abusive accounts. Open a name to see the account, its links and what admins did to it."
       />
       <Suspense>
         <UsersTable

@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { admin, twoFactor } from "better-auth/plugins";
+import { admin, captcha, twoFactor } from "better-auth/plugins";
 import { APP_NAME } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -24,6 +24,21 @@ if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
 
 export const enabledSocialProviders = Object.keys(socialProviders) as ("github" | "google")[];
 
+/**
+ * Cloudflare Turnstile on account sign-up with email and password, when both keys are set (the same switch as
+ * for anonymous links). Social sign-ups go through Google or GitHub, which do their own checks.
+ */
+const signUpCaptcha =
+  env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY
+    ? [
+        captcha({
+          provider: "cloudflare-turnstile",
+          secretKey: env.TURNSTILE_SECRET_KEY,
+          endpoints: ["/sign-up/email"],
+        }),
+      ]
+    : [];
+
 async function sendMail(to: string, subject: string, text: string, html?: string) {
   try {
     await getContainer().mailer.send({ to, subject, text, html });
@@ -32,8 +47,32 @@ async function sendMail(to: string, subject: string, text: string, html?: string
   }
 }
 
+/**
+ * The admin plugin's own HTTP endpoints. The app calls the few it needs on the server (`auth.api.*`, which this list
+ * does not affect), so the admin log sees every ban and role change. Closing them over HTTP also means nobody can
+ * sign in as another person or read where people sign in from (sessions hold IP addresses). See docs/admin.md.
+ */
+export const CLOSED_ADMIN_PATHS = [
+  "/admin/get-user",
+  "/admin/create-user",
+  "/admin/update-user",
+  "/admin/list-users",
+  "/admin/list-user-sessions",
+  "/admin/ban-user",
+  "/admin/unban-user",
+  "/admin/set-role",
+  "/admin/impersonate-user",
+  "/admin/stop-impersonating",
+  "/admin/revoke-user-session",
+  "/admin/revoke-user-sessions",
+  "/admin/remove-user",
+  "/admin/set-user-password",
+  "/admin/has-permission",
+];
+
 export const auth = betterAuth({
   appName: APP_NAME,
+  disabledPaths: CLOSED_ADMIN_PATHS,
   baseURL: env.BETTER_AUTH_URL ?? env.SITE_URL,
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: [env.SITE_URL, ...(env.BETTER_AUTH_URL ? [env.BETTER_AUTH_URL] : [])],
@@ -116,6 +155,7 @@ export const auth = betterAuth({
   plugins: [
     twoFactor({ issuer: APP_NAME }),
     admin({ defaultRole: "user", adminRoles: ["admin"] }),
+    ...signUpCaptcha,
     // Must be last: lets server actions set auth cookies.
     nextCookies(),
   ],

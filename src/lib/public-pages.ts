@@ -274,7 +274,7 @@ export const PUBLIC_PAGES = [
     path: "/privacy",
     title: "Privacy policy",
     description: `What this ${APP_NAME} instance stores about you and the people who open your links, and for how long.`,
-    updated: "2026-12-17",
+    updated: "2026-12-21",
     priority: 0.2,
     footer: { column: "About", label: "Privacy policy" },
     share: { art: "shorten" },

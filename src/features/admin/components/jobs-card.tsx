@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RelativeTime } from "@/components/relative-time";
 import { actionMessage } from "@/lib/action-error";
+import { JOB_LABELS } from "@/lib/admin-log";
 import { runJobNowAction } from "../actions";
 
 export interface JobRow {
@@ -19,14 +20,7 @@ export interface JobRow {
   lastError: string | null;
 }
 
-const LABELS: Record<string, string> = {
-  "link-health": "Link health checks",
-  "link-previews": "Link previews",
-  "weekly-report": "Weekly report emails",
-  "broken-links-digest": "Broken-links emails",
-  retention: "Data retention",
-  "media-cleanup": "Unused pictures",
-};
+const LABELS = JOB_LABELS;
 
 /** What the background scheduler last did, with a "run now" for each job. */
 export function JobsCard({ jobs }: { jobs: JobRow[] }) {

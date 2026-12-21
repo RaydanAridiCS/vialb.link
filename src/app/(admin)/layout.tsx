@@ -1,4 +1,4 @@
-import { ArrowLeft, Link2, Server, Users } from "lucide-react";
+import { ArrowLeft, Link2, ScrollText, Server, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { requireAdminSession } from "@/server/auth/session";
 
@@ -11,6 +11,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/">) {
         { href: "/admin", label: "Instance", icon: <Server />, exact: true },
         { href: "/admin/users", label: "Users", icon: <Users /> },
         { href: "/admin/links", label: "All links", icon: <Link2 /> },
+        { href: "/admin/log", label: "Admin log", icon: <ScrollText /> },
         { href: "/dashboard", label: "My dashboard", icon: <ArrowLeft />, exact: true },
       ]}
     >

@@ -25,6 +25,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Turnstile } from "@/components/turnstile";
 import { authClient } from "@/lib/auth-client";
 import { withReturnPath } from "@/lib/return-path";
 import { forgotSchema, resetSchema, signInSchema, signUpSchema } from "../schemas";
@@ -226,15 +227,19 @@ export function SignInForm({ showForgot, next }: { showForgot: boolean; next: st
 
 export function SignUpForm({
   requireVerification,
+  captcha = null,
   next,
   onVerificationRequired,
 }: {
   requireVerification: boolean;
+  captcha?: { siteKey: string; nonce?: string } | null;
   next: string;
   onVerificationRequired: (email: string) => void;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const form = useForm<z.input<typeof signUpSchema>>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { name: "", email: "", password: "", confirm: "" },
@@ -242,15 +247,24 @@ export function SignUpForm({
 
   async function onSubmit(values: z.input<typeof signUpSchema>) {
     setError(null);
-    const { error: authError } = await authClient.signUp.email({
-      name: values.name,
-      email: values.email,
-      password: values.password,
-      // Where the emailed verification link lands (only used when verification is required).
-      callbackURL: withReturnPath("/verify-email", next),
-    });
+    if (captcha && !captchaToken) {
+      setError("Please complete the check above the button first.");
+      return;
+    }
+    const { error: authError } = await authClient.signUp.email(
+      {
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        // Where the emailed verification link lands (only used when verification is required).
+        callbackURL: withReturnPath("/verify-email", next),
+      },
+      captchaToken ? { headers: { "x-captcha-response": captchaToken } } : undefined,
+    );
     if (authError) {
       setError(authError.message ?? "Could not create your account");
+      // A Turnstile token works once: get a fresh one for the next try.
+      if (captcha) setCaptchaReset((n) => n + 1);
       return;
     }
     if (requireVerification) {
@@ -318,6 +332,14 @@ export function SignUpForm({
             </FormItem>
           )}
         />
+        {captcha ? (
+          <Turnstile
+            siteKey={captcha.siteKey}
+            nonce={captcha.nonce}
+            onToken={setCaptchaToken}
+            resetSignal={captchaReset}
+          />
+        ) : null}
         <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? <Loader2 className="size-4 animate-spin" /> : null}
           Create account

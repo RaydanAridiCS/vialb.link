@@ -20,6 +20,7 @@ import {
 import type { Database } from "@/server/db/client";
 import { clicks, linkHealth, links, media } from "@/server/db/schema";
 import type {
+  CreatorTotals,
   CursorPage,
   Link,
   LinkListQuery,
@@ -103,6 +104,7 @@ export class DrizzleLinkRepository implements ILinkRepository {
   async list(query: LinkListQuery): Promise<Page<Link>> {
     const conditions: (SQL | undefined)[] = [isNull(links.deletedAt)];
     if (query.workspaceId !== undefined) conditions.push(eq(links.workspaceId, query.workspaceId));
+    if (query.createdBy !== undefined) conditions.push(eq(links.userId, query.createdBy));
     if (query.kind !== "any") conditions.push(eq(links.kind, query.kind ?? "link"));
 
     const search = query.search?.trim();
@@ -397,6 +399,14 @@ export class DrizzleLinkRepository implements ILinkRepository {
         clicks: Number(row.clicks),
       })),
     };
+  }
+
+  async totalsByCreator(userId: string): Promise<CreatorTotals> {
+    const [row] = await this.db
+      .select({ links: count(), clicks: sql<string>`coalesce(sum(${links.clickCount}), 0)::bigint` })
+      .from(links)
+      .where(and(eq(links.userId, userId), isNull(links.deletedAt)));
+    return { links: row?.links ?? 0, clicks: Number(row?.clicks ?? 0) };
   }
 
   async count(): Promise<number> {

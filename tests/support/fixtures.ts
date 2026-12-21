@@ -12,6 +12,7 @@ import type { PageRead, PageReader } from "@/server/ports/page-reader";
 import type { PasswordHasher } from "@/server/ports/password-hasher";
 import type { ProbeResult, UrlProbe } from "@/server/ports/url-probe";
 import type { UrlSafetyChecker } from "@/server/ports/url-safety-checker";
+import { InMemoryAdminLogRepository } from "@/server/repositories/in-memory/admin-log.repository.memory";
 import { InMemoryBioRepository } from "@/server/repositories/in-memory/bio.repository.memory";
 import { InMemoryConversionRepository } from "@/server/repositories/in-memory/conversion.repository.memory";
 import { InMemoryFolderRepository } from "@/server/repositories/in-memory/folder.repository.memory";
@@ -220,6 +221,7 @@ export function buildFixture(options: FixtureOptions = {}) {
   const conversionRepo = new InMemoryConversionRepository(clickRepo, linkRepo);
   const settingsRepo = new InMemorySettingsRepository();
   const userRepo = new InMemoryUserRepository();
+  const adminLogRepo = new InMemoryAdminLogRepository(userRepo);
   const apiKeyRepo = new InMemoryApiKeyRepository();
   const workspaceRepo = new InMemoryWorkspaceRepository(userRepo, () => clock.now());
   // The shared test actors already carry `ws-<name>`; give those workspaces a real record.
@@ -270,6 +272,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     folders: folderRepo,
     workspaces: workspaceRepo,
     media: mediaRepo,
+    adminLog: adminLogRepo,
   });
   const previewRepo = new InMemoryLinkPreviewRepository(linkRepo);
   const pages = new FakePageReader();
@@ -458,6 +461,14 @@ export function buildFixture(options: FixtureOptions = {}) {
     card: new CardService({ linkRepo, siteUrl: SITE_URL, clock, previews: linkPreviews, media }),
     qr: new QrService({ links, linkRepo, siteUrl: SITE_URL, media }),
     apiKeys: new ApiKeyService({ apiKeys: apiKeyRepo, users: userRepo, workspaces: workspaceRepo, clock }),
-    admin: new AdminService({ users: userRepo, links: linkRepo, clicks: clickRepo, clock }),
+    adminLogRepo,
+    admin: new AdminService({
+      users: userRepo,
+      links: linkRepo,
+      clicks: clickRepo,
+      bio: bioRepo,
+      log: adminLogRepo,
+      clock,
+    }),
   };
 }

@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import type {
+  AdminUserDetail,
   AnalyticsDimension,
   AnalyticsSummary,
   ApiKey,
@@ -373,6 +374,24 @@ export class InMemoryUserRepository implements IUserRepository {
 
   async findById(id: string): Promise<UserSummary | null> {
     return this.rows.find((u) => u.id === id) ?? null;
+  }
+
+  /** Extra account facts per user id; anything missing falls back to a plain, unverified password account. */
+  readonly details = new Map<string, Partial<AdminUserDetail>>();
+
+  async findDetail(id: string): Promise<AdminUserDetail | null> {
+    const row = this.rows.find((u) => u.id === id);
+    if (!row) return null;
+    return {
+      ...row,
+      emailVerified: false,
+      twoFactorEnabled: false,
+      banReason: null,
+      banExpires: null,
+      createdAt: new Date(0),
+      signInMethods: this.socialOnly.has(id) ? [] : ["credential"],
+      ...this.details.get(id),
+    };
   }
 
   async findFirstAdmin(): Promise<UserSummary | null> {

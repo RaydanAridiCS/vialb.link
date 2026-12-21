@@ -1,4 +1,5 @@
 import type {
+  CreatorTotals,
   CursorPage,
   Link,
   LinkListQuery,
@@ -64,5 +65,7 @@ export interface ILinkRepository {
   /** Clears the claim token and moves unclaimed links into a workspace; returns how many were claimed. */
   claim(ids: readonly string[], userId: string, workspaceId: string): Promise<number>;
   overview(workspaceId: string | undefined, now: Date): Promise<UserOverviewStats>;
+  /** Live links (bio page buttons included) this person created in any workspace, and their counted visits. */
+  totalsByCreator(userId: string): Promise<CreatorTotals>;
   count(): Promise<number>;
 }

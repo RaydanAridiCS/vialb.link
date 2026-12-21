@@ -243,6 +243,8 @@ export type LinkSort = "created_desc" | "created_asc" | "clicks_desc" | "clicks_
 export interface LinkListQuery {
   /** Restrict to one workspace. `undefined` = every link (admin only). */
   workspaceId?: string;
+  /** Only links this person created, in any workspace (admin only). */
+  createdBy?: string;
   search?: string;
   /** Only links carrying this (normalized) tag. */
   tag?: string;
@@ -448,6 +450,71 @@ export interface UserSummary {
   name: string;
   role: string | null;
   banned: boolean | null;
+}
+
+/**
+ * One account as the admin area shows it. On purpose it holds no IP addresses, sessions, last-seen times or the
+ * addresses left on the person's bio page: see docs/admin.md.
+ */
+export interface AdminUserDetail extends UserSummary {
+  emailVerified: boolean;
+  twoFactorEnabled: boolean;
+  banReason: string | null;
+  banExpires: Date | null;
+  createdAt: Date;
+  /** `credential` (email and password), `google`, `github`. */
+  signInMethods: string[];
+}
+
+/** Links someone created that still exist, and the visits counted on them. */
+export interface CreatorTotals {
+  links: number;
+  clicks: number;
+}
+
+export type AdminActionKind =
+  | "user.banned"
+  | "user.unbanned"
+  | "user.role_changed"
+  | "link.updated"
+  | "link.disabled"
+  | "link.enabled"
+  | "link.deleted"
+  | "settings.updated"
+  | "job.run";
+
+export type AdminTargetType = "user" | "link" | "instance" | "job";
+
+/** Small, flat facts about an admin action: a ban reason, the new role, which settings changed. */
+export type AdminActionDetails = Record<string, string | string[]>;
+
+export interface NewAdminAction {
+  action: AdminActionKind;
+  targetType: AdminTargetType;
+  targetId: string | null;
+  targetLabel?: string | null;
+  details?: AdminActionDetails;
+}
+
+export interface AdminAction {
+  id: string;
+  /** Null once the administrator's account is deleted. */
+  actorId: string | null;
+  actorName: string | null;
+  action: AdminActionKind;
+  targetType: AdminTargetType;
+  targetId: string | null;
+  /** Link code or job name, or the user's current name; null when a user target no longer exists. */
+  targetLabel: string | null;
+  details: AdminActionDetails;
+  createdAt: Date;
+}
+
+export interface AdminActionQuery {
+  /** Only actions on this account. */
+  userId?: string;
+  page: number;
+  pageSize: number;
 }
 
 export interface BioProfile {

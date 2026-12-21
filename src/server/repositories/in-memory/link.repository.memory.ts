@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import type {
+  CreatorTotals,
   CursorPage,
   Link,
   LinkListQuery,
@@ -113,6 +114,7 @@ export class InMemoryLinkRepository implements ILinkRepository {
 
     let items = [...this.rows.values()].filter((l) => !l.deletedAt);
     if (query.workspaceId !== undefined) items = items.filter((l) => l.workspaceId === query.workspaceId);
+    if (query.createdBy !== undefined) items = items.filter((l) => l.userId === query.createdBy);
     if (query.kind !== "any") items = items.filter((l) => l.kind === (query.kind ?? "link"));
     if (search) {
       items = items.filter((l) =>
@@ -294,6 +296,11 @@ export class InMemoryLinkRepository implements ILinkRepository {
         !l.deletedAt && l.kind === "link" && (workspaceId === undefined || l.workspaceId === workspaceId),
     );
     return { totalLinks: owned.length, clicks7d: 0, clicks30d: 0, topLinks: [], daily: [] };
+  }
+
+  async totalsByCreator(userId: string): Promise<CreatorTotals> {
+    const mine = [...this.rows.values()].filter((l) => !l.deletedAt && l.userId === userId);
+    return { links: mine.length, clicks: mine.reduce((sum, l) => sum + l.clickCount, 0) };
   }
 
   async count(): Promise<number> {

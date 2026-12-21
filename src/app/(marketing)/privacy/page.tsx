@@ -192,6 +192,10 @@ export default async function PrivacyPage() {
               email address and the team&apos;s links with their statistics, including links you made.
             </li>
           </ul>
+          <p>
+            The operator can see accounts, links and their statistics, to run the service and stop abuse. They
+            cannot see your password, and the admin pages do not show where or when you sign in.
+          </p>
         </>
       ),
     },

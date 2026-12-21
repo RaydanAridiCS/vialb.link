@@ -39,6 +39,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
     <SignUpView
       providers={config.providers}
       requireVerification={config.requireVerification}
+      captcha={config.captcha}
       footer={footer}
       next={next}
     />

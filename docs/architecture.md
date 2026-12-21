@@ -250,7 +250,8 @@ and `user_preferences` the per-person opt-outs ([Reports](reports.md)). `links.s
 is the opt-in [public stats](public-stats.md) address.
 
 Plus `instance_settings` (single row of admin overrides on top of env
-defaults), `daily_salts` (one random salt per UTC day) and Better Auth's tables.
+defaults), `daily_salts` (one random salt per UTC day), `admin_actions` (the
+[admin log](admin.md): what administrators did) and Better Auth's tables.
 Migrations are committed SQL in `src/server/db/migrations` (generated with
 `drizzle-kit generate`, never `push`).
 
@@ -321,7 +322,9 @@ loads `src/app/site.css`, which is `globals.css` without the studio's class name
   `media` and served from `/api/media/<id>` with `default-src 'none'; sandbox` and `nosniff`; those of banned
   people answer 404.
 - **Auth**: Better Auth sessions (httpOnly cookies), built-in auth rate limiting,
-  TOTP 2FA, admin bans that also disable the user's API keys.
+  TOTP 2FA, admin bans that also disable the user's API keys, Turnstile on sign-up
+  when configured. The admin plugin's HTTP endpoints are closed; the app calls them
+  on the server only (see [The admin area](admin.md)).
 - **CSRF**: server actions check the request origin; the REST API accepts only
   Bearer API keys (no cookies).
 - **API keys**: 256-bit secrets shown once; only a sha256 hash and a short prefix

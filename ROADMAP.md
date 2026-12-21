@@ -40,6 +40,7 @@ These were consciously left out of the first release or only partially done:
 - Public pages stay up while the database is away
 - Remotion project for reels and pictures
 - Launch hardening: pool settings, startup config warnings, Redis fail-open, Sentry (opt-in), encrypted backups
+- Admin: a page per account, an admin log, Turnstile on sign-up, the admin plugin's HTTP endpoints closed
 
 ## Next
 
@@ -47,7 +48,7 @@ These were consciously left out of the first release or only partially done:
 - Bio pages: REST API, admin moderation tools, confirmation emails for sign-ups, copying pictures when importing
 - Smart routing: more conditions (language, time), CSV import columns
 - Social cards: uploaded images, free colours and logos
-- Sentry in the browser (needs a build-time public DSN that fits the prebuilt image), Turnstile on sign-up and sign-in
+- Sentry in the browser (needs a build-time public DSN that fits the prebuilt image), Turnstile on sign-in
 
 ## Later
 

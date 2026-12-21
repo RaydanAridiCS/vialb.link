@@ -23,6 +23,16 @@ export function isAdmin(actor: Actor): boolean {
 }
 
 /**
+ * True when an administrator can touch this link only because they are an administrator: it is someone else's,
+ * outside the workspace they are acting in. Those changes go into the admin log.
+ */
+export function reachesOnlyAsAdmin(actor: Actor, link: Link): boolean {
+  if (actor.kind !== "user" || actor.role !== "admin") return false;
+  if (link.kind === "bio_button") return link.userId !== actor.userId;
+  return link.workspaceId === null || link.workspaceId !== actor.workspace.id;
+}
+
+/**
  * Who may touch a link: instance admins; members of the link's workspace whose role allows it (the
  * workspace they are acting in right now, so a link elsewhere is simply out of reach); and, for the hidden
  * links behind bio-page buttons, the person who made them, whichever workspace they are showing.

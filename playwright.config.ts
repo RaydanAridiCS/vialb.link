@@ -55,6 +55,9 @@ export default defineConfig({
       // Never send real email from a test run, whatever the developer's .env says.
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
+      // Specs sign people up through the form, which shows a Turnstile check when these are set.
+      TURNSTILE_SITE_KEY: "",
+      TURNSTILE_SECRET_KEY: "",
       LOG_LEVEL: "warn",
       NEXT_TELEMETRY_DISABLED: "1",
     },

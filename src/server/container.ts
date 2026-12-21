@@ -22,6 +22,7 @@ import { db } from "@/server/db/client";
 import type { GeoResolver } from "@/server/ports/geo-resolver";
 import type { Mailer } from "@/server/ports/mailer";
 import type { RateLimiter } from "@/server/ports/rate-limiter";
+import { DrizzleAdminLogRepository } from "@/server/repositories/drizzle/admin-log.repository.drizzle";
 import { DrizzleBioRepository } from "@/server/repositories/drizzle/bio.repository.drizzle";
 import { DrizzleBioSubscriberRepository } from "@/server/repositories/drizzle/bio-subscriber.repository.drizzle";
 import { DrizzleBioViewRepository } from "@/server/repositories/drizzle/bio-view.repository.drizzle";
@@ -98,6 +99,7 @@ function buildContainer() {
     conversions: new DrizzleConversionRepository(db),
     folders: new DrizzleFolderRepository(db),
     media: new DrizzleMediaRepository(db),
+    adminLog: new DrizzleAdminLogRepository(db),
   };
 
   let limiter: RateLimiter = new MemoryRateLimiter();
@@ -168,6 +170,7 @@ function buildContainer() {
     folders: repos.folders,
     workspaces: repos.workspaces,
     media: repos.media,
+    adminLog: repos.adminLog,
   });
 
   const linkPreviews = new LinkPreviewService({
@@ -376,7 +379,14 @@ function buildContainer() {
       workspaces: repos.workspaces,
       clock,
     }),
-    admin: new AdminService({ users: repos.users, links: repos.links, clicks: repos.clicks, clock }),
+    admin: new AdminService({
+      users: repos.users,
+      links: repos.links,
+      clicks: repos.clicks,
+      bio: repos.bio,
+      log: repos.adminLog,
+      clock,
+    }),
   };
 }
 

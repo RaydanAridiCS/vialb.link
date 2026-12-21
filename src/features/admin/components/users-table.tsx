@@ -1,6 +1,7 @@
 "use client";
 
 import { MoreHorizontal, Search } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState, useTransition } from "react";
@@ -26,6 +27,7 @@ export interface AdminUserRow {
   email: string;
   role: string | null;
   banned: boolean | null;
+  emailVerified: boolean;
   createdAt: string;
   twoFactorEnabled: boolean | null;
 }
@@ -121,7 +123,12 @@ export function UsersTable({
               users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>
-                    <div className="font-medium">{user.name}</div>
+                    <Link
+                      href={`/admin/users/${encodeURIComponent(user.id)}`}
+                      className="font-medium underline-offset-4 hover:underline"
+                    >
+                      {user.name}
+                    </Link>
                     <div className="text-xs text-muted-foreground">{user.email}</div>
                   </TableCell>
                   <TableCell>
@@ -135,6 +142,7 @@ export function UsersTable({
                     ) : (
                       <Badge variant="secondary">active</Badge>
                     )}
+                    {user.emailVerified ? null : <Badge variant="outline">not verified</Badge>}
                     {user.twoFactorEnabled ? <Badge variant="outline">2FA</Badge> : null}
                   </TableCell>
                   <TableCell className="text-muted-foreground">{formatDate(user.createdAt)}</TableCell>
@@ -186,7 +194,7 @@ export function UsersTable({
                               onSelect={() =>
                                 setConfirming({
                                   title: `Ban ${user.name}?`,
-                                  description: `${user.email} is signed out everywhere and their API keys stop working. You can unban them later.`,
+                                  description: `${user.email} is signed out everywhere, their API keys stop working, and their bio page and pictures go offline. Their short links keep working. You can unban them later.`,
                                   action: "Ban user",
                                   destructive: true,
                                   onConfirm: () => ban.execute({ userId: user.id }),

@@ -53,7 +53,7 @@
 - 👥 **Teams**: shared workspaces with owner, admin, editor and viewer roles, email invitations, and API keys that act in their workspace ([details](docs/teams.md))
 - 🔑 **REST API**: API keys, per-key rate limits, OpenAPI 3.1 + interactive docs
 - 👥 **Accounts**: email/password, optional GitHub & Google, TOTP 2FA with backup codes, data export, account deletion
-- 🛡️ **Admin**: instance settings, user roles and bans, every link on the instance, stats
+- 🛡️ **Admin**: instance settings, user roles and bans, a page per account, every link on the instance, stats, and a log of what admins did; no IP addresses or "sign in as" ([details](docs/admin.md))
 - 🕶️ **Anonymous links (optional)**: forced lifetime, stricter rate limits, Cloudflare Turnstile, claim them after sign-up
 - 🚫 **Anti-abuse**: domain blocklist, optional Google Safe Browsing, self-link protection
 - 🌗 **Polished UI**: responsive, accessible, light/dark/system themes
@@ -108,7 +108,7 @@ The most important variables (all of them are in [docs/configuration.md](docs/co
 | `GITHUB_CLIENT_ID/SECRET`, `GOOGLE_CLIENT_ID/SECRET` | —             | Optional OAuth sign-in                                        |
 | `RESEND_API_KEY`, `EMAIL_FROM`                       | —             | Password reset & verification emails                          |
 | `CONTACT_EMAIL`                                      | —             | Shown on the public pages, for questions and reports          |
-| `TURNSTILE_SITE_KEY/SECRET_KEY`                      | —             | Captcha for anonymous links                                   |
+| `TURNSTILE_SITE_KEY/SECRET_KEY`                      | —             | Captcha for anonymous links and sign-up                       |
 | `SAFE_BROWSING_API_KEY`                              | —             | Google Safe Browsing check on creation                        |
 
 ## API

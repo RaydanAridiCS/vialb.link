@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { changedSettings } from "@/lib/admin-log";
 import { auth } from "@/server/auth/auth";
 import { getContainer } from "@/server/container";
 import { ValidationError } from "@/server/errors";
@@ -47,7 +48,9 @@ export const updateInstanceSettingsAction = adminActionClient
         { field: "requireAdmin2fa" },
       );
     }
-    const settings = await getContainer().settings.update(ctx.actor, {
+    const container = getContainer();
+    const before = (await container.settings.getDetailed()).overrides;
+    const settings = await container.settings.update(ctx.actor, {
       requireAdmin2fa: parsedInput.requireAdmin2fa,
       branding: parsedInput.branding,
       allowAnonymousLinks: parsedInput.allowAnonymousLinks,
@@ -64,6 +67,15 @@ export const updateInstanceSettingsAction = adminActionClient
       blockedNames: parsedInput.blockedNames.split(/[\s,]+/),
       allowedNames: parsedInput.allowedNames.split(/[\s,]+/),
     });
+    const fields = changedSettings(before, (await container.settings.getDetailed()).overrides);
+    if (fields.length > 0) {
+      await container.admin.record(ctx.actor, {
+        action: "settings.updated",
+        targetType: "instance",
+        targetId: null,
+        details: { fields },
+      });
+    }
     revalidatePath("/admin");
     revalidatePath("/");
     return { settings };
@@ -91,33 +103,60 @@ export const runJobNowAction = adminActionClient
       ]),
     }),
   )
-  .action(async ({ parsedInput }) => {
-    const started = await getContainer().jobRunner.runNow(parsedInput.name);
+  .action(async ({ parsedInput, ctx }) => {
+    const container = getContainer();
+    const started = await container.jobRunner.runNow(parsedInput.name);
+    if (started) {
+      await container.admin.record(ctx.actor, {
+        action: "job.run",
+        targetType: "job",
+        targetId: parsedInput.name,
+        targetLabel: parsedInput.name,
+      });
+    }
     revalidatePath("/admin");
     return { started };
   });
 
 const userIdSchema = z.object({ userId: z.string().min(1).max(200) });
 
+function revalidateUser(userId: string) {
+  revalidatePath("/admin/users");
+  revalidatePath(`/admin/users/${encodeURIComponent(userId)}`);
+  revalidatePath("/admin/log");
+}
+
 export const banUserAction = adminActionClient
   .metadata({ name: "ban-user" })
   .inputSchema(userIdSchema.extend({ reason: z.string().max(200).optional() }))
   .action(async ({ parsedInput, ctx }) => {
     if (parsedInput.userId === ctx.actor.userId) throw new ValidationError("You can't ban yourself");
+    const reason = parsedInput.reason?.trim() || "Banned by an administrator";
     await auth.api.banUser({
-      body: { userId: parsedInput.userId, banReason: parsedInput.reason || "Banned by an administrator" },
+      body: { userId: parsedInput.userId, banReason: reason },
       headers: await headers(),
     });
-    revalidatePath("/admin/users");
+    await getContainer().admin.record(ctx.actor, {
+      action: "user.banned",
+      targetType: "user",
+      targetId: parsedInput.userId,
+      details: { reason },
+    });
+    revalidateUser(parsedInput.userId);
     return { ok: true };
   });
 
 export const unbanUserAction = adminActionClient
   .metadata({ name: "unban-user" })
   .inputSchema(userIdSchema)
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     await auth.api.unbanUser({ body: { userId: parsedInput.userId }, headers: await headers() });
-    revalidatePath("/admin/users");
+    await getContainer().admin.record(ctx.actor, {
+      action: "user.unbanned",
+      targetType: "user",
+      targetId: parsedInput.userId,
+    });
+    revalidateUser(parsedInput.userId);
     return { ok: true };
   });
 
@@ -132,6 +171,12 @@ export const setUserRoleAction = adminActionClient
       body: { userId: parsedInput.userId, role: parsedInput.role },
       headers: await headers(),
     });
-    revalidatePath("/admin/users");
+    await getContainer().admin.record(ctx.actor, {
+      action: "user.role_changed",
+      targetType: "user",
+      targetId: parsedInput.userId,
+      details: { role: parsedInput.role },
+    });
+    revalidateUser(parsedInput.userId);
     return { ok: true };
   });

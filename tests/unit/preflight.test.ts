@@ -34,6 +34,33 @@ describe("collectConfigWarnings", () => {
     expect(warnings.join("\n")).toMatch(/TRUST_PROXY/);
   });
 
+  it("flags password sign-ups without Turnstile in production, and verification without email", () => {
+    expect(collectConfigWarnings({ ...healthy, ALLOW_SIGNUPS: true })).toEqual([]);
+    const noCaptcha = {
+      ...healthy,
+      ALLOW_ANONYMOUS_LINKS: false,
+      TURNSTILE_SITE_KEY: undefined,
+      TURNSTILE_SECRET_KEY: undefined,
+    };
+    expect(collectConfigWarnings({ ...noCaptcha, ALLOW_SIGNUPS: true })).toEqual([
+      expect.stringContaining("Sign-ups are open without Cloudflare Turnstile"),
+    ]);
+    expect(collectConfigWarnings({ ...noCaptcha, ALLOW_SIGNUPS: false })).toEqual([]);
+    expect(collectConfigWarnings({ ...noCaptcha, NODE_ENV: "development", ALLOW_SIGNUPS: true })).toEqual([]);
+
+    expect(collectConfigWarnings({ ...healthy, REQUIRE_EMAIL_VERIFICATION: true })).toEqual([
+      expect.stringContaining("REQUIRE_EMAIL_VERIFICATION is on but RESEND_API_KEY"),
+    ]);
+    expect(
+      collectConfigWarnings({
+        ...healthy,
+        REQUIRE_EMAIL_VERIFICATION: true,
+        RESEND_API_KEY: "re_key",
+        EMAIL_FROM: "Vialb <hello@example.com>",
+      }),
+    ).toEqual([]);
+  });
+
   it("does not nag about production-only settings in development", () => {
     expect(
       collectConfigWarnings({

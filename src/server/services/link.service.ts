@@ -12,6 +12,8 @@ import {
 } from "@/lib/constants";
 import type {
   Actor,
+  AdminActionDetails,
+  AdminActionKind,
   Link,
   LinkHealth,
   LinkPatch,
@@ -52,7 +54,14 @@ import type { CodeGenerator } from "@/server/ports/code-generator";
 import type { PasswordHasher } from "@/server/ports/password-hasher";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
 import type { AbuseService } from "./abuse.service";
-import { assertCanManageLink, isAdmin, requireLinkWriter, requireUser } from "./authorization";
+import {
+  assertCanManageLink,
+  isAdmin,
+  reachesOnlyAsAdmin,
+  requireLinkWriter,
+  requireUser,
+} from "./authorization";
+import type { IAdminLogRepository } from "@/server/repositories/admin-log.repository";
 import type { Permission } from "@/lib/permissions";
 import { toLinkDto, type LinkDto } from "./dto";
 import type { SettingsService } from "./settings.service";
@@ -173,6 +182,8 @@ export interface CreatedLink {
 
 export interface ListLinksInput {
   scope?: "mine" | "all";
+  /** With `scope: "all"`: only links this person created. */
+  createdBy?: string;
   search?: string;
   tag?: string;
   folder?: string;
@@ -200,6 +211,8 @@ export interface LinkServiceDeps {
   workspaces: Pick<IWorkspaceRepository, "getRole" | "findById">;
   /** Needed to check that a preview-page picture belongs to the link's workspace. */
   media: Pick<IMediaRepository, "findById">;
+  /** Where edits, disabling and deleting of other people's links by administrators are written down. */
+  adminLog?: IAdminLogRepository;
 }
 
 export function isReservedCode(code: string): boolean {
@@ -795,6 +808,8 @@ export class LinkService {
     if (patch.destinationUrl !== undefined || patch.routingRules !== undefined) {
       await this.deps.health?.delete(link.id);
     }
+    const fields = Object.keys(patch);
+    if (fields.length > 0) await this.logModeration(actor, [link], "link.updated", { fields });
     const [dto] = await this.dtos([updated]);
     return dto as LinkDto;
   }
@@ -897,17 +912,44 @@ export class LinkService {
 
   async delete(actor: Actor, ids: readonly string[]): Promise<number> {
     const owned = await this.loadAllOwned(actor, ids);
-    return this.deps.links.softDelete(
+    const deleted = await this.deps.links.softDelete(
       owned.map((l) => l.id),
       this.deps.clock.now(),
     );
+    await this.logModeration(actor, owned, "link.deleted");
+    return deleted;
   }
 
   async setEnabled(actor: Actor, ids: readonly string[], enabled: boolean): Promise<number> {
     const owned = await this.loadAllOwned(actor, ids);
-    return this.deps.links.setEnabled(
+    const updated = await this.deps.links.setEnabled(
       owned.map((l) => l.id),
       enabled,
+    );
+    await this.logModeration(actor, owned, enabled ? "link.enabled" : "link.disabled");
+    return updated;
+  }
+
+  /** Writes down changes an administrator made to other people's links (see `reachesOnlyAsAdmin`). */
+  private async logModeration(
+    actor: Actor,
+    touched: readonly Link[],
+    action: Extract<AdminActionKind, `link.${string}`>,
+    details?: AdminActionDetails,
+  ): Promise<void> {
+    if (!this.deps.adminLog || actor.kind !== "user") return;
+    const theirs = touched.filter((link) => reachesOnlyAsAdmin(actor, link));
+    if (theirs.length === 0) return;
+    await this.deps.adminLog.add(
+      actor.userId,
+      theirs.map((link) => ({
+        action,
+        targetType: "link",
+        targetId: link.id,
+        targetLabel: link.code,
+        details,
+      })),
+      this.deps.clock.now(),
     );
   }
 
@@ -916,6 +958,7 @@ export class LinkService {
     const all = input.scope === "all" && isAdmin(actor);
     const page = await this.deps.links.list({
       workspaceId: all ? undefined : user.workspace.id,
+      createdBy: all ? input.createdBy : undefined,
       kind: all ? "any" : "link",
       search: input.search,
       tag: input.tag ? normalizeTag(input.tag) : undefined,
