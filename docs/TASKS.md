@@ -27,6 +27,10 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 
 - [x] **18. Admin pages and bot checks.** A page per account (details, verified email, their links and totals, ban with a reason), an admin log of what administrators do, Turnstile on sign-up, the admin plugin's HTTP endpoints closed, a privacy line on what the operator sees, and [docs/admin.md](admin.md). No IP addresses, last-active times, activity timelines or "sign in as".
 
+## Now: custom domains (started 2026-12-22)
+
+- [x] **19. Custom domains.** A workspace adds its own domain, proves it with a TXT record and puts links on it; the domain answers only its own links and its bare address, and every link keeps working on the main address. QR codes, previews and the REST API use the domain. Certificates: a check for Caddy on-demand TLS, or Cloudflare for SaaS by hand ([docs/custom-domains.md](custom-domains.md)).
+
 ## Waiting on Raydan
 
 - [ ] Server: set `RESEND_API_KEY` and `EMAIL_FROM` before deploying (the `SMTP_*` settings no longer do anything), and back up the database first: the deploy runs several migrations.
@@ -34,6 +38,7 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 - [ ] Server: set `CONTACT_EMAIL`, so people can report a bad link or page. It shows in the footer, the terms and the privacy page.
 - [ ] Server: once emails arrive (Resend is set), set `REQUIRE_EMAIL_VERIFICATION=true`, so new accounts must confirm their address. Turning it on earlier locks out everyone who signs up with a password.
 - [ ] Hosting panel: if it has its own health check path, use `/api/health?live`.
+- [ ] Decide how custom domains get certificates in production (Cloudflare for SaaS or Caddy on-demand TLS), then set `CUSTOM_DOMAINS_TARGET`, its DNS record and a catch-all host rule in the proxy ([docs/custom-domains.md](custom-domains.md)). Until then custom domains stay off.
 - [ ] Push to `main`.
 - [ ] Cloudflare: send `www.vialb.link` to `vialb.link` with a 301 (it answers 503 today) and turn on Always Use HTTPS.
 - [ ] Google Search Console: add the domain with a DNS record, submit `https://vialb.link/sitemap.xml`, ask for indexing. Then import it into Bing Webmaster Tools.
@@ -41,8 +46,8 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 
 ## Big tasks, each needs a go
 
-1. **Custom domains** (next, recommended). Every large competitor has them, and it is the one real gap. Needs a domain table, ownership check by DNS record, the redirect route looking at the host, certificates for each domain on the server (Caddy on-demand TLS or Cloudflare for SaaS), and the QR, bio and API parts that build addresses from `SITE_URL`.
-2. **Webhooks** on click thresholds, expiry, limit reached and broken destinations. Signed requests, retries, a delivery log.
+1. ~~Custom domains~~: done as task 19. Open: adding verified domains to Cloudflare for SaaS automatically, and domain endpoints in the REST API.
+2. **Webhooks** (next, recommended) on click thresholds, expiry, limit reached and broken destinations. Signed requests, retries, a delivery log.
 3. **Bio pages in the REST API**, with confirmation emails for sign-ups.
 4. **Languages**, Arabic first (right to left), then French. All interface text is in the components today.
 5. **Moderation**: reporting a bio page or link, and an admin queue. Names are covered (task 16), the admin log and Turnstile on sign-up by task 18; display names and page texts are not.

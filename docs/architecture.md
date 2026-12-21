@@ -96,6 +96,9 @@ flowchart TD
 - The click is written with Next's `after()` once the response is sent; failures
   are logged, never surfaced to the visitor.
 - `HEAD` requests (link checkers) are answered without consuming access: `410` for gone links, `404` for unknown or deleted ones.
+- On a [custom domain](custom-domains.md) the proxy lets only short links, their pictures and the bare address
+  through. The handler looks the host up (`DomainService.forHost`, cached for 30 s) and answers only links on that
+  domain; the site's own address answers every link.
 - Gone and not-found pages are static HTML from the handler (Next 16 has no page-status API) and can carry instance branding;
   see [Gone pages, preview page, branding and admin 2FA](gone-pages-and-previews.md).
 
@@ -121,6 +124,8 @@ erDiagram
   links ||--o| bio_buttons : "behind"
   workspaces ||--o{ folders : groups
   folders ||--o{ links : files
+  workspaces ||--o{ domains : "custom domains"
+  domains ||--o{ links : serves
   links ||--o{ clicks : records
   links ||--o| link_previews : "page behind it"
   clicks ||--o| conversions : "may convert once"
@@ -132,6 +137,7 @@ erDiagram
     text user_id FK "creator (set null when they leave)"
     text kind "link or bio_button (hidden from lists)"
     uuid folder_id FK "at most one folder; set null when it is deleted"
+    uuid domain_id FK "custom domain it is served on; set null when it is deleted"
     text_array tags "normalized labels, GIN indexed"
     jsonb routing_rules "ordered smart-routing rules, [] by default"
     jsonb card_design "social card: template, palette, text; null = none"
@@ -171,6 +177,14 @@ erDiagram
     uuid id PK "uuidv7"
     uuid workspace_id FK
     text name "unique per workspace, case-insensitive"
+  }
+  domains {
+    uuid id PK "uuidv7"
+    uuid workspace_id FK
+    text hostname "lowercase ASCII; unique per workspace, and among verified domains"
+    text verification_token "the TXT record proves control"
+    timestamptz verified_at "null until proven; only verified domains answer"
+    text root_redirect_url "where the bare domain goes; null = the site"
   }
   bio_profiles {
     text user_id PK "one page per user"
@@ -237,7 +251,8 @@ a link is decided in one place, `assertCanManageLink`, from the actor's workspac
 `links.user_id` is only the creator. See [Teams](teams.md).
 
 Folders ([Folders and moving links](folders.md)) are a flat, per-workspace grouping: `links.folder_id` points at one,
-and deleting a folder just clears it. A/B splits live inside the `routing_rules` JSON ([Smart routing](smart-routing.md)),
+and deleting a folder just clears it. Custom domains ([Custom domains](custom-domains.md)) work the same way through
+`links.domain_id`; codes stay unique across the site, so a domain only adds an address. A/B splits live inside the `routing_rules` JSON ([Smart routing](smart-routing.md)),
 so they need no table.
 
 Conversions ([Conversion tracking](conversions.md)) hold no personal data and cascade from their click, which is how

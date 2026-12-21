@@ -1,5 +1,6 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
+import { normalizeHostname } from "@/lib/domains";
 
 const bool = (fallback: boolean) => z.stringbool().default(fallback);
 const optionalString = z.string().min(1).optional();
@@ -34,6 +35,28 @@ export const env = createEnv({
     EMAIL_FROM: optionalString,
     /** Shown on the public pages, for questions and for reporting a link or page. */
     CONTACT_EMAIL: z.email().optional(),
+
+    /**
+     * Turns custom domains on: the host name workspaces point their own domain at with a CNAME record (for example
+     * `domains.example.com`). Unset = no custom domains.
+     */
+    CUSTOM_DOMAINS_TARGET: z
+      .string()
+      .trim()
+      .min(1)
+      .optional()
+      .transform((value, ctx) => {
+        if (value === undefined) return undefined;
+        const { hostname } = normalizeHostname(value);
+        if (hostname === null) {
+          ctx.addIssue({
+            code: "custom",
+            message: "CUSTOM_DOMAINS_TARGET must be a host name, such as domains.example.com",
+          });
+          return z.NEVER;
+        }
+        return hostname;
+      }),
 
     ALLOW_ANONYMOUS_LINKS: bool(false),
     ALLOW_SIGNUPS: bool(true),

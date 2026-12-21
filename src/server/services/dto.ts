@@ -1,3 +1,4 @@
+import { domainBaseUrl } from "@/lib/domains";
 import { mediaUrl } from "@/lib/media";
 import type { LinkPixels } from "@/lib/pixels";
 import type { PreviewPageView } from "@/lib/preview-page";
@@ -39,6 +40,8 @@ export interface LinkDto {
   id: string;
   code: string;
   shortUrl: string;
+  /** The workspace's own domain the link is served on; `null` = this site's address. */
+  domain: { id: string; hostname: string } | null;
   destinationUrl: string;
   title: string | null;
   tags: string[];
@@ -87,8 +90,9 @@ export function linkStatus(link: Link, now: Date): LinkStatus {
   return "active";
 }
 
-export function shortUrlFor(siteUrl: string, code: string): string {
-  return `${siteUrl}/${encodeURIComponent(code)}`;
+/** The short address of a code: on its custom domain when it has one, else on this site. */
+export function shortUrlFor(siteUrl: string, code: string, hostname: string | null = null): string {
+  return `${hostname ? domainBaseUrl(hostname) : siteUrl}/${encodeURIComponent(code)}`;
 }
 
 export function toPreviewPageDto(
@@ -111,11 +115,13 @@ export function toLinkDto(
   now: Date,
   health: LinkHealth | null = null,
   folder: { id: string; name: string } | null = null,
+  domain: { id: string; hostname: string } | null = null,
 ): LinkDto {
   return {
     id: link.id,
     code: link.code,
-    shortUrl: shortUrlFor(siteUrl, link.code),
+    shortUrl: shortUrlFor(siteUrl, link.code, domain?.hostname ?? null),
+    domain,
     destinationUrl: link.destinationUrl,
     title: link.title,
     tags: link.tags,

@@ -18,6 +18,7 @@ import type { PasswordHasher } from "@/server/ports/password-hasher";
 import type { RateLimiter } from "@/server/ports/rate-limiter";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
 import { toPreviewPageDto } from "./dto";
+import { linkBaseUrl, type DomainService } from "./domain.service";
 import type { LinkPreviewService } from "./link-preview.service";
 
 export type RedirectDecision =
@@ -57,6 +58,11 @@ export type RedirectDecision =
 
 export interface RedirectRequest {
   code: string;
+  /**
+   * Set when the request came in on a custom domain: only links on that domain answer there. This site's own
+   * address answers every link, also those on a custom domain.
+   */
+  domainId?: string;
   userAgent: string | null;
   searchParams: URLSearchParams;
   /** Client IP and request headers, only used to find the visitor's country for routing rules. */
@@ -94,6 +100,8 @@ export interface RedirectServiceDeps {
   salts?: DailySaltProvider;
   /** 0 up to (not including) 1; replaced in tests to make random assignment predictable. */
   random?: () => number;
+  /** Names custom domains, so a shared link's preview shows the address that was shared. */
+  domains?: Pick<DomainService, "hostnames">;
 }
 
 /**
@@ -108,18 +116,21 @@ export class RedirectService {
   constructor(private readonly deps: RedirectServiceDeps) {}
 
   async resolve(request: RedirectRequest): Promise<RedirectDecision> {
-    const link = await this.deps.links.findByCode(request.code);
+    const link = await this.find(request.code, request.domainId);
     if (!link) return { kind: "not_found" };
     if (!link.isEnabled) return { kind: "gone", reason: "disabled" };
     if (isExpired(link.expiresAt, this.deps.clock.now())) return { kind: "gone", reason: "expired" };
 
     if (isAnyBot(request.userAgent)) {
-      const destination = (await this.deps.previews?.forApps(link)) ?? null;
+      const [destination, baseUrl] = await Promise.all([
+        this.deps.previews?.forApps(link),
+        linkBaseUrl(this.deps.domains, this.deps.siteUrl, link),
+      ]);
       const site = { name: this.deps.siteName, url: this.deps.siteUrl };
       return {
         kind: "preview",
         linkId: link.id,
-        html: renderPreviewHtml(shareMetaOf(link, destination, site)),
+        html: renderPreviewHtml(shareMetaOf(link, destination ?? null, site, baseUrl)),
       };
     }
 
@@ -236,12 +247,20 @@ export class RedirectService {
    * Side-effect-free answer for HEAD requests (link checkers must not consume access): 200 for a link that works,
    * 410 for one that is disabled, expired or out of visits, 404 for one that does not exist.
    */
-  async headStatus(code: string): Promise<200 | 404 | 410> {
-    const link = await this.deps.links.findByCode(code);
+  async headStatus(code: string, domainId?: string): Promise<200 | 404 | 410> {
+    const link = await this.find(code, domainId);
     if (!link) return 404;
     if (!link.isEnabled || isExpired(link.expiresAt, this.deps.clock.now())) return 410;
     if (link.maxClicks !== null && link.clickCount >= link.maxClicks) return 410;
     return 200;
+  }
+
+  /** The link behind a code, as seen from `domainId` (a custom domain) or from this site (`undefined`). */
+  private async find(code: string, domainId: string | undefined): Promise<Link | null> {
+    const link = await this.deps.links.findByCode(code);
+    if (!link) return null;
+    if (domainId !== undefined && link.domainId !== domainId) return null;
+    return link;
   }
 
   /** Whether a link exists and is password protected (for the password page). */

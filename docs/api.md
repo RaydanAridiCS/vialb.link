@@ -61,7 +61,7 @@ and unknown or deleted ones with `404`.
 
 | Method           | Path                                        | Description                                                                                                |
 | ---------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `POST`           | `/api/v1/links`                             | Create a link                                                                                              |
+| `POST`           | `/api/v1/links`                             | Create a link (`domainId` puts it on a [custom domain](custom-domains.md))                                 |
 | `GET`            | `/api/v1/links?cursor=&limit=&tag=&folder=` | List your links (newest first, cursor pagination, `limit` ≤ 100); filter by tag and/or folder id or `none` |
 | `POST`           | `/api/v1/links/import`                      | Create up to 100 links; one result per row ([details](folders.md#bulk-import))                             |
 | `GET` `POST`     | `/api/v1/folders`                           | List / create folders ([details](folders.md))                                                              |

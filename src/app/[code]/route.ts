@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { getContainer } from "@/server/container";
 import { databaseMonitor } from "@/server/db/monitor";
+import { requestSite } from "@/server/http/custom-domain";
 import { clientIpFrom } from "@/server/http/request-context";
 import {
   goneHtml,
@@ -46,7 +47,24 @@ async function answer(request: NextRequest, code: string): Promise<Response> {
   const userAgent = request.headers.get("user-agent");
   const searchParams = request.nextUrl.searchParams;
   const ip = clientIpFrom(request.headers);
-  const decision = await redirect.resolve({ code, userAgent, searchParams, ip, headers: request.headers });
+  // On a custom domain only its own links answer, and links back to this site must be absolute.
+  const site = await requestSite(request.headers);
+  const decision =
+    site.custom && !site.domain
+      ? ({ kind: "not_found" } as const)
+      : await redirect.resolve({
+          code,
+          userAgent,
+          searchParams,
+          ip,
+          headers: request.headers,
+          domainId: site.custom ? site.domain?.id : undefined,
+        });
+  const siteHome = site.custom ? `${env.SITE_URL}/` : "/";
+  const brandingOf = async () => {
+    const { branding } = await settings.get();
+    return site.custom ? { ...branding, homeUrl: branding.homeUrl ?? siteHome } : branding;
+  };
 
   const noStore = { "Cache-Control": "private, no-store" };
   const scheduleClick = (linkId: string, routedBy: string | null = null, clickRef: string | null = null) => {
@@ -56,7 +74,7 @@ async function answer(request: NextRequest, code: string): Promise<Response> {
 
   switch (decision.kind) {
     case "not_found": {
-      const { branding } = await settings.get();
+      const branding = await brandingOf();
       return new Response(notFoundHtml(code, branding), {
         status: 404,
         headers: {
@@ -69,7 +87,7 @@ async function answer(request: NextRequest, code: string): Promise<Response> {
     }
     case "gone": {
       // A real 410: crawlers and link checkers learn the link is gone, and the visitor sees the explanation.
-      const { branding } = await settings.get();
+      const branding = await brandingOf();
       return new Response(goneHtml(decision.reason, code, branding), {
         status: 410,
         headers: {
@@ -82,9 +100,12 @@ async function answer(request: NextRequest, code: string): Promise<Response> {
     }
     case "interstitial": {
       scheduleClick(decision.linkId, decision.routedBy, decision.clickRef);
-      const { branding } = await settings.get();
+      const branding = await brandingOf();
       const { page } = decision;
-      const html = interstitialHtml(decision.destination, code, branding, env.REFERRER_POLICY, { page });
+      const html = interstitialHtml(decision.destination, code, branding, env.REFERRER_POLICY, {
+        page,
+        siteHome,
+      });
       return new Response(html, {
         status: 200,
         headers: {
@@ -96,10 +117,12 @@ async function answer(request: NextRequest, code: string): Promise<Response> {
       });
     }
     case "password": {
+      // The password page lives on this site's own address, also for a link on a custom domain.
       const query = searchParams.toString();
+      const base = site.custom ? env.SITE_URL : "";
       return new Response(null, {
         status: 307,
-        headers: { ...noStore, Location: `/p/${encodeURIComponent(code)}${query ? `?${query}` : ""}` },
+        headers: { ...noStore, Location: `${base}/p/${encodeURIComponent(code)}${query ? `?${query}` : ""}` },
       });
     }
     case "preview":
@@ -151,9 +174,13 @@ async function answer(request: NextRequest, code: string): Promise<Response> {
 }
 
 /** Link checkers often send HEAD: answer without consuming an access or recording a click. */
-export async function HEAD(_request: NextRequest, { params }: RouteContext<"/[code]">) {
+export async function HEAD(request: NextRequest, { params }: RouteContext<"/[code]">) {
   const { code } = await params;
-  const status = await getContainer().redirect.headStatus(code);
+  const site = await requestSite(request.headers);
+  const status =
+    site.custom && !site.domain
+      ? 404
+      : await getContainer().redirect.headStatus(code, site.custom ? site.domain?.id : undefined);
   return new Response(null, {
     status,
     headers: { "Cache-Control": "private, no-store" },

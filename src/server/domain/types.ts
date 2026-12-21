@@ -44,6 +44,8 @@ export interface Link {
   title: string | null;
   /** The folder it is filed in, if any. */
   folderId: string | null;
+  /** The workspace's own domain the link is served on; `null` = this site's address. */
+  domainId: string | null;
   tags: string[];
   /** Ordered smart-routing rules; the first match replaces `destinationUrl`. */
   routingRules: RoutingRule[];
@@ -93,6 +95,7 @@ export type NewLink = Pick<Link, "code" | "destinationUrl"> &
       | "workspaceId"
       | "title"
       | "folderId"
+      | "domainId"
       | "tags"
       | "routingRules"
       | "cardDesign"
@@ -129,6 +132,7 @@ export type LinkPatch = Partial<
     | "destinationUrl"
     | "title"
     | "folderId"
+    | "domainId"
     | "tags"
     | "routingRules"
     | "cardDesign"
@@ -451,6 +455,27 @@ export interface UserSummary {
   role: string | null;
   banned: boolean | null;
 }
+
+/** A workspace's own domain for short links, such as `go.example.com`. */
+export interface Domain {
+  id: string;
+  workspaceId: string;
+  /** Lowercase, ASCII (punycode for international names), without a port or trailing dot. */
+  hostname: string;
+  /** Goes in the TXT record that proves the workspace controls the domain. */
+  verificationToken: string;
+  /** When the TXT record was found. Links can use the domain, and it answers, only once this is set. */
+  verifiedAt: Date | null;
+  lastCheckedAt: Date | null;
+  /** Where the bare domain (`https://go.example.com/`) sends visitors; `null` = this site's front page. */
+  rootRedirectUrl: string | null;
+  createdBy: string | null;
+  createdAt: Date;
+}
+
+export type NewDomain = Pick<Domain, "workspaceId" | "hostname" | "verificationToken" | "createdBy">;
+
+export type DomainPatch = Partial<Pick<Domain, "verifiedAt" | "lastCheckedAt" | "rootRedirectUrl">>;
 
 /**
  * One account as the admin area shows it. On purpose it holds no IP addresses, sessions, last-seen times or the

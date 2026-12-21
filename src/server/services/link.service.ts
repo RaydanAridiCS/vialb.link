@@ -15,7 +15,6 @@ import type {
   AdminActionDetails,
   AdminActionKind,
   Link,
-  LinkHealth,
   LinkPatch,
   LinkSort,
   LinkStatusFilter,
@@ -54,6 +53,7 @@ import type { CodeGenerator } from "@/server/ports/code-generator";
 import type { PasswordHasher } from "@/server/ports/password-hasher";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
 import type { AbuseService } from "./abuse.service";
+import type { DomainService } from "./domain.service";
 import {
   assertCanManageLink,
   isAdmin,
@@ -83,6 +83,8 @@ export interface CreateLinkCommand {
   tags?: string[];
   /** File the new link in this folder (must belong to the actor's workspace). */
   folderId?: string | null;
+  /** Serve it on one of the workspace's verified custom domains; `null` = this site's address. */
+  domainId?: string | null;
   routingRules?: RoutingRule[];
   cardDesign?: CardDesign | null;
   pixels?: LinkPixels | null;
@@ -111,6 +113,8 @@ export interface UpdateLinkCommand {
   tags?: string[];
   /** `undefined` keeps the folder, `null` takes the link out of its folder. */
   folderId?: string | null;
+  /** `undefined` keeps the domain, `null` moves the link back to this site's address. */
+  domainId?: string | null;
   /** `true` turns the public stats page on (keeping its address), `false` turns it off. */
   publicStats?: boolean;
   /** Turns conversion tracking (the `vclid` added to the destination) on or off. */
@@ -213,6 +217,8 @@ export interface LinkServiceDeps {
   media: Pick<IMediaRepository, "findById">;
   /** Where edits, disabling and deleting of other people's links by administrators are written down. */
   adminLog?: IAdminLogRepository;
+  /** Custom domains: checks a link may use one, and names them in short addresses. Without it there are none. */
+  domains?: Pick<DomainService, "assertUsable" | "hostnames">;
 }
 
 export function isReservedCode(code: string): boolean {
@@ -222,28 +228,41 @@ export function isReservedCode(code: string): boolean {
 export class LinkService {
   constructor(private readonly deps: LinkServiceDeps) {}
 
-  private dto(link: Link, health: LinkHealth | null = null): LinkDto {
-    return toLinkDto(link, this.deps.siteUrl, this.deps.clock.now(), health);
+  private async dto(link: Link): Promise<LinkDto> {
+    const [dto] = await this.dtos([link]);
+    return dto as LinkDto;
   }
 
   /** DTOs for a page of links, with their health records fetched in one query. */
   private async dtos(items: readonly Link[]): Promise<LinkDto[]> {
     const folderIds = [...new Set(items.flatMap((l) => (l.folderId ? [l.folderId] : [])))];
-    const [records, folders] = await Promise.all([
+    const [records, folders, hostnames] = await Promise.all([
       this.deps.health ? this.deps.health.findMany(items.map((l) => l.id)) : Promise.resolve([]),
       this.deps.folders.findManyByIds(folderIds),
+      this.deps.domains
+        ? this.deps.domains.hostnames(items.map((l) => l.domainId))
+        : new Map<string, string>(),
     ]);
     const byLink = new Map(records.map((record) => [record.linkId, record]));
     const byFolder = new Map(folders.map((f) => [f.id, { id: f.id, name: f.name }]));
-    return items.map((link) =>
-      toLinkDto(
+    return items.map((link) => {
+      const hostname = link.domainId ? hostnames.get(link.domainId) : undefined;
+      return toLinkDto(
         link,
         this.deps.siteUrl,
         this.deps.clock.now(),
         byLink.get(link.id) ?? null,
         link.folderId ? (byFolder.get(link.folderId) ?? null) : null,
-      ),
-    );
+        link.domainId && hostname ? { id: link.domainId, hostname } : null,
+      );
+    });
+  }
+
+  /** A custom domain the new or edited link may use: verified, and the link's workspace's own. */
+  private async assertDomain(workspaceId: string | null, domainId: string): Promise<void> {
+    if (!this.deps.domains)
+      throw new ValidationError("Custom domains are not available", { field: "domainId" });
+    await this.deps.domains.assertUsable(workspaceId, domainId);
   }
 
   /** A folder the new or edited link may be filed in: it must belong to the link's workspace. */
@@ -310,6 +329,10 @@ export class LinkService {
       if (anonymous) throw new ValidationError("Sign in to use folders");
       await this.assertFolder(actor.kind === "user" ? actor.workspace.id : null, cmd.folderId);
     }
+    if (cmd.domainId) {
+      if (anonymous) throw new ValidationError("Sign in to use your own domain");
+      await this.assertDomain(actor.kind === "user" ? actor.workspace.id : null, cmd.domainId);
+    }
     if (anonymous && (cmd.previewInterstitial || cmd.previewPage)) {
       throw new ValidationError("Sign in to add a preview page");
     }
@@ -373,6 +396,7 @@ export class LinkService {
       title: cmd.title?.trim() || null,
       tags: this.cleanTags(cmd.tags),
       folderId: cmd.folderId ?? null,
+      domainId: cmd.domainId ?? null,
       routingRules: await this.cleanRouting(cmd.routingRules, [], assertDestination),
       cardDesign: this.cleanCard(cmd.cardDesign),
       pixels: this.cleanPixels(cmd.pixels, Boolean(cmd.password)),
@@ -758,6 +782,12 @@ export class LinkService {
       if (cmd.folderId !== null) await this.assertFolder(link.workspaceId, cmd.folderId);
       patch.folderId = cmd.folderId;
     }
+    if (cmd.domainId !== undefined && cmd.domainId !== link.domainId) {
+      if (link.kind !== "link")
+        throw new ValidationError("Bio page links stay on this site", { field: "domainId" });
+      if (cmd.domainId !== null) await this.assertDomain(link.workspaceId, cmd.domainId);
+      patch.domainId = cmd.domainId;
+    }
     if (cmd.cardDesign !== undefined) patch.cardDesign = this.cleanCard(cmd.cardDesign);
     // Pixels and a password exclude each other, so check the result of this edit, not just the new field.
     const willHavePassword = cmd.password === undefined ? link.passwordHash !== null : cmd.password !== null;
@@ -1012,7 +1042,7 @@ export class LinkService {
   async exportForUser(actor: Actor): Promise<LinkDto[]> {
     const user = requireUser(actor);
     const links = await this.deps.links.listAllByUser(user.userId);
-    return links.map((l) => this.dto(l));
+    return this.dtos(links);
   }
 
   async overview(actor: Actor) {

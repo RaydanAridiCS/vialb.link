@@ -46,6 +46,7 @@ export const createLinkAction = authActionClient
         title: emptyToNull(input.title),
         tags: input.tags,
         folderId: input.folderId || null,
+        domainId: input.domainId || null,
         routingRules: input.routingRules,
         cardDesign: input.cardDesign,
         pixels: input.pixels,
@@ -101,6 +102,8 @@ export const updateLinkAction = authActionClient
       title: emptyToNull(input.title),
       tags: input.tags,
       folderId: input.folderId || null,
+      // Left out when the form had no domain field, so the link keeps the domain it has.
+      domainId: input.domainId === undefined ? undefined : input.domainId || null,
       routingRules: input.routingRules,
       cardDesign: input.cardDesign,
       pixels: input.pixels,

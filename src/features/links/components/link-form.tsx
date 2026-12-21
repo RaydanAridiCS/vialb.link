@@ -39,6 +39,7 @@ import {
   type AccessLimitPreset,
   type ExpirationPreset,
 } from "@/lib/constants";
+import { domainBaseUrl } from "@/lib/domains";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import {
   DEFAULT_QR_ECC,
@@ -74,6 +75,8 @@ export interface LinkFormValues {
   tags: string[];
   /** A folder id, or an empty string for none. */
   folderId: string;
+  /** A custom domain id, or an empty string for this site's address. */
+  domainId: string;
   routingRules: RoutingRule[];
   cardDesign: CardDesign | null;
   /** Empty strings mean "none". */
@@ -139,6 +142,7 @@ function defaultsFor(link?: LinkDto): LinkFormValues {
     title: link?.title ?? "",
     tags: link?.tags ?? [],
     folderId: link?.folder?.id ?? "",
+    domainId: link?.domain?.id ?? "",
     routingRules: link?.routingRules ?? [],
     cardDesign: link?.cardDesign ?? null,
     pixels: { meta: link?.pixels?.meta ?? "", google: link?.pixels?.google ?? "" },
@@ -168,6 +172,7 @@ export function LinkForm({
   pixelsEnabled = false,
   tagSuggestions,
   folders = [],
+  domains = [],
   branding = {},
   destination = null,
   readsWebsites = false,
@@ -180,6 +185,8 @@ export function LinkForm({
   tagSuggestions?: string[];
   /** The workspace's folders. */
   folders?: { id: string; name: string }[];
+  /** The workspace's verified custom domains. Without any, links use this site's address and no field shows. */
+  domains?: { id: string; hostname: string }[];
   /** The instance's look, for the preview of the preview page. */
   branding?: InstanceBranding;
   /** What is already known about the page behind a saved link. */
@@ -238,6 +245,8 @@ export function LinkForm({
       title: values.title,
       tags: values.tags,
       folderId: values.folderId,
+      // Only sent when the field is shown, so a link keeps its domain while custom domains are off.
+      domainId: domains.length > 0 ? values.domainId : undefined,
       routingRules: values.routingRules,
       cardDesign: values.cardDesign,
       pixels: values.pixels,
@@ -308,7 +317,10 @@ export function LinkForm({
     .join(", ")
     .replace(/^./, (first) => first.toUpperCase());
 
-  const previewUrl = link?.shortUrl ?? `${siteUrl}/${customCode || "your-code"}`;
+  const chosenDomain = domains.find((domain) => domain.id === values.domainId);
+  const baseUrl = chosenDomain ? domainBaseUrl(chosenDomain.hostname) : siteUrl;
+  const previewUrl =
+    link && domains.length === 0 ? link.shortUrl : `${baseUrl}/${link?.code ?? (customCode || "your-code")}`;
 
   const warning = link ? link.previewPage?.warning : showPreview ? previewDraft.warning : "none";
   const discretion = hasPassword ? "password" : (warning ?? "none") !== "none" ? "warning" : null;
@@ -322,7 +334,7 @@ export function LinkForm({
     values,
     destination: website.preview,
     discretion,
-    siteHost: new URL(siteUrl).host,
+    siteHost: new URL(baseUrl).host,
     code: new URL(previewUrl).pathname.slice(1),
   });
 
@@ -353,6 +365,41 @@ export function LinkForm({
                     </FormItem>
                   )}
                 />
+                {domains.length > 0 ? (
+                  <FormField
+                    control={form.control}
+                    name="domainId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel htmlFor="link-domain">Domain</FormLabel>
+                        <Select
+                          value={field.value || "site"}
+                          onValueChange={(value) => field.onChange(value === "site" ? "" : value)}
+                        >
+                          <FormControl>
+                            <SelectTrigger id="link-domain" className="w-full" data-testid="link-domain">
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="site">{new URL(siteUrl).host}</SelectItem>
+                            {domains.map((domain) => (
+                              <SelectItem key={domain.id} value={domain.id}>
+                                {domain.hostname}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          {mode === "edit"
+                            ? "Moving the link off a custom domain stops its address there. It always works on this site too."
+                            : "Where the short link lives. It always works on this site too."}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ) : null}
                 {mode === "create" ? (
                   <FormField
                     control={form.control}
@@ -362,7 +409,7 @@ export function LinkForm({
                         <FormLabel>Custom code (optional)</FormLabel>
                         <div className="flex items-center">
                           <span className="flex h-12 items-center rounded-l-lg border border-r-0 border-input bg-muted px-3.5 text-base text-muted-foreground">
-                            {siteUrl.replace(/^https?:\/\//, "")}/
+                            {baseUrl.replace(/^https?:\/\//, "")}/
                           </span>
                           <FormControl>
                             <Input

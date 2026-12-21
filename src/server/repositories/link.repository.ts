@@ -43,8 +43,8 @@ export interface ILinkRepository {
     filter?: LinkCursorFilter,
   ): Promise<CursorPage<Link>>;
   /**
-   * Hands live links of `fromWorkspaceId` to `toWorkspaceId` and takes them out of any folder (folders belong to a
-   * workspace). Everything else about a link, clicks included, stays. Returns how many moved.
+   * Hands live links of `fromWorkspaceId` to `toWorkspaceId` and takes them out of any folder and off any custom
+   * domain (both belong to a workspace). Everything else about a link, clicks included, stays. Returns how many moved.
    */
   /** Their preview-page pictures move with them. */
   moveToWorkspace(ids: readonly string[], fromWorkspaceId: string, toWorkspaceId: string): Promise<number>;

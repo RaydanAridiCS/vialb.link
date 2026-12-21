@@ -19,6 +19,7 @@ import type { CardDesign } from "@/lib/social-card";
 import type { LinkKind } from "@/server/domain/types";
 import { v7 as uuidv7 } from "uuid";
 import { user } from "./auth";
+import { domains } from "./domains";
 import { folders } from "./folders";
 import { media } from "./media";
 import { workspaces } from "./workspaces";
@@ -41,6 +42,8 @@ export const links = pgTable(
     title: text("title"),
     /** The folder the link is filed in; `null` = none. Deleting the folder clears it. */
     folderId: uuid("folder_id").references(() => folders.id, { onDelete: "set null" }),
+    /** The workspace's own domain the link is served on; `null` = this site. Deleting the domain clears it. */
+    domainId: uuid("domain_id").references(() => domains.id, { onDelete: "set null" }),
     /** Normalized (lowercase) labels used to group and filter links in the dashboard. */
     tags: text("tags")
       .array()
@@ -99,6 +102,9 @@ export const links = pgTable(
     index("links_workspace_created_idx").on(t.workspaceId, t.createdAt.desc()),
     index("links_expires_at_idx").on(t.expiresAt),
     index("links_folder_idx").on(t.folderId),
+    index("links_domain_idx")
+      .on(t.domainId)
+      .where(sql`${t.domainId} is not null`),
     index("links_tags_idx").using("gin", t.tags),
     index("links_preview_media_idx")
       .on(t.previewMediaId)

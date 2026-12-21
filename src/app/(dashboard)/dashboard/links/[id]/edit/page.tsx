@@ -7,6 +7,7 @@ import { PreviewPageCard } from "@/features/links/components/preview-page-card";
 import { PublicStatsCard } from "@/features/links/components/public-stats-card";
 import {
   loadDestinationPreview,
+  loadDomains,
   loadFolders,
   loadOwnedLink,
   loadTagSuggestions,
@@ -21,11 +22,12 @@ export default async function EditLinkPage({ params }: PageProps<"/dashboard/lin
   const { id } = await params;
   await requireLinkWriterPage();
   const { linkPreviews, settings: instance } = getContainer();
-  const [link, tagSuggestions, settings, folders] = await Promise.all([
+  const [link, tagSuggestions, settings, folders, domains] = await Promise.all([
     loadOwnedLink(id),
     loadTagSuggestions(),
     instance.get(),
     loadFolders(),
+    loadDomains(),
   ]);
   const destination = await loadDestinationPreview(link.id);
   return (
@@ -37,6 +39,7 @@ export default async function EditLinkPage({ params }: PageProps<"/dashboard/lin
         pixelsEnabled={settings.pixelsEnabled}
         tagSuggestions={tagSuggestions}
         folders={folders}
+        domains={domains}
         destination={destination}
         readsWebsites={linkPreviews.isEnabled()}
       />

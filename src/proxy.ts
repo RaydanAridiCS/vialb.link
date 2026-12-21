@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { RESERVED_CODES } from "@/lib/constants";
 import { currentDatabaseProblem, DATABASE_RETRY_AFTER_SECONDS, needsDatabase } from "@/lib/db-status";
+import { hostOfRequest, isOwnHost, siteHostsOf } from "@/lib/domains";
 import { EMBED_FRAME_HOSTS } from "@/lib/embeds";
 import { RETURN_PATH_HEADER } from "@/lib/return-path";
 import { staticPageCsp, unavailableHtml } from "@/lib/static-pages";
@@ -11,13 +12,6 @@ import { staticPageCsp, unavailableHtml } from "@/lib/static-pages";
  * variables are validated at startup by src/lib/env.ts.
  */
 export function proxy(request: NextRequest) {
-  // Bio pages live at /@handle (rewritten to /u/handle, see next.config.ts). Send the
-  // internal path and the percent-encoded form to the canonical URL.
-  const handle =
-    /^\/u\/([A-Za-z0-9_]{1,50})\/?$/.exec(request.nextUrl.pathname)?.[1] ??
-    /^\/%40([A-Za-z0-9_]{1,50})\/?$/.exec(request.nextUrl.pathname)?.[1];
-  if (handle) return NextResponse.redirect(new URL(`/@${handle}`, process.env.SITE_URL ?? request.url), 308);
-
   const isDev = process.env.NODE_ENV === "development";
   const siteUrl = process.env.SITE_URL ?? "";
 
@@ -26,6 +20,15 @@ export function proxy(request: NextRequest) {
   // proxy set one here it would replace theirs, so those responses get the other headers only.
   const segment = /^\/([A-Za-z0-9_-]{1,50})$/.exec(request.nextUrl.pathname)?.[1];
   const isShortCode = segment !== undefined && !RESERVED_CODES.has(segment.toLowerCase());
+
+  if (onCustomDomain(request)) return customDomainResponse(request, isShortCode, isDev);
+
+  // Bio pages live at /@handle (rewritten to /u/handle, see next.config.ts). Send the
+  // internal path and the percent-encoded form to the canonical URL.
+  const handle =
+    /^\/u\/([A-Za-z0-9_]{1,50})\/?$/.exec(request.nextUrl.pathname)?.[1] ??
+    /^\/%40([A-Za-z0-9_]{1,50})\/?$/.exec(request.nextUrl.pathname)?.[1];
+  if (handle) return NextResponse.redirect(new URL(`/@${handle}`, process.env.SITE_URL ?? request.url), 308);
 
   // A server action answers for itself, in the form it was sent from; a page in its place would lose that form.
   if (
@@ -84,6 +87,50 @@ export function proxy(request: NextRequest) {
     response.headers.set("Referrer-Policy", "no-referrer");
   }
   return withSecurityHeaders(response, { isDev, siteUrl });
+}
+
+/** Where the bare address of a custom domain is answered (src/app/api/domains/root/route.ts). */
+const DOMAIN_ROOT_PATH = "/api/domains/root";
+/** Asked by the server itself (health checks, the certificate check), under whatever name it reaches the app. */
+const ANY_HOST_PATHS = new Set(["/api/health", "/api/domains/tls-check"]);
+
+/** Whether the request came in on someone's own domain rather than on this site (see docs/custom-domains.md). */
+function onCustomDomain(request: NextRequest): boolean {
+  if (!process.env.CUSTOM_DOMAINS_TARGET || ANY_HOST_PATHS.has(request.nextUrl.pathname)) return false;
+  const host = hostOfRequest(request.headers.get("host") ?? request.nextUrl.host);
+  if (host === null) return false;
+  return !isOwnHost(host, siteHostsOf(process.env.SITE_URL, process.env.BETTER_AUTH_URL));
+}
+
+/**
+ * A custom domain serves short links, the pictures their preview pages show, and its bare address. Everything else
+ * (sign-in included) stays on this site's own address, where its cookies live, so a domain someone points here can
+ * never show this site's pages under their name. Which links answer is decided by the redirect route.
+ */
+function customDomainResponse(request: NextRequest, isShortCode: boolean, isDev: boolean): NextResponse {
+  const { pathname } = request.nextUrl;
+  // No HSTS: the domain belongs to someone else, and they decide how it is served.
+  const headers = { isDev, siteUrl: "" };
+  const serves = pathname === "/" || isShortCode || pathname.startsWith("/api/media/");
+  if (!serves) {
+    return withSecurityHeaders(
+      new NextResponse("Not found", {
+        status: 404,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+      }),
+      headers,
+    );
+  }
+  if (
+    currentDatabaseProblem() !== null &&
+    needsDatabase(pathname === "/" ? DOMAIN_ROOT_PATH : pathname, isShortCode)
+  ) {
+    return withSecurityHeaders(unavailable(pathname), headers);
+  }
+  if (pathname === "/") {
+    return withSecurityHeaders(NextResponse.rewrite(new URL(DOMAIN_ROOT_PATH, request.url)), headers);
+  }
+  return withSecurityHeaders(NextResponse.next(), headers);
 }
 
 /** 503 asks browsers and search engines to come back, instead of treating the page as broken or gone. */

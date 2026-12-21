@@ -1,6 +1,7 @@
 import "server-only";
 import { Redis } from "ioredis";
 import { APP_NAME } from "@/lib/constants";
+import { siteHostsOf } from "@/lib/domains";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { Argon2PasswordHasher } from "@/server/adapters/argon2-password-hasher";
@@ -16,6 +17,7 @@ import { HttpLinktreeReader } from "@/server/adapters/linktree-reader";
 import { ConsoleMailer, ResendMailer } from "@/server/adapters/mailers";
 import { HttpPageReader } from "@/server/adapters/page-reader";
 import { SharpImageProcessor } from "@/server/adapters/sharp-image-processor";
+import { SystemDnsResolver } from "@/server/adapters/dns-resolver";
 import { HttpUrlProbe } from "@/server/adapters/url-probe";
 import { MemoryRateLimiter, RedisRateLimiter } from "@/server/adapters/rate-limiters";
 import { db } from "@/server/db/client";
@@ -29,6 +31,7 @@ import { DrizzleBioViewRepository } from "@/server/repositories/drizzle/bio-view
 import { DrizzleApiKeyRepository } from "@/server/repositories/drizzle/api-key.repository.drizzle";
 import { DrizzleClickRepository } from "@/server/repositories/drizzle/click.repository.drizzle";
 import { DrizzleConversionRepository } from "@/server/repositories/drizzle/conversion.repository.drizzle";
+import { DrizzleDomainRepository } from "@/server/repositories/drizzle/domain.repository.drizzle";
 import { DrizzleFolderRepository } from "@/server/repositories/drizzle/folder.repository.drizzle";
 import { DrizzleJobRepository } from "@/server/repositories/drizzle/job.repository.drizzle";
 import { DrizzleEmailDeliveryRepository } from "@/server/repositories/drizzle/email-delivery.repository.drizzle";
@@ -48,6 +51,7 @@ import { BioService } from "@/server/services/bio.service";
 import { BioAudienceService } from "@/server/services/bio-audience.service";
 import { BioImportService } from "@/server/services/bio-import.service";
 import { BioInsightsService } from "@/server/services/bio-insights.service";
+import { DomainService } from "@/server/services/domain.service";
 import { FolderService } from "@/server/services/folder.service";
 import { HealthMonitorService } from "@/server/services/health-monitor.service";
 import { JobRunner, type Job } from "@/server/jobs/job-runner";
@@ -98,6 +102,7 @@ function buildContainer() {
     deliveries: new DrizzleEmailDeliveryRepository(db),
     conversions: new DrizzleConversionRepository(db),
     folders: new DrizzleFolderRepository(db),
+    domains: new DrizzleDomainRepository(db),
     media: new DrizzleMediaRepository(db),
     adminLog: new DrizzleAdminLogRepository(db),
   };
@@ -156,6 +161,15 @@ function buildContainer() {
         : new NoopCaptchaVerifier(),
   });
 
+  const domains = new DomainService({
+    domains: repos.domains,
+    dns: new SystemDnsResolver(),
+    clock,
+    abuse,
+    target: env.CUSTOM_DOMAINS_TARGET ?? null,
+    siteHosts: siteHostsOf(env.SITE_URL, env.BETTER_AUTH_URL),
+  });
+
   const hasher = new Argon2PasswordHasher();
   const links = new LinkService({
     links: repos.links,
@@ -171,6 +185,7 @@ function buildContainer() {
     workspaces: repos.workspaces,
     media: repos.media,
     adminLog: repos.adminLog,
+    domains,
   });
 
   const linkPreviews = new LinkPreviewService({
@@ -312,6 +327,7 @@ function buildContainer() {
       emergencyOff: env.ADMIN_2FA_EMERGENCY_OFF,
     }),
     folders: new FolderService({ folders: repos.folders }),
+    domains,
     media,
     workspaces,
     settings,
@@ -330,6 +346,7 @@ function buildContainer() {
       geo,
       pixelsEnabled: async () => (await settings.get()).pixelsEnabled,
       salts,
+      domains,
     }),
     analytics: new AnalyticsService({
       clicks: repos.clicks,
@@ -371,8 +388,8 @@ function buildContainer() {
       clock,
       logger,
     }),
-    card: new CardService({ linkRepo: repos.links, siteUrl, clock, previews: linkPreviews, media }),
-    qr: new QrService({ links, linkRepo: repos.links, siteUrl, media }),
+    card: new CardService({ linkRepo: repos.links, siteUrl, clock, previews: linkPreviews, media, domains }),
+    qr: new QrService({ links, linkRepo: repos.links, siteUrl, media, domains }),
     apiKeys: new ApiKeyService({
       apiKeys: repos.apiKeys,
       users: repos.users,

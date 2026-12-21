@@ -230,7 +230,8 @@ export class DrizzleLinkRepository implements ILinkRepository {
     return this.db.transaction(async (tx) => {
       const rows = await tx
         .update(links)
-        .set({ workspaceId: toWorkspaceId, folderId: null })
+        // Folders and domains belong to a workspace: a moved link leaves both behind.
+        .set({ workspaceId: toWorkspaceId, folderId: null, domainId: null })
         .where(
           and(
             inArray(links.id, [...ids]),

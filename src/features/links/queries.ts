@@ -14,6 +14,12 @@ export async function loadTagSuggestions(): Promise<string[]> {
 }
 
 /** The workspace's folders, for the link form's folder picker. */
+/** The verified custom domains links in the current workspace can use; empty when custom domains are off. */
+export async function loadDomains(): Promise<{ id: string; hostname: string }[]> {
+  const { actor } = await requireSession();
+  return (await getContainer().domains.usable(actor)).map((d) => ({ id: d.id, hostname: d.hostname }));
+}
+
 export async function loadFolders(): Promise<{ id: string; name: string; linkCount: number }[]> {
   const { actor } = await requireSession();
   return (await getContainer().folders.list(actor)).map((f) => ({

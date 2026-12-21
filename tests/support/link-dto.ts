@@ -10,6 +10,7 @@ export function makeLinkDto(overrides: Partial<LinkDto> = {}): LinkDto {
     id: `00000000-0000-4000-8000-${String(counter).padStart(12, "0")}`,
     code,
     shortUrl: `https://sho.rt/${code}`,
+    domain: null,
     destinationUrl: `https://example.com/${code}`,
     title: null,
     tags: [],

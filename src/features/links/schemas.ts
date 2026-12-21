@@ -213,6 +213,8 @@ const linkFieldsShape = {
   tags: tagsSchema,
   /** A folder id, or an empty string for none. */
   folderId: z.string().max(50).optional(),
+  /** A custom domain id, an empty string for this site, or left out to keep the link's domain. */
+  domainId: z.string().max(50).optional(),
   routingRules: routingRulesSchema.optional(),
   cardDesign: cardDesignSchema.nullable().optional(),
   pixels: pixelsSchema.nullable().optional(),
@@ -361,6 +363,7 @@ export const DEFAULT_LINK_FORM: CreateLinkFormValues = {
   title: "",
   tags: [],
   folderId: "",
+  domainId: "",
   routingRules: [],
   cardDesign: null,
   pixels: null,

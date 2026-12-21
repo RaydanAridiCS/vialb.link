@@ -2,6 +2,7 @@ export * from "./admin-log";
 export * from "./auth";
 export * from "./bio";
 export * from "./conversions";
+export * from "./domains";
 export * from "./folders";
 export * from "./jobs";
 export * from "./link-health";

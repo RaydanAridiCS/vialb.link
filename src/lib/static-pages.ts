@@ -207,6 +207,8 @@ export interface InterstitialOptions {
   page?: PreviewPageView | null;
   /** For the editor: the page can be looked at but nothing in it can be used. */
   inert?: boolean;
+  /** Where "do not continue" leads: this site's front page (absolute on a custom domain). */
+  siteHome?: string;
 }
 
 /**
@@ -220,7 +222,7 @@ export function interstitialHtml(
   branding: InstanceBranding = {},
   /** The instance's `REFERRER_POLICY`, applied to the Continue link like it is to redirects. */
   referrerPolicy = "strict-origin-when-cross-origin",
-  { page: own = null, inert = false }: InterstitialOptions = {},
+  { page: own = null, inert = false, siteHome = "/" }: InterstitialOptions = {},
 ): string {
   const parts = describeDestination(destination);
   const host = escapeHtml(parts.host);
@@ -250,7 +252,7 @@ export function interstitialHtml(
   <p class="actions"><a class="button" dir="auto" data-testid="interstitial-continue" href="${escapeHtml(safe)}" rel="noopener nofollow" referrerpolicy="${escapeHtml(referrerPolicy)}">${escapeHtml(button.text)}</a>${
     button.showHost ? ` <span class="goes" data-testid="interstitial-goes">goes to ${host}</span>` : ""
   }</p>
-  <a class="quiet" href="/">Do not continue, go to ${escapeHtml(branding.brandName ?? APP_NAME)} instead</a>`,
+  <a class="quiet" href="${escapeHtml(siteHome)}">Do not continue, go to ${escapeHtml(branding.brandName ?? APP_NAME)} instead</a>`,
     branding,
     testId: "interstitial",
     home: false,

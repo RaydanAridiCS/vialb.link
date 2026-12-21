@@ -46,6 +46,10 @@ export const apiCreateLinkSchema = z
     folderId: z.uuid().nullable().optional().meta({
       description: "File the link in one of your workspace's folders (see `/api/v1/folders`)",
     }),
+    domainId: z.uuid().nullable().optional().meta({
+      description:
+        "Serve the link on one of your workspace's verified custom domains; omit or `null` for this site's address",
+    }),
     tags: tags.optional().meta({
       description: "Labels for grouping links; stored lowercase",
       example: ["promo", "client-work"],
@@ -114,6 +118,10 @@ export const apiUpdateLinkSchema = z
     tags: tags.optional().meta({ description: "Replaces all tags; omit to keep them" }),
     folderId: z.uuid().nullable().optional().meta({
       description: "Moves the link to a folder; `null` takes it out of its folder, omit to keep it",
+    }),
+    domainId: z.uuid().nullable().optional().meta({
+      description:
+        "Moves the link to a verified custom domain; `null` moves it back to this site's address, omit to keep it",
     }),
     routingRules: routingRulesSchema
       .optional()
@@ -264,6 +272,10 @@ export const linkSchema = z
     id: z.uuid(),
     code: z.string(),
     shortUrl: z.url(),
+    domain: z
+      .object({ id: z.uuid(), hostname: z.string() })
+      .nullable()
+      .meta({ description: "The custom domain the link is served on; `null` for this site's address" }),
     destinationUrl: z.url(),
     title: z.string().nullable(),
     tags: z.array(z.string()),
@@ -403,6 +415,7 @@ export function toCreateCommand(input: z.output<typeof apiCreateLinkSchema>): Cr
     title: input.title ?? null,
     tags: input.tags,
     folderId: input.folderId,
+    domainId: input.domainId,
     routingRules: input.routingRules,
     cardDesign: input.cardDesign,
     pixels: input.pixels,
@@ -432,6 +445,7 @@ export function toUpdateCommand(input: z.output<typeof apiUpdateLinkSchema>): Up
     title: input.title,
     tags: input.tags,
     folderId: input.folderId,
+    domainId: input.domainId,
     routingRules: input.routingRules,
     cardDesign: input.cardDesign,
     pixels: input.pixels,

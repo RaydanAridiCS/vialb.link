@@ -41,6 +41,7 @@ These were consciously left out of the first release or only partially done:
 - Remotion project for reels and pictures
 - Launch hardening: pool settings, startup config warnings, Redis fail-open, Sentry (opt-in), encrypted backups
 - Admin: a page per account, an admin log, Turnstile on sign-up, the admin plugin's HTTP endpoints closed
+- Custom domains per workspace, verified with a TXT record, with a certificate check for Caddy on-demand TLS
 
 ## Next
 
@@ -52,7 +53,7 @@ These were consciously left out of the first release or only partially done:
 
 ## Later
 
-- Custom domains (multiple short domains per instance, per-user domains)
+- Custom domains: adding them to Cloudflare for SaaS automatically, domain endpoints in the REST API
 - Teams: per-workspace settings, audit log, SSO
 - Internationalisation of the UI
 - Aggregated rollups for very large instances (measured: not needed yet, see docs/retention.md)

@@ -34,6 +34,7 @@ export class InMemoryLinkRepository implements ILinkRepository {
       workspaceId: input.workspaceId ?? null,
       title: input.title ?? null,
       folderId: input.folderId ?? null,
+      domainId: input.domainId ?? null,
       tags: input.tags ?? [],
       routingRules: input.routingRules ?? [],
       cardDesign: input.cardDesign ?? null,
@@ -206,6 +207,7 @@ export class InMemoryLinkRepository implements ILinkRepository {
       if (row && !row.deletedAt && row.kind === "link" && row.workspaceId === fromWorkspaceId) {
         row.workspaceId = toWorkspaceId;
         row.folderId = null;
+        row.domainId = null;
         moved++;
       }
     }

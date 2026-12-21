@@ -33,18 +33,18 @@ function titleOf(link: SharedLink, destination: LinkPreview | null): string {
   return link.ogTitle ?? link.title ?? destination?.title ?? fallback;
 }
 
-/** What the automatic picture says. */
+/** What the automatic picture says. `baseUrl` is where the short link lives: this site or its custom domain. */
 export function linkCardTextOf(
   link: SharedLink,
   destination: LinkPreview | null,
-  siteUrl: string,
+  baseUrl: string,
 ): LinkCardText {
   const title = titleOf(link, destination);
   const host = hostOf(link.destinationUrl);
   return {
     title,
     note: mayDescribeDestination(link) && host !== title ? host : null,
-    address: shortUrlOf(siteUrl, link.code).replace(/^https?:\/\//, ""),
+    address: shortUrlOf(baseUrl, link.code).replace(/^https?:\/\//, ""),
   };
 }
 
@@ -57,8 +57,11 @@ export function shareMetaOf(
   link: SharedLink,
   destination: LinkPreview | null,
   site: { name: string; url: string },
+  /** Where the short link lives when that is a custom domain; the pictures are always served by this site. */
+  baseUrl: string = site.url,
 ): PreviewMeta {
-  const shortUrl = shortUrlOf(site.url, link.code);
+  const shortUrl = shortUrlOf(baseUrl, link.code);
+  const pictureUrl = shortUrlOf(site.url, link.code);
   const meta: PreviewMeta = {
     siteName: site.name,
     shortUrl,
@@ -71,7 +74,7 @@ export function shareMetaOf(
   const ours = { imageWidth: CARD_WIDTH, imageHeight: CARD_HEIGHT };
   if (link.ogImageUrl) return { ...meta, imageUrl: link.ogImageUrl };
   if (link.cardDesign) {
-    const imageUrl = `${shortUrl}/card?v=${cardVersion(link.cardDesign)}`;
+    const imageUrl = `${pictureUrl}/card?v=${cardVersion(link.cardDesign)}`;
     return { ...meta, ...ours, imageUrl, imageAlt: link.cardDesign.headline };
   }
   if (destination?.imageUrl) {
@@ -79,6 +82,6 @@ export function shareMetaOf(
     const size = imageWidth && imageHeight ? { imageWidth, imageHeight } : {};
     return { ...meta, ...size, imageUrl, imageAlt: title };
   }
-  const version = linkCardVersion(linkCardTextOf(link, destination, site.url));
-  return { ...meta, ...ours, imageUrl: `${shortUrl}/card?v=${version}`, imageAlt: meta.title };
+  const version = linkCardVersion(linkCardTextOf(link, destination, baseUrl));
+  return { ...meta, ...ours, imageUrl: `${pictureUrl}/card?v=${version}`, imageAlt: meta.title };
 }

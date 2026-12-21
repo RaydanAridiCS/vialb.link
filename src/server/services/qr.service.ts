@@ -5,7 +5,7 @@ import { composeQrSvg } from "@/lib/qr-svg";
 import type { Actor, Link } from "@/server/domain/types";
 import { ValidationError } from "@/server/errors";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
-import { shortUrlFor } from "./dto";
+import { linkBaseUrl, type DomainService } from "./domain.service";
 import type { LinkService } from "./link.service";
 import type { MediaService } from "./media.service";
 
@@ -41,6 +41,8 @@ export interface QrServiceDeps {
   linkRepo: ILinkRepository;
   siteUrl: string;
   media?: Pick<MediaService, "open">;
+  /** Names custom domains: a link on one gets a code for that address. */
+  domains?: Pick<DomainService, "hostnames">;
 }
 
 /** QR codes are rendered on demand and never stored. */
@@ -104,8 +106,9 @@ export class QrService {
     return { body: new Uint8Array(png), contentType: "image/png" };
   }
 
-  private forLink(link: Link, format: QrFormat, options: QrOptions): Promise<QrImage> {
-    return this.render(shortUrlFor(this.deps.siteUrl, link.code), format, {
+  private async forLink(link: Link, format: QrFormat, options: QrOptions): Promise<QrImage> {
+    const baseUrl = await linkBaseUrl(this.deps.domains, this.deps.siteUrl, link);
+    return this.render(`${baseUrl}/${encodeURIComponent(link.code)}`, format, {
       fg: options.fg ?? link.qrFgColor,
       bg: options.bg ?? link.qrBgColor,
       size: options.size,

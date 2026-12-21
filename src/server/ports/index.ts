@@ -1,6 +1,7 @@
 export type * from "./captcha-verifier";
 export type * from "./clock";
 export type * from "./code-generator";
+export type * from "./dns-resolver";
 export type * from "./geo-resolver";
 export type * from "./image-processor";
 export type * from "./mailer";

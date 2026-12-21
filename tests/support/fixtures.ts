@@ -5,6 +5,7 @@ import type { Actor } from "@/server/domain/types";
 import type { CaptchaVerifier } from "@/server/ports/captcha-verifier";
 import type { Clock } from "@/server/ports/clock";
 import type { CodeGenerator } from "@/server/ports/code-generator";
+import type { DnsResolver } from "@/server/ports/dns-resolver";
 import type { GeoResolver } from "@/server/ports/geo-resolver";
 import type { ImageProcessor } from "@/server/ports/image-processor";
 import type { Mailer, MailMessage } from "@/server/ports/mailer";
@@ -15,6 +16,7 @@ import type { UrlSafetyChecker } from "@/server/ports/url-safety-checker";
 import { InMemoryAdminLogRepository } from "@/server/repositories/in-memory/admin-log.repository.memory";
 import { InMemoryBioRepository } from "@/server/repositories/in-memory/bio.repository.memory";
 import { InMemoryConversionRepository } from "@/server/repositories/in-memory/conversion.repository.memory";
+import { InMemoryDomainRepository } from "@/server/repositories/in-memory/domain.repository.memory";
 import { InMemoryFolderRepository } from "@/server/repositories/in-memory/folder.repository.memory";
 import { InMemoryJobRepository } from "@/server/repositories/in-memory/job.repository.memory";
 import {
@@ -39,6 +41,7 @@ import { AdminGateService } from "@/server/services/admin-gate.service";
 import { AdminService } from "@/server/services/admin.service";
 import { AnalyticsService } from "@/server/services/analytics.service";
 import { BioService } from "@/server/services/bio.service";
+import { DomainService } from "@/server/services/domain.service";
 import { FolderService } from "@/server/services/folder.service";
 import { HealthMonitorService, type HealthMonitorDeps } from "@/server/services/health-monitor.service";
 import { CardService } from "@/server/services/card.service";
@@ -94,6 +97,24 @@ export class FakeHasher implements PasswordHasher {
 }
 
 export const SITE_URL = "https://sho.rt";
+/** Where custom domains point in tests (`CUSTOM_DOMAINS_TARGET`). */
+export const DOMAINS_TARGET = "domains.sho.rt";
+
+/** Scripted DNS: names without records have none. `down` makes every lookup fail like a dead name server. */
+export class FakeDns implements DnsResolver {
+  readonly txtRecords = new Map<string, string[]>();
+  readonly cnames = new Map<string, string[]>();
+  readonly addresses = new Map<string, string[]>();
+  down = false;
+  async txt(name: string): Promise<string[]> {
+    if (this.down) throw Object.assign(new Error("queryTxt ETIMEOUT"), { code: "ETIMEOUT" });
+    return this.txtRecords.get(name) ?? [];
+  }
+  async target(name: string): Promise<{ cnames: string[]; addresses: string[] }> {
+    if (this.down) throw Object.assign(new Error("query ETIMEOUT"), { code: "ETIMEOUT" });
+    return { cnames: this.cnames.get(name) ?? [], addresses: this.addresses.get(name) ?? [] };
+  }
+}
 
 /** Narrows a possibly-missing value in tests without a non-null assertion. */
 export function defined<T>(value: T | null | undefined, what = "value"): T {
@@ -202,6 +223,8 @@ export interface FixtureOptions {
   destinationPreviews?: boolean;
   /** `false` behaves like an instance without email delivery. */
   mailConfigured?: boolean;
+  /** `false` behaves like an instance without `CUSTOM_DOMAINS_TARGET`. */
+  customDomains?: boolean;
 }
 
 export function buildFixture(options: FixtureOptions = {}) {
@@ -209,6 +232,8 @@ export function buildFixture(options: FixtureOptions = {}) {
   const linkRepo = new InMemoryLinkRepository(() => clock.now());
   const healthRepo = new InMemoryLinkHealthRepository(linkRepo);
   const folderRepo = new InMemoryFolderRepository(linkRepo, () => clock.now());
+  const domainRepo = new InMemoryDomainRepository(linkRepo, () => clock.now());
+  const dns = new FakeDns();
   const bioRepo = new InMemoryBioRepository(() => clock.now());
   const bioViewRepo = new InMemoryBioViewRepository();
   const mediaRepo = new InMemoryMediaRepository(linkRepo, bioRepo, () => clock.now());
@@ -259,6 +284,15 @@ export function buildFixture(options: FixtureOptions = {}) {
     safety: options.safety ?? new NoopUrlSafetyChecker(),
     captcha: options.captcha ?? new NoopCaptchaVerifier(),
   });
+  const domains = new DomainService({
+    domains: domainRepo,
+    dns,
+    clock,
+    abuse,
+    target: options.customDomains === false ? null : DOMAINS_TARGET,
+    siteHosts: ["sho.rt"],
+    cacheMs: 0,
+  });
   const links = new LinkService({
     links: linkRepo,
     clock,
@@ -273,6 +307,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     workspaces: workspaceRepo,
     media: mediaRepo,
     adminLog: adminLogRepo,
+    domains,
   });
   const previewRepo = new InMemoryLinkPreviewRepository(linkRepo);
   const pages = new FakePageReader();
@@ -300,6 +335,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     pixelsEnabled: async () => (await settings.get()).pixelsEnabled,
     salts,
     random: options.random,
+    domains,
   });
   const analytics = new AnalyticsService({
     clicks: clickRepo,
@@ -414,6 +450,9 @@ export function buildFixture(options: FixtureOptions = {}) {
     }),
     folders: new FolderService({ folders: folderRepo }),
     folderRepo,
+    domains,
+    domainRepo,
+    dns,
     mediaRepo,
     images,
     media,
@@ -458,8 +497,8 @@ export function buildFixture(options: FixtureOptions = {}) {
       clock,
       logger,
     }),
-    card: new CardService({ linkRepo, siteUrl: SITE_URL, clock, previews: linkPreviews, media }),
-    qr: new QrService({ links, linkRepo, siteUrl: SITE_URL, media }),
+    card: new CardService({ linkRepo, siteUrl: SITE_URL, clock, previews: linkPreviews, media, domains }),
+    qr: new QrService({ links, linkRepo, siteUrl: SITE_URL, media, domains }),
     apiKeys: new ApiKeyService({ apiKeys: apiKeyRepo, users: userRepo, workspaces: workspaceRepo, clock }),
     adminLogRepo,
     admin: new AdminService({

@@ -58,6 +58,8 @@ export default defineConfig({
       // Specs sign people up through the form, which shows a Turnstile check when these are set.
       TURNSTILE_SITE_KEY: "",
       TURNSTILE_SECRET_KEY: "",
+      // Custom domains on, so the domain spec can ask for links under another host name.
+      CUSTOM_DOMAINS_TARGET: "domains.e2e.test",
       LOG_LEVEL: "warn",
       NEXT_TELEMETRY_DISABLED: "1",
     },

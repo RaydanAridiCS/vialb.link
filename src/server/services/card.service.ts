@@ -8,6 +8,7 @@ import { linkCardTextOf } from "@/server/lib/share-text";
 import type { Clock } from "@/server/ports/clock";
 import type { ILinkRepository } from "@/server/repositories/link.repository";
 import type { BioPageDto } from "./bio.service";
+import { linkBaseUrl, type DomainService } from "./domain.service";
 import { linkStatus } from "./dto";
 import type { LinkPreviewService } from "./link-preview.service";
 import type { MediaService } from "./media.service";
@@ -27,6 +28,8 @@ export interface CardServiceDeps {
   clock: Clock;
   previews?: Pick<LinkPreviewService, "known">;
   media?: Pick<MediaService, "open">;
+  /** Names custom domains, so a link's picture shows the address people really share. */
+  domains?: Pick<DomainService, "hostnames">;
 }
 
 /**
@@ -50,7 +53,11 @@ export class CardService {
     if (parsed?.ok) {
       return { body: await this.render(link.id, parsed.design), contentType: "image/png", filename };
     }
-    const text = linkCardTextOf(link, (await this.deps.previews?.known(link)) ?? null, this.deps.siteUrl);
+    const [known, baseUrl] = await Promise.all([
+      this.deps.previews?.known(link),
+      linkBaseUrl(this.deps.domains, this.deps.siteUrl, link),
+    ]);
+    const text = linkCardTextOf(link, known ?? null, baseUrl);
     const body = await this.keep(`${link.id}:${linkCardVersion(text)}`, () => flatPng(linkCardSvg(text)));
     return { body, contentType: "image/png", filename };
   }
