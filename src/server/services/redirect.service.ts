@@ -20,6 +20,7 @@ import type { ILinkRepository } from "@/server/repositories/link.repository";
 import { toPreviewPageDto } from "./dto";
 import { linkBaseUrl, type DomainService } from "./domain.service";
 import type { LinkPreviewService } from "./link-preview.service";
+import type { WebhookService } from "./webhook.service";
 
 export type RedirectDecision =
   | { kind: "not_found" }
@@ -102,6 +103,8 @@ export interface RedirectServiceDeps {
   random?: () => number;
   /** Names custom domains, so a shared link's preview shows the address that was shared. */
   domains?: Pick<DomainService, "hostnames">;
+  /** Hears every counted click (webhooks for click milestones and limits). Never throws. */
+  events?: Pick<WebhookService, "linkAccessed">;
 }
 
 /**
@@ -138,7 +141,8 @@ export class RedirectService {
 
     const consumed = await this.deps.links.consumeAccess(link.id);
     if (consumed === null) return { kind: "gone", reason: "limit" };
-    const { destination, routedBy } = await this.route(link, consumed, {
+    await this.deps.events?.linkAccessed(link, consumed.clickCount);
+    const { destination, routedBy } = await this.route(link, consumed.destinationUrl, {
       userAgent: request.userAgent,
       ip: request.ip ?? null,
       headers: request.headers,
@@ -299,7 +303,8 @@ export class RedirectService {
 
     const consumed = await this.deps.links.consumeAccess(link.id);
     if (consumed === null) throw new GoneError("limit");
-    const { destination, routedBy } = await this.route(link, consumed, {
+    await this.deps.events?.linkAccessed(link, consumed.clickCount);
+    const { destination, routedBy } = await this.route(link, consumed.destinationUrl, {
       userAgent: request.userAgent ?? null,
       ip: request.ip,
       headers: request.headers,

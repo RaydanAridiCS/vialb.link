@@ -10,7 +10,12 @@ import type {
   UserOverviewStats,
 } from "@/server/domain/types";
 import { UniqueViolationError } from "@/server/errors";
-import type { CodeHolder, ILinkRepository, LinkCursorFilter } from "@/server/repositories/link.repository";
+import type {
+  CodeHolder,
+  ConsumedAccess,
+  ILinkRepository,
+  LinkCursorFilter,
+} from "@/server/repositories/link.repository";
 
 /** In-memory fake for unit tests. Mirrors the Drizzle semantics, not its performance. */
 export class InMemoryLinkRepository implements ILinkRepository {
@@ -263,12 +268,39 @@ export class InMemoryLinkRepository implements ILinkRepository {
     return n;
   }
 
-  async consumeAccess(id: string): Promise<string | null> {
+  async consumeAccess(id: string): Promise<ConsumedAccess | null> {
     const row = this.rows.get(id);
     if (!row || row.deletedAt) return null;
     if (row.maxClicks !== null && row.clickCount >= row.maxClicks) return null;
     row.clickCount += 1;
-    return row.destinationUrl;
+    return { destinationUrl: row.destinationUrl, clickCount: row.clickCount };
+  }
+
+  async listExpiredBetween(
+    workspaceId: string,
+    after: Date,
+    upTo: Date,
+    limit: number,
+    afterId?: string,
+  ): Promise<Link[]> {
+    return [...this.rows.values()]
+      .filter(
+        (l) =>
+          l.workspaceId === workspaceId &&
+          !l.deletedAt &&
+          l.isEnabled &&
+          l.expiresAt !== null &&
+          (l.expiresAt > after ||
+            (afterId !== undefined && l.expiresAt.getTime() === after.getTime() && l.id > afterId)) &&
+          l.expiresAt <= upTo,
+      )
+      .sort(
+        (a, b) =>
+          (a.expiresAt?.getTime() ?? 0) - (b.expiresAt?.getTime() ?? 0) ||
+          (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+      )
+      .slice(0, limit)
+      .map((l) => ({ ...l }));
   }
 
   async findByClaimTokenHashes(hashes: readonly string[]): Promise<Link[]> {

@@ -9,6 +9,7 @@ Vialb runs a small scheduler inside the server process. There is no worker conta
 | `retention`           | every 24 hours   | Deletes old daily salts and, if set, clicks past the retention period ([retention](retention.md)) | always on (clicks only with a period)                 |
 | `link-previews`       | every 15 minutes | Reads the pages behind links again when that is due ([link previews](link-previews.md))           | `DESTINATION_PREVIEWS`                                |
 | `broken-links-digest` | every 15 minutes | Sends the weekly list of broken links                                                             | the two settings above                                |
+| `webhooks`            | every minute     | Queues link expiries, retries failed [webhook](webhooks.md) deliveries, trims the delivery log    | always on (does nothing without endpoints)            |
 
 Each job checks its own switch on every pass, so changing a setting in the admin UI takes effect
 without a restart.

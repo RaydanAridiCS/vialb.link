@@ -387,12 +387,21 @@ describe("DrizzleLinkRepository", () => {
     const link = await repo.create({ code: "limited", destinationUrl: "https://x.example", maxClicks: 10 });
     const results = await Promise.all(Array.from({ length: 50 }, () => repo.consumeAccess(link.id)));
     expect(results.filter((r) => r !== null)).toHaveLength(10);
+    // Each count goes to exactly one caller, so a milestone is seen once.
+    expect(results.flatMap((r) => (r ? [r.clickCount] : [])).sort((a, b) => a - b)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    ]);
     expect((await repo.findById(link.id))?.clickCount).toBe(10);
   });
 
   it("unlimited links always consume", async () => {
     const link = await repo.create({ code: "unlim", destinationUrl: "https://x.example" });
-    for (let i = 0; i < 3; i++) expect(await repo.consumeAccess(link.id)).toBe("https://x.example");
+    for (let i = 1; i <= 3; i++) {
+      expect(await repo.consumeAccess(link.id)).toEqual({
+        destinationUrl: "https://x.example",
+        clickCount: i,
+      });
+    }
     expect((await repo.findById(link.id))?.clickCount).toBe(3);
   });
 

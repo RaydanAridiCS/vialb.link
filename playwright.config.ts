@@ -60,6 +60,8 @@ export default defineConfig({
       TURNSTILE_SECRET_KEY: "",
       // Custom domains on, so the domain spec can ask for links under another host name.
       CUSTOM_DOMAINS_TARGET: "domains.e2e.test",
+      // Lets the webhook spec point an endpoint at a receiver on 127.0.0.1.
+      WEBHOOKS_ALLOW_PRIVATE_TARGETS: "true",
       LOG_LEVEL: "warn",
       NEXT_TELEMETRY_DISABLED: "1",
     },

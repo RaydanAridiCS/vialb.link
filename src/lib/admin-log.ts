@@ -21,6 +21,7 @@ export const JOB_LABELS: Record<string, string> = {
   "broken-links-digest": "Broken-links emails",
   retention: "Data retention",
   "media-cleanup": "Unused pictures",
+  webhooks: "Webhook deliveries",
 };
 
 const LINK_FIELD_LABELS: Record<string, string> = {

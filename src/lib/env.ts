@@ -85,6 +85,8 @@ export const env = createEnv({
     DESTINATION_PREVIEWS: bool(true),
     /** Lets the health monitor and link previews reach private addresses (intranet deployments, local tests). */
     HEALTH_ALLOW_PRIVATE_TARGETS: bool(false),
+    /** Lets webhook endpoints be on private networks or plain http (intranet deployments, local tests). */
+    WEBHOOKS_ALLOW_PRIVATE_TARGETS: bool(false),
     ADMIN_EMAIL: z.email().optional(),
 
     REDIRECT_STATUS: z

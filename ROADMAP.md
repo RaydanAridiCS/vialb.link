@@ -42,10 +42,10 @@ These were consciously left out of the first release or only partially done:
 - Launch hardening: pool settings, startup config warnings, Redis fail-open, Sentry (opt-in), encrypted backups
 - Admin: a page per account, an admin log, Turnstile on sign-up, the admin plugin's HTTP endpoints closed
 - Custom domains per workspace, verified with a TXT record, with a certificate check for Caddy on-demand TLS
+- Webhooks on click milestones, the last allowed click, expiry and broken destinations: signed (Standard Webhooks), retried, with a delivery log
 
 ## Next
 
-- Webhooks on click thresholds, expiry, limit reached
 - Bio pages: REST API, admin moderation tools, confirmation emails for sign-ups, copying pictures when importing
 - Smart routing: more conditions (language, time), CSV import columns
 - Social cards: uploaded images, free colours and logos
@@ -54,6 +54,7 @@ These were consciously left out of the first release or only partially done:
 ## Later
 
 - Custom domains: adding them to Cloudflare for SaaS automatically, domain endpoints in the REST API
+- Webhooks: REST API endpoints, events for created and edited links, switching off endpoints that keep failing
 - Teams: per-workspace settings, audit log, SSO
 - Internationalisation of the UI
 - Aggregated rollups for very large instances (measured: not needed yet, see docs/retention.md)

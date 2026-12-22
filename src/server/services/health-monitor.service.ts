@@ -13,6 +13,7 @@ import { requireLinkWriter } from "./authorization";
 import { toHealthDto, type LinkHealthDto } from "./dto";
 import type { LinkService } from "./link.service";
 import type { SettingsService } from "./settings.service";
+import type { WebhookService } from "./webhook.service";
 
 export interface HealthMonitorDeps {
   health: ILinkHealthRepository;
@@ -24,6 +25,8 @@ export interface HealthMonitorDeps {
   clock: Clock;
   logger: Logger;
   policy: HealthPolicy;
+  /** Hears links that are newly marked broken (the `link.broken` webhook). Never throws. */
+  events?: Pick<WebhookService, "linkBroken">;
   /** Links examined per scheduler pass. */
   batchSize?: number;
   /** Hosts contacted at the same time. */
@@ -113,11 +116,9 @@ export class HealthMonitorService {
     const outcome = await this.evaluate([...new Set([destination, ...extra])]);
     const health = applyOutcome(previous, outcome, this.deps.clock.now(), this.deps.policy);
     await this.deps.health.save(health);
-    return {
-      health,
-      ok: outcome.ok,
-      flaggedNow: health.state === "flagged" && previous.state !== "flagged",
-    };
+    const flaggedNow = health.state === "flagged" && previous.state !== "flagged";
+    if (flaggedNow) await this.deps.events?.linkBroken(health);
+    return { health, ok: outcome.ok, flaggedNow };
   }
 
   /** Safe Browsing first (an authoritative hit flags at once), then each target's reachability. */

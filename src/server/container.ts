@@ -18,6 +18,8 @@ import { ConsoleMailer, ResendMailer } from "@/server/adapters/mailers";
 import { HttpPageReader } from "@/server/adapters/page-reader";
 import { SharpImageProcessor } from "@/server/adapters/sharp-image-processor";
 import { SystemDnsResolver } from "@/server/adapters/dns-resolver";
+import { AesSecretBox } from "@/server/adapters/secret-box";
+import { HttpWebhookSender } from "@/server/adapters/webhook-sender";
 import { HttpUrlProbe } from "@/server/adapters/url-probe";
 import { MemoryRateLimiter, RedisRateLimiter } from "@/server/adapters/rate-limiters";
 import { db } from "@/server/db/client";
@@ -32,6 +34,7 @@ import { DrizzleApiKeyRepository } from "@/server/repositories/drizzle/api-key.r
 import { DrizzleClickRepository } from "@/server/repositories/drizzle/click.repository.drizzle";
 import { DrizzleConversionRepository } from "@/server/repositories/drizzle/conversion.repository.drizzle";
 import { DrizzleDomainRepository } from "@/server/repositories/drizzle/domain.repository.drizzle";
+import { DrizzleWebhookRepository } from "@/server/repositories/drizzle/webhook.repository.drizzle";
 import { DrizzleFolderRepository } from "@/server/repositories/drizzle/folder.repository.drizzle";
 import { DrizzleJobRepository } from "@/server/repositories/drizzle/job.repository.drizzle";
 import { DrizzleEmailDeliveryRepository } from "@/server/repositories/drizzle/email-delivery.repository.drizzle";
@@ -52,6 +55,7 @@ import { BioAudienceService } from "@/server/services/bio-audience.service";
 import { BioImportService } from "@/server/services/bio-import.service";
 import { BioInsightsService } from "@/server/services/bio-insights.service";
 import { DomainService } from "@/server/services/domain.service";
+import { WebhookService } from "@/server/services/webhook.service";
 import { FolderService } from "@/server/services/folder.service";
 import { HealthMonitorService } from "@/server/services/health-monitor.service";
 import { JobRunner, type Job } from "@/server/jobs/job-runner";
@@ -103,6 +107,7 @@ function buildContainer() {
     conversions: new DrizzleConversionRepository(db),
     folders: new DrizzleFolderRepository(db),
     domains: new DrizzleDomainRepository(db),
+    webhooks: new DrizzleWebhookRepository(db),
     media: new DrizzleMediaRepository(db),
     adminLog: new DrizzleAdminLogRepository(db),
   };
@@ -168,6 +173,22 @@ function buildContainer() {
     abuse,
     target: env.CUSTOM_DOMAINS_TARGET ?? null,
     siteHosts: siteHostsOf(env.SITE_URL, env.BETTER_AUTH_URL),
+  });
+
+  const webhooks = new WebhookService({
+    webhooks: repos.webhooks,
+    links: repos.links,
+    sender: new HttpWebhookSender({
+      userAgent: `${APP_NAME}-Webhooks/1.0 (+${siteUrl})`,
+      allowPrivate: env.WEBHOOKS_ALLOW_PRIVATE_TARGETS,
+    }),
+    box: new AesSecretBox(env.BETTER_AUTH_SECRET, "webhook-signing-secret"),
+    clock,
+    abuse,
+    logger,
+    siteUrl,
+    domains,
+    allowPrivateTargets: env.WEBHOOKS_ALLOW_PRIVATE_TARGETS,
   });
 
   const hasher = new Argon2PasswordHasher();
@@ -239,6 +260,7 @@ function buildContainer() {
       intervalMs: healthIntervalMs,
       retryMs: Math.min(healthIntervalMs, 3_600_000),
     },
+    events: webhooks,
   });
 
   const reports = new ReportService({
@@ -290,6 +312,8 @@ function buildContainer() {
     // Always on: pruning old daily salts is part of the privacy design; click deletion needs a retention period.
     { name: "retention", intervalMs: 24 * 3_600_000, run: () => retention.run() },
     { name: "media-cleanup", intervalMs: 24 * 3_600_000, run: () => media.cleanUp() },
+    // New events are sent at once; this pass queues expiries, retries failures and trims the log.
+    { name: "webhooks", intervalMs: 30_000, leaseMs: 10 * 60_000, run: () => webhooks.runDue() },
     {
       name: "link-previews",
       intervalMs: 15 * 60_000,
@@ -328,6 +352,7 @@ function buildContainer() {
     }),
     folders: new FolderService({ folders: repos.folders }),
     domains,
+    webhooks,
     media,
     workspaces,
     settings,
@@ -347,6 +372,7 @@ function buildContainer() {
       pixelsEnabled: async () => (await settings.get()).pixelsEnabled,
       salts,
       domains,
+      events: webhooks,
     }),
     analytics: new AnalyticsService({
       clicks: repos.clicks,

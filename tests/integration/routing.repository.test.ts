@@ -85,7 +85,10 @@ describe("links.routing_rules", () => {
       maxClicks: 1,
       routingRules: rules,
     });
-    expect(await links.consumeAccess(link.id)).toBe("https://a.example/");
+    expect(await links.consumeAccess(link.id)).toEqual({
+      destinationUrl: "https://a.example/",
+      clickCount: 1,
+    });
     expect(await links.consumeAccess(link.id)).toBeNull();
   });
 });

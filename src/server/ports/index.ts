@@ -7,5 +7,7 @@ export type * from "./image-processor";
 export type * from "./mailer";
 export type * from "./password-hasher";
 export type * from "./rate-limiter";
+export type * from "./secret-box";
 export type * from "./url-safety-checker";
+export type * from "./webhook-sender";
 export { UNKNOWN_GEO } from "./geo-resolver";

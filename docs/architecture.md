@@ -96,6 +96,9 @@ flowchart TD
 - The click is written with Next's `after()` once the response is sent; failures
   are logged, never surfaced to the visitor.
 - `HEAD` requests (link checkers) are answered without consuming access: `410` for gone links, `404` for unknown or deleted ones.
+- The atomic consume returns the new click count, which goes to exactly one request: [webhooks](webhooks.md) use
+  it for click milestones and the last allowed click. Without endpoints in the workspace this is a map lookup;
+  a failure to queue an event is logged and never reaches the visitor.
 - On a [custom domain](custom-domains.md) the proxy lets only short links, their pictures and the bare address
   through. The handler looks the host up (`DomainService.forHost`, cached for 30 s) and answers only links on that
   domain; the site's own address answers every link.
@@ -126,6 +129,8 @@ erDiagram
   folders ||--o{ links : files
   workspaces ||--o{ domains : "custom domains"
   domains ||--o{ links : serves
+  workspaces ||--o{ webhooks : "endpoints"
+  webhooks ||--o{ webhook_deliveries : "outbox and log"
   links ||--o{ clicks : records
   links ||--o| link_previews : "page behind it"
   clicks ||--o| conversions : "may convert once"
@@ -185,6 +190,24 @@ erDiagram
     text verification_token "the TXT record proves control"
     timestamptz verified_at "null until proven; only verified domains answer"
     text root_redirect_url "where the bare domain goes; null = the site"
+  }
+  webhooks {
+    uuid id PK "uuidv7"
+    uuid workspace_id FK
+    text url "public https only"
+    text_array events "which link events it gets"
+    int_array click_thresholds "for link.clicks_reached"
+    text secret_sealed "signing secret, AES-GCM with a key from BETTER_AUTH_SECRET"
+    timestamptz expiry_checked_at "expiries up to here were looked at"
+  }
+  webhook_deliveries {
+    uuid id PK "uuidv7"
+    uuid webhook_id FK
+    text event_id "the webhook-id header; kept on resend"
+    text dedupe_key "unique per endpoint: each event once"
+    text payload "the exact body sent"
+    text status "pending, delivered or failed"
+    timestamptz next_attempt_at "retry schedule; locked_until while sending"
   }
   bio_profiles {
     text user_id PK "one page per user"
@@ -261,7 +284,8 @@ Conversions ([Conversion tracking](conversions.md)) hold no personal data and ca
 Scheduled work runs in-process ([Background jobs](jobs.md)): `job_runs` holds each job's lease, `link_health`
 the latest destination check of a link ([Link health](link-health.md)), `email_deliveries` the idempotency ledger
 for scheduled emails, `link_previews` what the page behind a link says about itself ([Link previews](link-previews.md))
-and `user_preferences` the per-person opt-outs ([Reports](reports.md)). `links.stats_token`
+and `user_preferences` the per-person opt-outs ([Reports](reports.md)). `webhook_deliveries` is the outbox and log of
+[webhooks](webhooks.md). `links.stats_token`
 is the opt-in [public stats](public-stats.md) address.
 
 Plus `instance_settings` (single row of admin overrides on top of env

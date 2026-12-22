@@ -1,4 +1,14 @@
-import { ChartColumn, Globe, KeyRound, Link2, Settings, Shield, Smartphone, Users } from "lucide-react";
+import {
+  ChartColumn,
+  Globe,
+  KeyRound,
+  Link2,
+  Settings,
+  Shield,
+  Smartphone,
+  Users,
+  Webhook,
+} from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ClaimLinks } from "@/features/links/components/claim-links";
 import { PendingInvite } from "@/features/workspaces/components/pending-invite";
@@ -21,6 +31,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/">) {
       ? [{ href: "/dashboard/domains", label: "Domains", icon: <Globe /> }]
       : []),
     { href: "/dashboard/api-keys", label: "API keys", icon: <KeyRound /> },
+    ...(isAdmin || can(actor.workspace.role, "workspace:update")
+      ? [{ href: "/dashboard/webhooks", label: "Webhooks", icon: <Webhook /> }]
+      : []),
     { href: "/dashboard/settings", label: "Settings", icon: <Settings /> },
     ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: <Shield /> }] : []),
   ];

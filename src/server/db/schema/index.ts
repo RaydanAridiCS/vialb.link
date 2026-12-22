@@ -11,4 +11,5 @@ export * from "./reports";
 export * from "./links";
 export * from "./media";
 export * from "./settings";
+export * from "./webhooks";
 export * from "./workspaces";

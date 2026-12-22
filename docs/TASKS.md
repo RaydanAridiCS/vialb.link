@@ -31,6 +31,10 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 
 - [x] **19. Custom domains.** A workspace adds its own domain, proves it with a TXT record and puts links on it; the domain answers only its own links and its bare address, and every link keeps working on the main address. QR codes, previews and the REST API use the domain. Certificates: a check for Caddy on-demand TLS, or Cloudflare for SaaS by hand ([docs/custom-domains.md](custom-domains.md)).
 
+## Now: webhooks (started 2026-12-22)
+
+- [x] **20. Webhooks.** Owners and admins add up to 5 https endpoints per workspace for click milestones, the last allowed click, expiry and broken destinations. Requests are signed in the Standard Webhooks format, sent at once, retried for about two days, and shown in a delivery log with resend; secrets are encrypted at rest and payloads carry nothing about visitors ([docs/webhooks.md](webhooks.md)).
+
 ## Waiting on Raydan
 
 - [ ] Server: set `RESEND_API_KEY` and `EMAIL_FROM` before deploying (the `SMTP_*` settings no longer do anything), and back up the database first: the deploy runs several migrations.
@@ -47,8 +51,8 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 ## Big tasks, each needs a go
 
 1. ~~Custom domains~~: done as task 19. Open: adding verified domains to Cloudflare for SaaS automatically, and domain endpoints in the REST API.
-2. **Webhooks** (next, recommended) on click thresholds, expiry, limit reached and broken destinations. Signed requests, retries, a delivery log.
-3. **Bio pages in the REST API**, with confirmation emails for sign-ups.
+2. ~~Webhooks~~: done as task 20. Open: webhooks in the REST API, events for created and edited links, switching off endpoints that keep failing.
+3. **Bio pages in the REST API** (next, recommended), with confirmation emails for sign-ups.
 4. **Languages**, Arabic first (right to left), then French. All interface text is in the components today.
 5. **Moderation**: reporting a bio page or link, and an admin queue. Names are covered (task 16), the admin log and Turnstile on sign-up by task 18; display names and page texts are not.
 6. **Browser extension** to shorten the current page, on top of the REST API.

@@ -51,6 +51,7 @@
 - 📬 **Weekly report**: top links, week-over-week change, referrers and countries by email to workspace owners and admins, with per-person opt-out ([details](docs/reports.md))
 - 🔗 **Public stats page**: an opt-in, revocable, aggregate-only page per link ([details](docs/public-stats.md))
 - 🌐 **Custom domains (optional)**: a workspace serves its links on its own domain (`go.yourbrand.com/sale`), proven with a DNS record; links keep working on the main address too ([details](docs/custom-domains.md))
+- 🔔 **Webhooks**: signed requests to your own systems when a link reaches a click count, uses its last click, expires or breaks, with retries and a delivery log ([details](docs/webhooks.md))
 - 👥 **Teams**: shared workspaces with owner, admin, editor and viewer roles, email invitations, and API keys that act in their workspace ([details](docs/teams.md))
 - 🔑 **REST API**: API keys, per-key rate limits, OpenAPI 3.1 + interactive docs
 - 👥 **Accounts**: email/password, optional GitHub & Google, TOTP 2FA with backup codes, data export, account deletion
@@ -173,7 +174,7 @@ model and the security model are in [docs/architecture.md](docs/architecture.md)
 
 ## Roadmap
 
-What is being worked on is in [docs/TASKS.md](docs/TASKS.md), ideas are in [ROADMAP.md](ROADMAP.md). Next up: webhooks.
+What is being worked on is in [docs/TASKS.md](docs/TASKS.md), ideas are in [ROADMAP.md](ROADMAP.md). Next up: bio pages in the REST API.
 
 ## Contributing
 

@@ -275,6 +275,8 @@ export const RATE_LIMITS = {
   healthRecheck: { limit: 20, windowMs: 10 * 60 * 1000 },
   /** The link form reads the page behind an address while someone fills it in. */
   destinationPreview: { limit: 60, windowMs: 10 * 60 * 1000 },
+  /** Webhook "Send test" and "Resend": each press makes an outbound request. */
+  webhookSend: { limit: 20, windowMs: 10 * 60 * 1000 },
   /** "Send me a preview" of the weekly report. */
   reportPreview: { limit: 5, windowMs: 60 * 60 * 1000 },
   /** Opening public stats pages, per visitor address. */

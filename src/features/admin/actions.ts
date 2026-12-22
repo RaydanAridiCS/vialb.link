@@ -100,6 +100,7 @@ export const runJobNowAction = adminActionClient
         "weekly-report",
         "broken-links-digest",
         "media-cleanup",
+        "webhooks",
       ]),
     }),
   )

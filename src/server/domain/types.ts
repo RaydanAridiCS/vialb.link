@@ -15,6 +15,7 @@ import type { PreviewPageText } from "@/lib/preview-page";
 import type { CardDesign } from "@/lib/social-card";
 import type { RoutingRule } from "@/lib/routing";
 import type { QrEcc, QrFrame, QrShape } from "@/lib/qr-options";
+import type { WebhookEventType, WebhookPayloadType } from "@/lib/webhooks";
 
 export type Role = "user" | "admin";
 
@@ -476,6 +477,79 @@ export interface Domain {
 export type NewDomain = Pick<Domain, "workspaceId" | "hostname" | "verificationToken" | "createdBy">;
 
 export type DomainPatch = Partial<Pick<Domain, "verifiedAt" | "lastCheckedAt" | "rootRedirectUrl">>;
+
+/** A workspace's webhook endpoint. */
+export interface Webhook {
+  id: string;
+  workspaceId: string;
+  url: string;
+  description: string | null;
+  events: WebhookEventType[];
+  /** Click counts that send `link.clicks_reached`, ascending. */
+  clickThresholds: number[];
+  /** The signing secret, encrypted with the instance key. */
+  secretSealed: string;
+  enabled: boolean;
+  /** Links that expired up to this instant have been looked at for `link.expired`. */
+  expiryCheckedAt: Date;
+  createdBy: string | null;
+  createdAt: Date;
+}
+
+export type NewWebhook = Pick<
+  Webhook,
+  "workspaceId" | "url" | "description" | "events" | "clickThresholds" | "secretSealed" | "createdBy"
+> & { expiryCheckedAt: Date };
+
+export type WebhookPatch = Partial<
+  Pick<
+    Webhook,
+    "url" | "description" | "events" | "clickThresholds" | "secretSealed" | "enabled" | "expiryCheckedAt"
+  >
+>;
+
+export type WebhookDeliveryStatus = "pending" | "delivered" | "failed";
+
+/** One event for one endpoint: the outbox row and its line in the delivery log. */
+export interface WebhookDelivery {
+  id: string;
+  webhookId: string;
+  /** The `webhook-id` header; a resend keeps it. */
+  eventId: string;
+  eventType: WebhookPayloadType;
+  /** Makes an event happen once per endpoint; `null` for tests and resends. */
+  dedupeKey: string | null;
+  /** The exact JSON body that is sent. */
+  payload: string;
+  status: WebhookDeliveryStatus;
+  attempts: number;
+  nextAttemptAt: Date;
+  lockedUntil: Date | null;
+  lastAttemptAt: Date | null;
+  responseStatus: number | null;
+  lastError: string | null;
+  deliveredAt: Date | null;
+  createdAt: Date;
+}
+
+export type NewWebhookDelivery = Pick<
+  WebhookDelivery,
+  "webhookId" | "eventId" | "eventType" | "dedupeKey" | "payload" | "nextAttemptAt"
+>;
+
+export type WebhookDeliveryPatch = Partial<
+  Pick<
+    WebhookDelivery,
+    | "status"
+    | "attempts"
+    | "nextAttemptAt"
+    | "lockedUntil"
+    | "lastAttemptAt"
+    | "responseStatus"
+    | "lastError"
+    | "deliveredAt"
+  >
+>;
 
 /**
  * One account as the admin area shows it. On purpose it holds no IP addresses, sessions, last-seen times or the

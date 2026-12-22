@@ -20,6 +20,12 @@ export interface LinkCursorFilter {
   folder?: string;
 }
 
+export interface ConsumedAccess {
+  destinationUrl: string;
+  /** The link's click count including this access. */
+  clickCount: number;
+}
+
 export interface ILinkRepository {
   /** Inserts a link. Throws `UniqueViolationError` when the code is taken (incl. soft-deleted). */
   create(input: NewLink): Promise<Link>;
@@ -57,10 +63,23 @@ export interface ILinkRepository {
   setEnabled(ids: readonly string[], enabled: boolean): Promise<number>;
   /**
    * Atomically consumes one access if the link is under its limit:
-   * `UPDATE … SET click_count = click_count + 1 WHERE … click_count < max_clicks RETURNING destination_url`.
-   * Returns the destination, or `null` when the limit is reached.
+   * `UPDATE … SET click_count = click_count + 1 WHERE … click_count < max_clicks RETURNING …`.
+   * Returns the destination and the new count (each count is returned to exactly one caller), or `null` when the
+   * limit is reached.
    */
-  consumeAccess(id: string): Promise<string | null>;
+  consumeAccess(id: string): Promise<ConsumedAccess | null>;
+  /**
+   * Live, enabled links of a workspace whose expiry falls in `(after, upTo]`, earliest first (then by id): the links
+   * that expired since the last look (webhooks). With `afterId`, links expiring exactly at `after` with a larger id
+   * are included too, so pages can continue where the previous one stopped.
+   */
+  listExpiredBetween(
+    workspaceId: string,
+    after: Date,
+    upTo: Date,
+    limit: number,
+    afterId?: string,
+  ): Promise<Link[]>;
   findByClaimTokenHashes(hashes: readonly string[]): Promise<Link[]>;
   /** Clears the claim token and moves unclaimed links into a workspace; returns how many were claimed. */
   claim(ids: readonly string[], userId: string, workspaceId: string): Promise<number>;

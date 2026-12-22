@@ -30,7 +30,12 @@ import type {
   TimeseriesPoint,
   UserOverviewStats,
 } from "@/server/domain/types";
-import type { CodeHolder, ILinkRepository, LinkCursorFilter } from "@/server/repositories/link.repository";
+import type {
+  CodeHolder,
+  ConsumedAccess,
+  ILinkRepository,
+  LinkCursorFilter,
+} from "@/server/repositories/link.repository";
 import { rethrowUniqueViolation } from "./pg-errors";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -297,7 +302,7 @@ export class DrizzleLinkRepository implements ILinkRepository {
     return rows.length;
   }
 
-  async consumeAccess(id: string): Promise<string | null> {
+  async consumeAccess(id: string): Promise<ConsumedAccess | null> {
     // Single atomic statement: the row lock taken by UPDATE serialises
     // concurrent consumers, so the limit can never be exceeded.
     const [row] = await this.db
@@ -310,8 +315,33 @@ export class DrizzleLinkRepository implements ILinkRepository {
           or(isNull(links.maxClicks), sql`${links.clickCount} < ${links.maxClicks}`),
         ),
       )
-      .returning({ destinationUrl: links.destinationUrl });
-    return row?.destinationUrl ?? null;
+      .returning({ destinationUrl: links.destinationUrl, clickCount: links.clickCount });
+    return row ?? null;
+  }
+
+  async listExpiredBetween(
+    workspaceId: string,
+    after: Date,
+    upTo: Date,
+    limit: number,
+    afterId?: string,
+  ): Promise<Link[]> {
+    return this.db
+      .select()
+      .from(links)
+      .where(
+        and(
+          eq(links.workspaceId, workspaceId),
+          isNull(links.deletedAt),
+          eq(links.isEnabled, true),
+          afterId === undefined
+            ? gt(links.expiresAt, after)
+            : or(gt(links.expiresAt, after), and(eq(links.expiresAt, after), gt(links.id, afterId))),
+          lte(links.expiresAt, upTo),
+        ),
+      )
+      .orderBy(asc(links.expiresAt), asc(links.id))
+      .limit(limit);
   }
 
   async findByClaimTokenHashes(hashes: readonly string[]): Promise<Link[]> {

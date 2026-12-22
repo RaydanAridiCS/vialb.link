@@ -13,6 +13,10 @@ import type { PageRead, PageReader } from "@/server/ports/page-reader";
 import type { PasswordHasher } from "@/server/ports/password-hasher";
 import type { ProbeResult, UrlProbe } from "@/server/ports/url-probe";
 import type { UrlSafetyChecker } from "@/server/ports/url-safety-checker";
+import type { WebhookRequest, WebhookResponse, WebhookSender } from "@/server/ports/webhook-sender";
+import { AesSecretBox } from "@/server/adapters/secret-box";
+import { InMemoryWebhookRepository } from "@/server/repositories/in-memory/webhook.repository.memory";
+import { WebhookService } from "@/server/services/webhook.service";
 import { InMemoryAdminLogRepository } from "@/server/repositories/in-memory/admin-log.repository.memory";
 import { InMemoryBioRepository } from "@/server/repositories/in-memory/bio.repository.memory";
 import { InMemoryConversionRepository } from "@/server/repositories/in-memory/conversion.repository.memory";
@@ -115,6 +119,23 @@ export class FakeDns implements DnsResolver {
     return { cnames: this.cnames.get(name) ?? [], addresses: this.addresses.get(name) ?? [] };
   }
 }
+
+/** Records every webhook request; answers with `next` (default: 200) or with what `respond` returns. */
+export class FakeWebhookSender implements WebhookSender {
+  readonly sent: WebhookRequest[] = [];
+  respond: (request: WebhookRequest) => WebhookResponse = () => ({ ok: true, status: 200, error: null });
+  async send(request: WebhookRequest): Promise<WebhookResponse> {
+    this.sent.push(request);
+    return this.respond(request);
+  }
+  /** The parsed bodies of everything sent, in order. */
+  bodies(): { type: string; timestamp: string; data: Record<string, unknown> }[] {
+    return this.sent.map((request) => JSON.parse(request.body));
+  }
+}
+
+/** The key webhook secrets are sealed with in tests. */
+export const TEST_INSTANCE_KEY = "test-instance-key-test-instance-key";
 
 /** Narrows a possibly-missing value in tests without a non-null assertion. */
 export function defined<T>(value: T | null | undefined, what = "value"): T {
@@ -225,6 +246,8 @@ export interface FixtureOptions {
   mailConfigured?: boolean;
   /** `false` behaves like an instance without `CUSTOM_DOMAINS_TARGET`. */
   customDomains?: boolean;
+  /** `true` behaves like `WEBHOOKS_ALLOW_PRIVATE_TARGETS=true`. */
+  webhooksAllowPrivate?: boolean;
 }
 
 export function buildFixture(options: FixtureOptions = {}) {
@@ -293,6 +316,21 @@ export function buildFixture(options: FixtureOptions = {}) {
     siteHosts: ["sho.rt"],
     cacheMs: 0,
   });
+  const webhookRepo = new InMemoryWebhookRepository(() => clock.now());
+  const webhookSender = new FakeWebhookSender();
+  const webhooks = new WebhookService({
+    webhooks: webhookRepo,
+    links: linkRepo,
+    sender: webhookSender,
+    box: new AesSecretBox(TEST_INSTANCE_KEY, "webhook-signing-secret"),
+    clock,
+    abuse,
+    logger,
+    siteUrl: SITE_URL,
+    domains,
+    allowPrivateTargets: options.webhooksAllowPrivate ?? false,
+    cacheMs: 0,
+  });
   const links = new LinkService({
     links: linkRepo,
     clock,
@@ -336,6 +374,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     salts,
     random: options.random,
     domains,
+    events: webhooks,
   });
   const analytics = new AnalyticsService({
     clicks: clickRepo,
@@ -379,6 +418,7 @@ export function buildFixture(options: FixtureOptions = {}) {
       intervalMs: 24 * 3_600_000,
       retryMs: 3_600_000,
     },
+    events: webhooks,
     hostGapMs: 0,
     sleep: async () => {},
     ...options.healthPacing,
@@ -453,6 +493,9 @@ export function buildFixture(options: FixtureOptions = {}) {
     domains,
     domainRepo,
     dns,
+    webhooks,
+    webhookRepo,
+    webhookSender,
     mediaRepo,
     images,
     media,
