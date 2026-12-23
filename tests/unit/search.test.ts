@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { GET as apiReference } from "@/app/docs/api/route";
+import sitemap from "@/app/sitemap";
 import { isOtherToolId, OTHERS } from "@/features/compare/data";
 import { pageMetadata } from "@/lib/page-metadata";
 import { examplePhotos } from "@/features/marketing/example-photos";
@@ -9,6 +11,14 @@ import { PICTURES } from "@/features/showcase/pictures";
 import { listedPages, PUBLIC_PAGES, shareImagePath } from "@/lib/public-pages";
 import { PREVIEW_AGENTS, robotsRules } from "@/lib/robots-rules";
 import { article, breadcrumbs, profilePage, siteGraph } from "@/lib/structured-data";
+
+vi.mock("@/lib/env", () => ({ env: { SITE_URL: "https://vialb.link", MARKETING_PAGES: true } }));
+// The sitemap lists the bio pages whose owners let search engines in; one is enough here.
+vi.mock("@/server/container", () => ({
+  getContainer: () => ({
+    bio: { listForSearch: async () => [{ handle: "maya", updatedAt: new Date("2026-12-01") }] },
+  }),
+}));
 
 /** The way Google reads robots.txt: the longest matching rule wins, and "allow" wins a tie. */
 function allowed(agent: string, url: string): boolean {
@@ -41,6 +51,16 @@ describe("robots.txt", () => {
     }
     expect(allowed("Googlebot", "/@maya")).toBe(true);
     expect(allowed("Googlebot", "/examples/hands.webp")).toBe(true);
+  });
+
+  it("opens every address in the sitemap itself, so one added there by hand is not left blocked", async () => {
+    const addresses = (await sitemap()).map(({ url }) => new URL(url));
+    expect(addresses.map(({ pathname }) => pathname)).toContain("/@maya");
+    for (const { pathname, search } of addresses) {
+      for (const agent of ["Googlebot", "Bingbot"]) {
+        expect(allowed(agent, pathname + search), `${agent} ${pathname}`).toBe(true);
+      }
+    }
   });
 
   it("opens the files those pages need to be drawn", () => {
@@ -178,6 +198,17 @@ describe("public pages", () => {
       const left = shown.filter((page) => page === `/${name}` || page.startsWith(`/${name}/`));
       expect(left, name).toEqual([]);
     }
+  });
+
+  it("the API reference has its heading and introduction in the HTML, before any JavaScript runs", async () => {
+    const html = await (await apiReference()).text();
+    expect(html).toMatch(
+      /<div id="app">\s*<div[^>]*>\s*<h1>Vialb API<\/h1>\s*<p>Create and manage short links/,
+    );
+    expect(html).toContain("<code>Authorization: Bearer &lt;api key&gt;</code>");
+    expect(html.match(/<h1>/g)).toHaveLength(1);
+    // Scalar adds its own page beside it in #app, with the same heading; the copy in the HTML then hides.
+    expect(html).toContain("#app > .api-intro:not(:only-child) { display: none; }");
   });
 
   it("take their head from the list", () => {
