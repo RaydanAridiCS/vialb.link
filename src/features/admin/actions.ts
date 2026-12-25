@@ -143,7 +143,9 @@ export const banUserAction = adminActionClient
       targetId: parsedInput.userId,
       details: { reason },
     });
+    await getContainer().abuseReports.ownerBanned(ctx.actor, parsedInput.userId);
     revalidateUser(parsedInput.userId);
+    revalidatePath("/admin", "layout");
     return { ok: true };
   });
 

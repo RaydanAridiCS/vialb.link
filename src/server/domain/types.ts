@@ -3,6 +3,7 @@
  * routes never see Drizzle row types.
  */
 
+import type { ReportReason } from "@/lib/abuse-reports";
 import type { BioStyle } from "@/lib/bio-style";
 import type { SocialLink } from "@/lib/bio";
 import type { BioBlockContent, BioBlockKind, BioLayout } from "@/lib/bio-blocks";
@@ -580,7 +581,8 @@ export type AdminActionKind =
   | "link.enabled"
   | "link.deleted"
   | "settings.updated"
-  | "job.run";
+  | "job.run"
+  | "report.dismissed";
 
 export type AdminTargetType = "user" | "link" | "instance" | "job";
 
@@ -721,4 +723,43 @@ export interface WorkspaceInvite {
   invitedBy: string | null;
   expiresAt: Date;
   createdAt: Date;
+}
+
+/** What a report is about: a short link by its id, or a bio page by its owner's id. */
+export interface ReportTarget {
+  type: "link" | "bio_page";
+  id: string;
+}
+
+/** `acted`: the link was deleted or the owner banned. `dismissed`: an administrator saw nothing wrong. */
+export type ReportOutcome = "acted" | "dismissed";
+
+export interface NewAbuseReport {
+  target: ReportTarget;
+  /** The short code or handle. */
+  label: string;
+  reason: ReportReason;
+  details: string | null;
+  createdAt: Date;
+}
+
+export interface ReportNote {
+  id: string;
+  reason: ReportReason;
+  details: string;
+  createdAt: Date;
+}
+
+/** Everything still open about one link or page. */
+export interface OpenReportCase {
+  target: ReportTarget;
+  label: string;
+  /** Open reports, and closed ones from before. */
+  open: number;
+  closed: number;
+  latestAt: Date;
+  /** Most named first. */
+  reasons: { reason: ReportReason; count: number }[];
+  /** What people wrote, newest first. */
+  notes: ReportNote[];
 }

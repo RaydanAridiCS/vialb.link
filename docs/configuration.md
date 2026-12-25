@@ -106,11 +106,11 @@ neither configured, those rules are skipped and visitors go to the link's normal
 
 ## Scaling & anti-abuse
 
-| Variable                                      | Default | Description                                                                                               |
-| --------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `REDIS_URL`                                   | —       | Shared rate limiting across replicas (`redis://host:6379`). Without it, limits are per process.           |
-| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | —       | Cloudflare Turnstile on anonymous links, bio page sign-up forms and account sign-up ([admin](admin.md)).  |
-| `SAFE_BROWSING_API_KEY`                       | —       | Google Safe Browsing lookup when a link is created or its destination changes (fails open on API errors). |
+| Variable                                      | Default | Description                                                                                                               |
+| --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `REDIS_URL`                                   | —       | Shared rate limiting across replicas (`redis://host:6379`). Without it, limits are per process.                           |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | —       | Cloudflare Turnstile on anonymous links, bio page sign-up forms, the report form and account sign-up ([admin](admin.md)). |
+| `SAFE_BROWSING_API_KEY`                       | —       | Google Safe Browsing lookup when a link is created or its destination changes (fails open on API errors).                 |
 
 At startup in production the server logs a warning for each weakness it can detect:
 no `REDIS_URL`, no `SAFE_BROWSING_API_KEY`, no `SENTRY_DSN`, a non-https `SITE_URL`,

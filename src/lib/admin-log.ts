@@ -11,6 +11,7 @@ export const ADMIN_ACTION_VERBS: Record<AdminActionKind, string> = {
   "link.deleted": "deleted the link",
   "settings.updated": "changed instance settings",
   "job.run": "ran the job",
+  "report.dismissed": "dismissed the reports about",
 };
 
 /** Background jobs by the names the admin page shows. */

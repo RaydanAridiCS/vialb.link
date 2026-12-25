@@ -36,6 +36,7 @@ export const RESERVED_CODES: ReadonlySet<string> = new Set(
     "invite",
     "u",
     "docs",
+    "report",
     "_next",
     "favicon.ico",
     "robots.txt",
@@ -262,6 +263,13 @@ export const RATE_LIMITS = {
   /** Leaving an email address on a bio page: per visitor address, and in total per page. */
   bioSignupIp: { limit: 10, windowMs: 60 * 60 * 1000 },
   bioSignupPage: { limit: 300, windowMs: 60 * 60 * 1000 },
+  /**
+   * Reporting a link or a page: per visitor address, the same thing by the same address, and one thing in total. Past
+   * the last two a report is thanked for but not kept, so nobody can fill the queue.
+   */
+  abuseReportIp: { limit: 10, windowMs: 60 * 60 * 1000 },
+  abuseReportSame: { limit: 1, windowMs: 24 * 60 * 60 * 1000 },
+  abuseReportTarget: { limit: 50, windowMs: 24 * 60 * 60 * 1000 },
   /** Uploading pictures. */
   mediaUpload: { limit: 60, windowMs: 60 * 60 * 1000 },
   /** Creating workspaces, inviting people, and trying invitation links. */

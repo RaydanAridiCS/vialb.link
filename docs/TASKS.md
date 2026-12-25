@@ -27,6 +27,8 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 
 - [x] **18. Admin pages and bot checks.** A page per account (details, verified email, their links and totals, ban with a reason), an admin log of what administrators do, Turnstile on sign-up, the admin plugin's HTTP endpoints closed, a privacy line on what the operator sees, and [docs/admin.md](admin.md). No IP addresses, last-active times, activity timelines or "sign in as".
 
+- [x] **21. Reports and moderation.** Anyone can report a short link or a bio page at `/report`, from the bottom of every bio page, the password page and the preview page. Administrators get a queue with the reasons, the notes and everywhere a link leads, and delete the link, ban the owner or dismiss it. Nothing goes offline by itself, and nothing about the person who reports is stored ([docs/admin.md](admin.md#reports)).
+
 ## Now: custom domains (started 2026-12-22)
 
 - [x] **19. Custom domains.** A workspace adds its own domain, proves it with a TXT record and puts links on it; the domain answers only its own links and its bare address, and every link keeps working on the main address. QR codes, previews and the REST API use the domain. Certificates: a check for Caddy on-demand TLS, or Cloudflare for SaaS by hand ([docs/custom-domains.md](custom-domains.md)).
@@ -38,13 +40,15 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 ## Waiting on Raydan
 
 - [ ] Server: set `RESEND_API_KEY` and `EMAIL_FROM` before deploying (the `SMTP_*` settings no longer do anything), and back up the database first: the deploy runs several migrations.
-- [ ] Server: set `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and `SAFE_BROWSING_API_KEY`. Anonymous shortening is open without a captcha, and spam links can get the whole domain blacklisted.
-- [ ] Server: set `CONTACT_EMAIL`, so people can report a bad link or page. It shows in the footer, the terms and the privacy page.
+- [x] Server: set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+- [ ] Server: set `SAFE_BROWSING_API_KEY`. Spam links can get the whole domain blacklisted.
+- [x] Server: set `CONTACT_EMAIL`, so people can report a bad link or page. It shows in the footer, the terms and the privacy page.
 - [ ] Server: once emails arrive (Resend is set), set `REQUIRE_EMAIL_VERIFICATION=true`, so new accounts must confirm their address. Turning it on earlier locks out everyone who signs up with a password.
 - [ ] Hosting panel: if it has its own health check path, use `/api/health?live`.
 - [ ] Decide how custom domains get certificates in production (Cloudflare for SaaS or Caddy on-demand TLS), then set `CUSTOM_DOMAINS_TARGET`, its DNS record and a catch-all host rule in the proxy ([docs/custom-domains.md](custom-domains.md)). Until then custom domains stay off.
-- [ ] Push to `main`.
-- [ ] Cloudflare: send `www.vialb.link` to `vialb.link` with a 301 (it answers 503 today) and turn on Always Use HTTPS.
+- [x] Push to `main`.
+- [x] Cloudflare: send `www.vialb.link` to `vialb.link` with a 301 and turn on Always Use HTTPS.
+- [ ] Cloudflare: turn off Email Address Obfuscation (Security, Settings). It breaks the email links on bio pages: the site's security policy blocks the script that would restore them.
 - [ ] Google Search Console: add the domain with a DNS record, submit `https://vialb.link/sitemap.xml`, ask for indexing. Then import it into Bing Webmaster Tools.
 - [x] GitHub: description, website and topics.
 
@@ -54,7 +58,7 @@ Ideas that are not planned yet live in [ROADMAP.md](../ROADMAP.md).
 2. ~~Webhooks~~: done as task 20. Open: webhooks in the REST API, events for created and edited links, switching off endpoints that keep failing.
 3. **Bio pages in the REST API** (next, recommended), with confirmation emails for sign-ups.
 4. **Languages**, Arabic first (right to left), then French. All interface text is in the components today.
-5. **Moderation**: reporting a bio page or link, and an admin queue. Names are covered (task 16), the admin log and Turnstile on sign-up by task 18; display names and page texts are not.
+5. ~~Moderation~~: done as task 21. Open: email about new reports, taking one bio page offline without a ban, keeping owners from switching a link back on that an administrator disabled, checking display names and page texts for protected names.
 6. **Browser extension** to shorten the current page, on top of the REST API.
 7. **Faster start on slow phones** for the landing page and `/demo`. They show quickly, but a slow phone stays busy for a while after that: many example parts on the first, the interactive charts on the second.
 8. **Dependency updates**: the open Dependabot pull requests (#5, #6, #12, #18, #24, #28).

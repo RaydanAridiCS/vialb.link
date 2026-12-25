@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { reportPath } from "@/lib/abuse-reports";
 import { SOCIAL_RULES } from "@/lib/bio";
 import { resolveLook, type BioLook } from "@/lib/bio-style";
 import { APP_NAME } from "@/lib/constants";
@@ -10,6 +11,7 @@ import type { SignupCaptcha } from "./signup-preview";
 import { SocialIcon } from "./social-icon";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bio-ring)";
+const FOOTER_LINK = cn("underline underline-offset-4 hover:opacity-80", FOCUS);
 
 /**
  * How a link-in-bio page is drawn, without anything that needs Next.js or the server: the showcase kit and the videos
@@ -130,24 +132,33 @@ export function BioPageLayout({
         {look.socials === "bottom" ? socials : null}
       </Main>
 
-      {page.showBadge ? (
+      {page.showBadge || !preview ? (
         <footer
-          className="mt-10 text-xs"
+          className="mt-10 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs"
           style={
-            card ? { background: look.bg, borderRadius: look.radius, padding: "0.35rem 0.75rem" } : undefined
+            card
+              ? {
+                  background: look.bg,
+                  color: look.muted,
+                  borderRadius: look.radius,
+                  padding: "0.35rem 0.75rem",
+                }
+              : { color: look.muted }
           }
         >
-          {preview ? (
-            <span style={{ color: look.muted }}>Powered by {APP_NAME}</span>
+          {!page.showBadge ? null : preview ? (
+            <span>Powered by {APP_NAME}</span>
           ) : (
             // A plain link: followers rarely press it, so the home page is not loaded ahead of time.
             // eslint-disable-next-line @next/next/no-html-link-for-pages
-            <a
-              href="/"
-              className={cn("underline underline-offset-4 hover:opacity-80", FOCUS)}
-              style={{ color: look.muted }}
-            >
+            <a href="/" className={FOOTER_LINK}>
               Powered by {APP_NAME}
+            </a>
+          )}
+          {/* Also without the badge: whoever runs a bad page would be the first to hide it. */}
+          {preview ? null : (
+            <a href={reportPath(`@${page.handle}`)} rel="nofollow" className={FOOTER_LINK}>
+              Report this page
             </a>
           )}
         </footer>

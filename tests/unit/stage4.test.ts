@@ -124,6 +124,13 @@ describe("static pages", () => {
     expect(html).not.toContain("Go to Vialb"); // no home button; it has its own actions
   });
 
+  it("the preview page lets visitors report the link, on this site also when it opened on a custom domain", () => {
+    expect(interstitialHtml("https://shop.example/", "promo")).toContain('href="/report?about=promo"');
+    expect(
+      interstitialHtml("https://shop.example/", "promo", {}, undefined, { siteHome: "https://sho.rt/" }),
+    ).toContain('href="https://sho.rt/report?about=promo"');
+  });
+
   it("the preview page never links to something that is not http(s)", () => {
     const html = interstitialHtml("javascript:alert(1)", "x");
     expect(html).toContain('data-testid="interstitial-continue" href="/"');

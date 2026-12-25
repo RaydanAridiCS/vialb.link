@@ -11,6 +11,8 @@ export interface NavItem {
   icon: ReactNode;
   /** Match only the exact path (for index routes like /dashboard). */
   exact?: boolean;
+  /** How many things wait there; nothing is shown for zero. */
+  waiting?: number;
 }
 
 /** The icon fades in and out as the "on its way" signal while the next page loads. */
@@ -60,6 +62,12 @@ export function AppNav({ items }: { items: NavItem[] }) {
             )}
           >
             <NavLabel label={item.label} icon={item.icon} />
+            {item.waiting ? (
+              <span className="rounded-md bg-primary px-1.5 py-0.5 text-xs leading-none font-semibold text-primary-foreground tabular-nums lg:ms-auto">
+                {item.waiting}
+                <span className="sr-only"> waiting</span>
+              </span>
+            ) : null}
           </Link>
         );
       })}

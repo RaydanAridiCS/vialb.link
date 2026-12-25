@@ -1,3 +1,4 @@
+import { reportPath } from "@/lib/abuse-reports";
 import { wordmarkSvg } from "@/lib/brand";
 import type { InstanceBranding } from "@/lib/branding";
 import { APP_NAME } from "@/lib/constants";
@@ -252,7 +253,8 @@ export function interstitialHtml(
   <p class="actions"><a class="button" dir="auto" data-testid="interstitial-continue" href="${escapeHtml(safe)}" rel="noopener nofollow" referrerpolicy="${escapeHtml(referrerPolicy)}">${escapeHtml(button.text)}</a>${
     button.showHost ? ` <span class="goes" data-testid="interstitial-goes">goes to ${host}</span>` : ""
   }</p>
-  <a class="quiet" href="${escapeHtml(siteHome)}">Do not continue, go to ${escapeHtml(branding.brandName ?? APP_NAME)} instead</a>`,
+  <p><a class="quiet" href="${escapeHtml(siteHome)}">Do not continue, go to ${escapeHtml(branding.brandName ?? APP_NAME)} instead</a></p>
+  <p><a class="quiet" data-testid="interstitial-report" rel="nofollow" href="${escapeHtml(siteHome.replace(/\/$/, "") + reportPath(code))}">Report this link</a></p>`,
     branding,
     testId: "interstitial",
     home: false,

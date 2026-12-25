@@ -37,6 +37,7 @@ and a custom button always has the host written next to it, so the page cannot b
   second request to count.
 - The anchor uses `rel="noopener nofollow"` and a `referrerpolicy` attribute taken from `REFERRER_POLICY` (a Referrer-Policy
   header would be overridden by the app-wide one in `proxy.ts`).
+- "Report this link" at the bottom opens the [report form](admin.md#reports) with the link filled in.
 - It cannot be combined with [retargeting pixels](retargeting-pixels.md) (both are interstitials). The form and the service
   refuse the combination.
 - On password-protected links it comes after the password: the visitor unlocks the link, then sees the destination and any

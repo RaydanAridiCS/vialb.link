@@ -14,7 +14,7 @@ export default async function PrivacyPage() {
     facts.captcha
       ? {
           name: "Cloudflare Turnstile",
-          use: "checks that a person, not a bot, is creating a link without an account or leaving an email address on a bio page.",
+          use: "checks that a person, not a bot, is creating a link without an account, leaving an email address on a bio page or reporting something.",
         }
       : null,
     facts.safeBrowsing
@@ -135,6 +135,23 @@ export default async function PrivacyPage() {
         </>
       ),
     },
+    {
+      id: "reports",
+      title: "When you report a link or a page",
+      body: (
+        <>
+          <p>
+            We store which link or page you reported, the reason you picked, what you wrote and the time. We
+            do not ask who you are, and we do not store your IP address or account with the report. The
+            address is only used for up to a day, to stop the same person from sending many reports.
+          </p>
+          <p>
+            Only the administrators of this instance can read reports. When someone deletes their account, the
+            reports about their links and their bio page are deleted too.
+          </p>
+        </>
+      ),
+    },
     ...(facts.pixels
       ? [
           {
@@ -194,7 +211,8 @@ export default async function PrivacyPage() {
           </ul>
           <p>
             The operator can see accounts, links and their statistics, to run the service and stop abuse. They
-            cannot see your password, and the admin pages do not show where or when you sign in.
+            cannot see your password, and the admin pages do not show where or when you sign in. They also see
+            what visitors reported about your links and your bio page.
           </p>
         </>
       ),

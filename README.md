@@ -57,7 +57,7 @@
 - 👥 **Accounts**: email/password, optional GitHub & Google, TOTP 2FA with backup codes, data export, account deletion
 - 🛡️ **Admin**: instance settings, user roles and bans, a page per account, every link on the instance, stats, and a log of what admins did; no IP addresses or "sign in as" ([details](docs/admin.md))
 - 🕶️ **Anonymous links (optional)**: forced lifetime, stricter rate limits, Cloudflare Turnstile, claim them after sign-up
-- 🚫 **Anti-abuse**: domain blocklist, optional Google Safe Browsing, self-link protection
+- 🚫 **Anti-abuse**: domain blocklist, optional Google Safe Browsing, self-link protection, and reports from visitors with a queue for administrators ([details](docs/admin.md#reports))
 - 🌗 **Polished UI**: responsive, accessible, light/dark/system themes
 - 🔎 **Ready for search engines**: sitemap with published bio pages, canonical links, structured data and a share image per page; free tool pages, comparisons and guides you can switch off with `MARKETING_PAGES=false`
 - 🎬 **Videos and pictures**: a Remotion project that makes reels and posts from the site's own components ([details](studio/README.md))

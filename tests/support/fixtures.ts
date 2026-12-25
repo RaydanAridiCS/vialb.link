@@ -17,6 +17,7 @@ import type { WebhookRequest, WebhookResponse, WebhookSender } from "@/server/po
 import { AesSecretBox } from "@/server/adapters/secret-box";
 import { InMemoryWebhookRepository } from "@/server/repositories/in-memory/webhook.repository.memory";
 import { WebhookService } from "@/server/services/webhook.service";
+import { InMemoryAbuseReportRepository } from "@/server/repositories/in-memory/abuse-report.repository.memory";
 import { InMemoryAdminLogRepository } from "@/server/repositories/in-memory/admin-log.repository.memory";
 import { InMemoryBioRepository } from "@/server/repositories/in-memory/bio.repository.memory";
 import { InMemoryConversionRepository } from "@/server/repositories/in-memory/conversion.repository.memory";
@@ -41,6 +42,7 @@ import {
   InMemoryUserRepository,
 } from "@/server/repositories/in-memory/other.repositories.memory";
 import { AbuseService } from "@/server/services/abuse.service";
+import { AbuseReportService } from "@/server/services/abuse-report.service";
 import { AdminGateService } from "@/server/services/admin-gate.service";
 import { AdminService } from "@/server/services/admin.service";
 import { AnalyticsService } from "@/server/services/analytics.service";
@@ -463,6 +465,7 @@ export function buildFixture(options: FixtureOptions = {}) {
     personalWorkspaceId: (userId) => workspaces.personalWorkspaceId(userId),
   });
   const bioSubscriberRepo = new InMemoryBioSubscriberRepository();
+  const abuseReportRepo = new InMemoryAbuseReportRepository();
   const media = new MediaService({
     media: mediaRepo,
     users: userRepo,
@@ -544,6 +547,20 @@ export function buildFixture(options: FixtureOptions = {}) {
     qr: new QrService({ links, linkRepo, siteUrl: SITE_URL, media, domains }),
     apiKeys: new ApiKeyService({ apiKeys: apiKeyRepo, users: userRepo, workspaces: workspaceRepo, clock }),
     adminLogRepo,
+    abuseReportRepo,
+    abuseReports: new AbuseReportService({
+      reports: abuseReportRepo,
+      links: linkRepo,
+      linkService: links,
+      bio: bioRepo,
+      users: userRepo,
+      adminLog: adminLogRepo,
+      abuse,
+      limiter,
+      domains,
+      siteHosts: ["sho.rt"],
+      clock,
+    }),
     admin: new AdminService({
       users: userRepo,
       links: linkRepo,

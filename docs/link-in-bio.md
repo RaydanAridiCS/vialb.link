@@ -213,7 +213,7 @@ with a `308`, so each page has one address. `u` and `verify-email` are in the re
 ## Not included (yet)
 
 - A REST API for bio pages (the dashboard is the only editor for now).
-- A sitemap, custom domains, and admin moderation tools beyond disabling links or banning.
+- Custom domains for bio pages, and taking a page offline without banning its owner (see [reports](admin.md#reports)).
 
 ## Implementation map
 

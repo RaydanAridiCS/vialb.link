@@ -22,7 +22,8 @@ export function ChoiceGroup<T extends string>({
   legend: string;
   hint?: string;
   options: readonly Choice<T>[];
-  value: T;
+  /** `null` while nothing is picked. */
+  value: T | null;
   onChange: (value: T) => void;
   className?: string;
 }) {

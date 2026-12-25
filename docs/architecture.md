@@ -132,6 +132,8 @@ erDiagram
   workspaces ||--o{ webhooks : "endpoints"
   webhooks ||--o{ webhook_deliveries : "outbox and log"
   links ||--o{ clicks : records
+  links ||--o{ abuse_reports : "reported"
+  user ||--o{ abuse_reports : "bio page reported"
   links ||--o| link_previews : "page behind it"
   clicks ||--o| conversions : "may convert once"
   links {
@@ -208,6 +210,16 @@ erDiagram
     text payload "the exact body sent"
     text status "pending, delivered or failed"
     timestamptz next_attempt_at "retry schedule; locked_until while sending"
+  }
+  abuse_reports {
+    uuid id PK "uuidv7"
+    uuid link_id FK "exactly one of link_id and bio_user_id"
+    text bio_user_id FK "the reported page's owner"
+    text label "code or handle when it was reported"
+    text reason
+    text details
+    timestamptz closed_at "null while it waits for an administrator"
+    text outcome "acted or dismissed"
   }
   bio_profiles {
     text user_id PK "one page per user"

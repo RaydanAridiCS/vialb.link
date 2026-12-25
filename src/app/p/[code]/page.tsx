@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CenteredPage } from "@/components/centered-page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { UnlockForm } from "@/features/links/components/unlock-form";
+import { reportPath } from "@/lib/abuse-reports";
 import { getContainer } from "@/server/container";
 
 export const metadata: Metadata = { title: "Password required", robots: { index: false, follow: false } };
@@ -35,6 +37,16 @@ export default async function PasswordPage({ params, searchParams }: PageProps<"
           <UnlockForm code={code} query={forwarded.toString()} />
         </CardContent>
       </Card>
+      <p className="mt-5 text-center text-sm">
+        <Link
+          href={reportPath(code)}
+          prefetch={false}
+          rel="nofollow"
+          className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          Report this link
+        </Link>
+      </p>
     </CenteredPage>
   );
 }

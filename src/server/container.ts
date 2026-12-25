@@ -26,6 +26,7 @@ import { db } from "@/server/db/client";
 import type { GeoResolver } from "@/server/ports/geo-resolver";
 import type { Mailer } from "@/server/ports/mailer";
 import type { RateLimiter } from "@/server/ports/rate-limiter";
+import { DrizzleAbuseReportRepository } from "@/server/repositories/drizzle/abuse-report.repository.drizzle";
 import { DrizzleAdminLogRepository } from "@/server/repositories/drizzle/admin-log.repository.drizzle";
 import { DrizzleBioRepository } from "@/server/repositories/drizzle/bio.repository.drizzle";
 import { DrizzleBioSubscriberRepository } from "@/server/repositories/drizzle/bio-subscriber.repository.drizzle";
@@ -47,6 +48,7 @@ import { DrizzleSettingsRepository } from "@/server/repositories/drizzle/setting
 import { DrizzleUserRepository } from "@/server/repositories/drizzle/user.repository.drizzle";
 import { DrizzleWorkspaceRepository } from "@/server/repositories/drizzle/workspace.repository.drizzle";
 import { AbuseService } from "@/server/services/abuse.service";
+import { AbuseReportService } from "@/server/services/abuse-report.service";
 import { AdminService } from "@/server/services/admin.service";
 import { AdminGateService } from "@/server/services/admin-gate.service";
 import { AnalyticsService } from "@/server/services/analytics.service";
@@ -110,6 +112,7 @@ function buildContainer() {
     webhooks: new DrizzleWebhookRepository(db),
     media: new DrizzleMediaRepository(db),
     adminLog: new DrizzleAdminLogRepository(db),
+    abuseReports: new DrizzleAbuseReportRepository(db),
   };
 
   let limiter: RateLimiter = new MemoryRateLimiter();
@@ -166,13 +169,14 @@ function buildContainer() {
         : new NoopCaptchaVerifier(),
   });
 
+  const siteHosts = siteHostsOf(env.SITE_URL, env.BETTER_AUTH_URL);
   const domains = new DomainService({
     domains: repos.domains,
     dns: new SystemDnsResolver(),
     clock,
     abuse,
     target: env.CUSTOM_DOMAINS_TARGET ?? null,
-    siteHosts: siteHostsOf(env.SITE_URL, env.BETTER_AUTH_URL),
+    siteHosts,
   });
 
   const webhooks = new WebhookService({
@@ -420,6 +424,19 @@ function buildContainer() {
       apiKeys: repos.apiKeys,
       users: repos.users,
       workspaces: repos.workspaces,
+      clock,
+    }),
+    abuseReports: new AbuseReportService({
+      reports: repos.abuseReports,
+      links: repos.links,
+      linkService: links,
+      bio: repos.bio,
+      users: repos.users,
+      adminLog: repos.adminLog,
+      abuse,
+      limiter,
+      domains,
+      siteHosts,
       clock,
     }),
     admin: new AdminService({

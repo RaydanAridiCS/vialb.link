@@ -186,7 +186,16 @@ describe("public pages", () => {
 
   it("leave out everything about the product when that is turned off", () => {
     const shown = listedPages(false).map((page) => page.path);
-    expect(shown).toEqual(["/", "/demo", "/docs/api", "/sign-up", "/sign-in", "/terms", "/privacy"]);
+    expect(shown).toEqual([
+      "/",
+      "/demo",
+      "/docs/api",
+      "/sign-up",
+      "/sign-in",
+      "/report",
+      "/terms",
+      "/privacy",
+    ]);
     const rules = JSON.stringify(robotsRules({ marketing: false }));
     expect(rules).not.toContain("/qr-code-generator");
     // Every page in the folder that is switched off has to be marked, or it would stay in the sitemap as a 404.

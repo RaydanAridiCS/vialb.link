@@ -217,6 +217,17 @@ describe("BioPageView", () => {
     expect(screen.queryByText(/Powered by/)).not.toBeInTheDocument();
   });
 
+  it("can be reported by visitors, with or without the badge, but not in the editor's preview", () => {
+    const { rerender } = render(<BioPageView page={page} />);
+    const href = "/report?about=%40alice";
+    expect(screen.getByRole("link", { name: "Report this page" })).toHaveAttribute("href", href);
+    rerender(<BioPageView page={{ ...page, showBadge: false }} />);
+    expect(screen.getByRole("link", { name: "Report this page" })).toHaveAttribute("href", href);
+    rerender(<BioPageView page={page} preview />);
+    expect(screen.getByText(/Powered by/)).toBeInTheDocument();
+    expect(screen.queryByText("Report this page")).not.toBeInTheDocument();
+  });
+
   it("renders text as text, never as markup", () => {
     render(
       <BioPageView

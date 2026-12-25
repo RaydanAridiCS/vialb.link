@@ -53,7 +53,11 @@ export default async function TermsPage() {
           </ul>
           <p>
             The operator may disable links, take back names, block domains or suspend accounts that break
-            these rules.
+            these rules. If you come across one that does,{" "}
+            <Link href="/report" className="underline underline-offset-4">
+              report it
+            </Link>
+            .
           </p>
         </>
       ),
@@ -112,7 +116,7 @@ export default async function TermsPage() {
       body: (
         <p>
           These terms may be updated. When they are, the date at the top of this page changes. For questions,
-          or to report a link or a page, contact <ContactDetails />.
+          contact <ContactDetails />.
         </p>
       ),
     },
