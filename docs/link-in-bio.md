@@ -84,7 +84,8 @@ link on a profile. The steps come from each app's help pages and live in `src/li
 TikTok only offers a link from 1,000 followers or with a verified business account.
 
 Pages are made for the browsers inside those apps: the phone's bars take the colour of the page, buttons answer a press,
-and the share button still copies the address where the clipboard is blocked.
+and the share button still copies the address where the clipboard is blocked. On a wide screen the page is a panel in the
+middle, about as wide as a large phone, on a slightly different tone of its own background colour.
 
 ## Content
 

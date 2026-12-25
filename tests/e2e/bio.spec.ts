@@ -110,6 +110,25 @@ test.describe("link-in-bio", () => {
     }).toPass({ timeout: 15_000 });
   });
 
+  test("the page fills a phone, and is a panel in the middle of a wide screen", async ({ page, browser }) => {
+    const handle = uniqueHandle();
+    await createPage(page, handle);
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const v = await visitor.newPage();
+    const panel = v.getByTestId("bio-page");
+
+    await v.setViewportSize({ width: 390, height: 844 });
+    await v.goto(`/@${handle}`);
+    expect(await panel.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+
+    await v.setViewportSize({ width: 1440, height: 900 });
+    expect(await panel.boundingBox()).toEqual({ x: 480, y: 40, width: 480, height: 820 });
+    const share = await v.getByRole("button", { name: "Share this page" }).boundingBox();
+    expect(share?.x).toBeGreaterThan(480);
+    expect((share?.x ?? 0) + (share?.width ?? 0)).toBeLessThan(960);
+    await visitor.close();
+  });
+
   test("the public page is only there while published, and handles are case-insensitive", async ({
     page,
     request,

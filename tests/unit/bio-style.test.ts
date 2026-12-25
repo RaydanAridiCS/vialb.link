@@ -35,6 +35,15 @@ describe("bio page style", () => {
     expect(look.accentFg).toBe(p.bg);
   });
 
+  it("sets the page apart from what is around it on a wide screen, whatever the colours", () => {
+    for (const key of PALETTE_KEYS) {
+      const look = resolveLook(key, DEFAULT_BIO_STYLE, false);
+      expect(contrastRatio(look.surround, look.bg)).toBeGreaterThan(1.1);
+    }
+    const look = resolveLook("paper", bioStyleSchema.parse({ ...DEFAULT_BIO_STYLE, colors: own }), false);
+    expect(contrastRatio(look.surround, look.bg)).toBeGreaterThan(1.1);
+  });
+
   it("accepts a palette's own colours as a starting point", () => {
     for (const key of PALETTE_KEYS) {
       expect(bioStyleSchema.safeParse({ ...DEFAULT_BIO_STYLE, colors: colorsOfPalette(key) }).success).toBe(

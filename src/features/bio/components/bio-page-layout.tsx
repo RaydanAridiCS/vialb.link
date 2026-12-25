@@ -15,6 +15,8 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  * How a link-in-bio page is drawn, without anything that needs Next.js or the server: the showcase kit and the videos
  * in `studio/` draw the same page. `BioPageView` adds the working sign-up form. The look is applied inline, so the
  * page keeps it whatever the app theme is.
+ *
+ * A phone is filled edge to edge. On a wide screen the page is a panel in the middle, about as wide as a large phone.
  */
 export function BioPageLayout({
   page,
@@ -44,13 +46,16 @@ export function BioPageLayout({
   const card = page.backgroundUrl !== null && look.veil === null;
   const socials = <Socials page={page} look={look} preview={preview} />;
 
-  return (
+  const body = (
     <div
       style={style}
       className={cn(
         "relative isolate flex flex-col items-center px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]",
         hero && !card ? "pt-0" : "pt-10",
-        preview ? "min-h-full" : "min-h-svh",
+        // `clip`, not `hidden`: the background picture is sticky, and `hidden` would stop it following the window.
+        preview
+          ? "min-h-full"
+          : "min-h-svh sm:mx-auto sm:min-h-[calc(100svh-5rem)] sm:max-w-[30rem] sm:overflow-clip sm:rounded-[2rem]",
       )}
       data-testid="bio-page"
     >
@@ -147,6 +152,13 @@ export function BioPageLayout({
           )}
         </footer>
       ) : null}
+    </div>
+  );
+  // The preview is already inside something the size of a phone.
+  if (preview) return body;
+  return (
+    <div className="min-h-svh sm:px-6 sm:py-10" style={{ background: look.surround }}>
+      {body}
     </div>
   );
 }

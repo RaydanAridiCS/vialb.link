@@ -114,6 +114,8 @@ export function colorsOfPalette(key: PaletteKey): BioColors {
 /** Everything the page needs to draw itself. */
 export interface BioLook {
   bg: string;
+  /** Around the page on a wide screen, where it is a panel in the middle: `bg`, a step towards the text. */
+  surround: string;
   fg: string;
   muted: string;
   button: string;
@@ -171,6 +173,7 @@ export function resolveLook(theme: PaletteKey, style: BioStyle, hasPicture: bool
   const veiled = hasPicture && style.panel === "veil";
   return {
     bg,
+    surround: mixHex(bg, fg, 0.1),
     fg,
     // Over a picture only the main text colour is checked, so everything uses it.
     muted: veiled ? fg : own ? mutedOf(fg, bg) : palette.muted,
